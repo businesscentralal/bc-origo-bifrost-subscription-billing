@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added (2026-12-01) - Bifröst page Related link (#112)
+
+- Page extension 10035089 `Bifrost SubBil Setup ori` adds **Set up Subscription Billing** (is-IS: Setja upp áskriftareikningagerð) to the Related menu of Foundation's Bifröst page, right after **Bifrost Setup**; it opens the `SubBil Setup Wizard ori` page. English and Icelandic caption, ToolTip and XLF. Bifrost Foundation dependency floor raised to 28.0.20.0 in app and test app. New tests: codeunit 95779 `Sub Bifrost Related Tst ori`.
+
 - Released 28.0.3.71 to AppSource on 2026-11-22 (submission 1152921505800031351, go-live): the effect-fix release (#107, only posting is irreversible). Entries below this line that predate it are included in that release unless a later version heading says otherwise.
 
 ### Changed (2026-11-26) - application minimum (#110)

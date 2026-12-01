@@ -2151,6 +2151,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Action Verify - Property Caption</note>
         </trans-unit>
+        <trans-unit id="PageExtension 991985041 - Action 2055564288 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Open the setup guide for Bifrost Subscription Billing.</source>
+          <target>Opna uppsetningarleiðbeiningar fyrir Bifröst áskriftareikningagerð.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opna uppsetningarleiðbeiningar fyrir Bifröst áskriftareikningagerð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Bifrost SubBil Setup ori - Action SubBilSetup - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 991985041 - Action 2055564288 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
+          <source>Set up Subscription Billing</source>
+          <target>Setja upp áskriftareikningagerð</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Setja upp áskriftareikningagerð</note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension Bifrost SubBil Setup ori - Action SubBilSetup - Property Caption</note>
+        </trans-unit>
         <trans-unit id="PermissionSet 142777260 - Property 2879900210" maxwidth="30" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Sub. Billing</source>
           <target>Bifröst - áskriftir</target>

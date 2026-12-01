@@ -39,6 +39,7 @@ App:
 - 10035073 codeunit `Sub Con Merge Impl ori` and enum value `Subscription.Contract.MergeLines` (#50)
 - 10035074 codeunit `Sub Con Merge Mgt ori` (Microsoft merge copy, #50)
 - 10035087 codeunit `Sub PU Perform Confirm ori` (#91; the Msg Confirm ori counter of Subscription.PriceUpdate.Perform)
+- 10035089 pageextension `Bifrost SubBil Setup ori` (#112; Related action after BifrostSetup on Foundation's `Bifrost ori` page, opens the setup wizard; Foundation floor 28.0.20.0)
 - 10035088 codeunit `Sub Configured ori` (#98; company number-series gate for the 33 Subscription.* types)
 - Free: 10035089-10035090
 
@@ -68,7 +69,8 @@ Tests:
 - 95726 permission set `Sub Cfg Read ori` (#98; test-only read of Subscription Contract Setup for the posting-gate check)
 - Other main allocations include 95721-95724, 95727-95729 (`Sub Setup Test ori`), 95730 and 95780; check source before allocating.
 - 95732 `Sub Help Names Tst ori` (#102; real array parameter names, integer hint, description language)
-- Free: 95733-95739, 95744-95769, 95779, 95781-95799
+- 95779 `Sub Bifrost Related Tst ori` (#112; Related action TestPage tests in 1033 and 1039)
+- Free: 95733-95739, 95744-95769, 95781-95799
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**
