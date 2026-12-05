@@ -1,5 +1,7 @@
 # Extension: Bifrost Subscription Billing
 
+> **Story writers and checkers:** read [docs/big-picture.md](../docs/big-picture.md) first: scope, neighbours, standing design rules with date and source, and what a story in this repository must always state. The cross-app rules are on the portfolio page in the private support repository.
+
 ## Prefix
 (none - objects use raw names with the mandatory `ori` suffix inside the `Origo.Bifrost.SubscriptionBilling` namespace)
 
