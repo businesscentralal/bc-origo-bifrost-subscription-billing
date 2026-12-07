@@ -142,8 +142,8 @@ codeunit 95733 "Sub 115 Status Tst ori"
         Assert.AreEqual(ExpectedReady, Token.AsValue().AsBoolean(), ResponseText);
         Result.Get('setupSteps', Token);
         Assert.AreEqual(1, Token.AsArray().Count(), 'Number-series alternatives form one minimum setup step.');
-        Assert.IsTrue(Result.SelectToken('$.setupSteps[0].pageId', Token), ResponseText);
-        Assert.AreEqual(Page::"Service Contract Setup", Token.AsValue().AsInteger(), ResponseText);
+        Assert.IsTrue(Result.SelectToken('$.setupSteps[0].pageUrl', Token), ResponseText);
+        Assert.IsTrue(StrPos(Token.AsValue().AsText(), 'page=' + Format(Page::"Service Contract Setup", 0, 9)) > 0, ResponseText);
         Result.Get('notes', Token);
         Assert.AreEqual(1, Token.AsArray().Count(), ResponseText);
         if ExpectedReady then begin
@@ -191,7 +191,9 @@ codeunit 95733 "Sub 115 Status Tst ori"
         HttpWasAllowed: Boolean;
         ResponseContentType: Text[100];
         ResponseText: Text;
-        PreviousLanguage: Integer;
+        TaskId: Guid;
+        MessageId: Guid;
+        ResponseTime: Duration;
     begin
         // Prevent anonymous catalogue/version HTTP during deterministic setup tests.
         NavApp.GetCurrentModuleInfo(TestInfo);
@@ -205,11 +207,8 @@ codeunit 95733 "Sub 115 Status Tst ori"
                 end;
             end;
         RequestContent.AddText('{}');
-        PreviousLanguage := GlobalLanguage();
-        GlobalLanguage(LanguageId);
-        Dispatcher.Execute(Enum::"Message Type ori"::"Help.Apps.Get", Enum::"Message Version ori"::"1.0", AppName,
-            'BIFT-S115', 'application/json', RequestContent, ResponseContent, ResponseContentType);
-        GlobalLanguage(PreviousLanguage);
+        Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Help.Apps.Get", Enum::"Message Version ori"::"1.0", AppName,
+            'BIFT-S115', 'application/json', RequestContent, TaskId, LanguageId, MessageId, ResponseContent, ResponseContentType, ResponseTime);
         if HadSetting then begin
             AppSetting."Allow HttpClient Requests" := HttpWasAllowed;
             AppSetting.Modify();
