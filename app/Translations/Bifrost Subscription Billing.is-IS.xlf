@@ -2181,6 +2181,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Valfrjáls færibreyta fyrir samhæfni. Samþykkt og hunsuð; þessi skrif þurfa ekki staðfestingu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetConfirmationHelp - NamedType IgnoredTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2615376379" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set up Subscription Billing number series</source>
+          <target>Settu upp númeraraðir áskriftareikningagerðar</target><note from="Developer" annotates="general" priority="2">is-IS=Settu upp númeraraðir áskriftareikningagerðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType SeriesStepTxt</note>
+        </trans-unit>
+
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 3818741020" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open Subscription Contract Setup and set at least one subscription, customer contract or vendor contract number series.</source>
+          <target>Opnaðu uppsetningu áskriftarsamninga og skráðu að minnsta kosti eina númeraröð fyrir áskriftir, viðskiptamannasamninga eða lánardrottnasamninga.</target><note from="Developer" annotates="general" priority="2">is-IS=Opnaðu uppsetningu áskriftarsamninga og skráðu að minnsta kosti eina númeraröð fyrir áskriftir, viðskiptamannasamninga eða lánardrottnasamninga.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType SetupNextTxt</note>
+        </trans-unit>
+
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2406043511" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the lines of a customer subscription contract with Subscription.Contract.GetLines.</source>
+          <target>Lestu línur áskriftarsamnings viðskiptamanns með Subscription.Contract.GetLines.</target><note from="Developer" annotates="general" priority="2">is-IS=Lestu línur áskriftarsamnings viðskiptamanns með Subscription.Contract.GetLines.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType ReadNextTxt</note>
+        </trans-unit>
+
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2092344078" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Readiness follows the number-series setup in this company. Each operation still checks its own input and permissions; posting also needs BIFROST SubPost ori.</source>
+          <target>Tilbúin staða miðast við uppsetningu númeraraða í þessu fyrirtæki. Hver aðgerð athugar áfram eigin inntaksgögn og heimildir; bókun þarf einnig BIFROST SubPost ori.</target><note from="Developer" annotates="general" priority="2">is-IS=Tilbúin staða miðast við uppsetningu númeraraða í þessu fyrirtæki. Hver aðgerð athugar áfram eigin inntaksgögn og heimildir; bókun þarf einnig BIFROST SubPost ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType ScopeNoteTxt</note>
+        </trans-unit>
+
       </group>
     </body>
   </file>

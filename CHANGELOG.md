@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (2026-12-07) - app setup status (#115)
+
+- `Help.Apps.Get` reports company-local Subscription Billing number-series readiness, the setup page and the next read operation in English and Icelandic. New codeunit 10035090 `Sub App Status ori`; new test codeunit 95733 `Sub 115 Status Tst ori`.
+- Foundation dependency floor raised to 28.0.22.0 in the app and test app; Business Central application, platform and runtime floors are unchanged.
+
 ### Added (2026-12-01) - Bifröst page Related link (#112)
 
 - Page extension 10035089 `Bifrost SubBil Setup ori` adds **Set up Subscription Billing** (is-IS: Setja upp áskriftareikningagerð) to the Related menu of Foundation's Bifröst page, right after **Bifrost Setup**; it opens the `SubBil Setup Wizard ori` page. English and Icelandic caption, ToolTip and XLF. Bifrost Foundation dependency floor raised to 28.0.20.0 in app and test app. New tests: codeunit 95779 `Sub Bifrost Related Tst ori`.
