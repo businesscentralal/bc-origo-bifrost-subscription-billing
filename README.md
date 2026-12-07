@@ -230,3 +230,5 @@ Please go to https://aka.ms/AL-Go and [COSMO Docs](https://docs.cosmoconsult.com
 ### Set up with the wizard
 
 Open **Assisted Setup**, then **Set up Bifrost Subscription Billing**. Review what the app adds, check its HTTP status, and read which permission sets users need. **Enable HTTP in Bifrost Setup** opens Foundation's setup wizard; this app only reads the setting. Assign `BIFROST SubBil ori` for operations and, separately, `BIFROST SubPost ori` for posting, alongside the user's Foundation permissions. Choose **Finish** to mark the assisted setup complete. Closing early leaves its completion state unchanged.
+
+`Help.Apps.Get` reports this app’s setup status from the current company’s Subscription Contract Setup: at least one subscription, customer contract or vendor contract number series makes the message types available. Requires Bifrost Foundation 28.0.22 or later.

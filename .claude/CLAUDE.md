@@ -43,7 +43,8 @@ App:
 - 10035087 codeunit `Sub PU Perform Confirm ori` (#91; the Msg Confirm ori counter of Subscription.PriceUpdate.Perform)
 - 10035089 pageextension `Bifrost SubBil Setup ori` (#112; Related action after BifrostSetup on Foundation's `Bifrost ori` page, opens the setup wizard; Foundation floor 28.0.20.0)
 - 10035088 codeunit `Sub Configured ori` (#98; company number-series gate for the 33 Subscription.* types)
-- Free: 10035089-10035090
+- 10035090 codeunit `Sub App Status ori` (#115; read-only Help.Apps.Get status subscriber)
+- Free codeunit: 10035089
 
 Tests:
 - 95700 `Sub Test Install ori`, 95701 `Sub Msg Type Tst ori`, 95702 `Sub Helper Tst ori`,
@@ -72,7 +73,8 @@ Tests:
 - Other main allocations include 95721-95724, 95727-95729 (`Sub Setup Test ori`), 95730 and 95780; check source before allocating.
 - 95732 `Sub Help Names Tst ori` (#102; real array parameter names, integer hint, description language)
 - 95779 `Sub Bifrost Related Tst ori` (#112; Related action TestPage tests in 1033 and 1039)
-- Free: 95733-95739, 95744-95769, 95781-95799
+- 95733 `Sub 115 Status Tst ori` (#115; bilingual Dispatcher setup status)
+- Free: 95734-95739, 95744-95769, 95781-95799
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**
@@ -92,8 +94,7 @@ Repository: bc-origo-bifrost-subscription-billing
 Default branch: main
 
 ## Dependencies
-- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.3.530 minimum (the 28.0.3 release, the same floor as Bifrost Attachments; set 19.10.2026 after the app compiled with AppSourceCop against that package and UAT runs no newer release); includes the public
-  `Message Argument ori.ApplyTableView` validation used by price update template filters)
+- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.22.0 minimum; includes the public `Help Apps Events ori.OnGetAppStatus` event and status builder used by #115)
 - Subscription Billing (Microsoft, 28.2.0.0; application floor 28.2.0.0)
 
 ## Naming Rules
