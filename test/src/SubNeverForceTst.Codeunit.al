@@ -60,8 +60,7 @@ codeunit 95734 "Sub Never Force Tst ori"
         JobQueueEntry: Record "Job Queue Entry";
         EntriesBefore: Integer;
     begin
-        // [GIVEN] No pending entry and a caller without Force Field Access
-        ClearEntries();
+        // [GIVEN] The current entries for codeunit 8058 (left untouched) and a caller without Force Field Access
         JobQueueEntry.SetRange("Object ID to Run", 8058);
         EntriesBefore := JobQueueEntry.Count();
 
@@ -128,7 +127,7 @@ codeunit 95734 "Sub Never Force Tst ori"
             GlobalLanguage(LanguageId);
             for Index := 1 to Enum::"Message Type ori".Ordinals().Count() do begin
                 Ordinal := Enum::"Message Type ori".Ordinals().Get(Index);
-                if (Ordinal > 10035036) and (Ordinal <= 10035090) then begin
+                if (Ordinal >= 10035035) and (Ordinal <= 10035090) then begin
                     MessageType := Enum::"Message Type ori".FromInteger(Ordinal);
                     Clear(Contract);
                     // [WHEN] The whole contract (errors, warnings, examples, workflow, notes) is read
@@ -181,7 +180,6 @@ codeunit 95734 "Sub Never Force Tst ori"
         ResponseJson: JsonObject;
         ResponseText: Text;
     begin
-        ClearEntries();
         RequestContent.AddText('{}');
         LowerPermissions.StartLoggingNAVPermissions();
         LowerPermissions.SetO365Basic();
@@ -193,16 +191,6 @@ codeunit 95734 "Sub Never Force Tst ori"
         Assert.IsTrue(ResponseJson.ReadFrom(ResponseText), 'The dispatcher must return structured JSON: ' + ResponseText);
         Assert.AreEqual('PermissionDenied', TestLib.GetText(ResponseJson, 'code'), 'The refusal must carry the PermissionDenied code: ' + ResponseText);
         NextStep := TestLib.GetText(ResponseJson, 'nextStep');
-    end;
-
-    local procedure ClearEntries()
-    var
-        JobQueueEntry: Record "Job Queue Entry";
-    begin
-        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
-        JobQueueEntry.SetRange("Object ID to Run", 8058);
-        JobQueueEntry.DeleteAll(false);
-        Commit();
     end;
 
     local procedure LanguageIds() Ids: List of [Integer]
