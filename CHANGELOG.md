@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-08) - never suggest Force (#118, core#1764)
+
+- The `PermissionDenied` refusal of `Subscription.Contract.UpdateLineDates` and its contract errors entry now send the caller to a Business Central administrator who runs or schedules the update from the Job Queue Entries page, instead of asking for the Force Field Access permission set. The requirement stays stated as a fact; behaviour and permissions are unchanged. is-IS Label Comment and XLF updated together.
+- New test codeunit 95734 `Sub Never Force Tst ori`: refusal in 1033 and 1039, nothing queued, and a guard that no contract text of any type suggests force or obtaining Force Field Access.
+
 ### Added (2026-12-07) - app setup status (#115)
 
 - `Help.Apps.Get` reports company-local Subscription Billing number-series readiness, the setup page and the next read operation in English and Icelandic. New codeunit 10035090 `Sub App Status ori`; new test codeunit 95733 `Sub 115 Status Tst ori`.
