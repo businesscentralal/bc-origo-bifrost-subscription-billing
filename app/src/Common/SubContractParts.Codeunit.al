@@ -681,7 +681,7 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Analysis.Recalculate':
                 Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::AmbiguousRecord, 'The contract number identifies both a customer and a vendor contract. Nothing is changed.', 'Use a unique contract number, or omit contractNo to analyse every contract.'));
             'Subscription.Contract.UpdateLineDates':
-                Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'The caller does not hold the Force Field Access permission set. Nothing is created or run.', 'Have Force Field Access assigned, then call again.'));
+                Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'The caller does not hold the Force Field Access permission set. Nothing is created or run.', 'Ask a Business Central administrator to run or schedule the Subscription Line term-date update from the Job Queue Entries page in Business Central.'));
         end;
 
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'A Business Central or Subscription Billing validation error prevented completion.', 'Correct the data or setup named by the error and retry.'));

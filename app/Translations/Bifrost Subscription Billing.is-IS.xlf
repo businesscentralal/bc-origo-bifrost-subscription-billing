@@ -766,9 +766,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - NamedType ForceExpectedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 775780324" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Ask an administrator to assign the Force Field Access permission set to your user, then call again.</source>
-          <target>Biddu kerfisstjóra að úthluta notandanum þínum heimildasamstæðunni Þvinga reitaaðgang og kallaðu svo aftur.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra að úthluta notandanum þínum heimildasamstæðunni Þvinga reitaaðgang og kallaðu svo aftur.</note>
+          <source>Ask a Business Central administrator to run or schedule the Subscription Line term-date update from the Job Queue Entries page in Business Central.</source>
+          <target>Biddu kerfisstjóra Business Central að keyra eða tímasetja uppfærslu tímadagsetninga áskriftarlína á síðunni Verkraðarfærslur í Business Central.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Biddu kerfisstjóra Business Central að keyra eða tímasetja uppfærslu tímadagsetninga áskriftarlína á síðunni Verkraðarfærslur í Business Central.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - NamedType ForceNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 1817117493" size-unit="char" translate="yes" xml:space="preserve">
