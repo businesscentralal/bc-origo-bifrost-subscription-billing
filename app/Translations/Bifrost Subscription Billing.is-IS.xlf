@@ -754,7 +754,7 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con RemoveLine Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Closes ended subscription lines and advances term dates company-wide through the job queue. An administrator grants the needed field access or a guard exception, or makes the change in Business Central.</source>
+          <source>Closes ended subscription lines and advances term dates company-wide in the job queue. An administrator grants the needed field access or a guard exception, or makes the change in Business Central.</source>
           <target>Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - NamedType DescriptionLbl</note>
