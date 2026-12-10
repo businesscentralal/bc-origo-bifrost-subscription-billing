@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-10) - bounded Alpaca readiness wait (#126, iceland#393)
+
+- CI only: the Alpaca v2.11 container wait no longer hangs when the Test job reconnects to the container Default already started. A live app-info answer skips the replayed log, which never contains `Ready for connections!`. Otherwise Test fails after 10 minutes (5 with no new log line) and Default after 20 minutes (10 with no new log line), with a clear message. Port of iceland#394 (`tools/SharedAlpacaContainer.ps1`, fixture `tools/fixtures/alpaca-v2.11/Wait-AlpacaContainerReady.psm1`, pipeline tests). No AL, message type, page or docs change. No new object IDs.
 ### Fixed (2026-12-10) - UpdateLineDates help names the human route (#124)
 
 - The help of `Subscription.Contract.UpdateLineDates` no longer names Force Field Access. The description, selection text, contract error, workflow and precondition name the human route: an administrator grants the needed field access or a guard exception, or makes the change in Business Central. Setup Mode may be used. en-US and is-IS (XLF) updated together. The PermissionDenied next step is unchanged and still names a Business Central administrator and the Job Queue Entries page. The error and expected text no longer name the permission set. The permission check and behaviour are unchanged. No new object IDs.
