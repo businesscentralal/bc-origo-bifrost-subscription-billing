@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-10) - bounded Alpaca readiness wait (#126, iceland#393)
+
+- CI only: the Alpaca v2.11 container wait no longer hangs when the Test job reconnects to the container Default already started. A live app-info answer skips the replayed log, which never contains `Ready for connections!`. Otherwise Test fails after 10 minutes (5 with no new log line) and Default after 20 minutes (10 with no new log line), with a clear message. Port of iceland#394 (`tools/SharedAlpacaContainer.ps1`, fixture `tools/fixtures/alpaca-v2.11/Wait-AlpacaContainerReady.psm1`, pipeline tests). No AL, message type, page or docs change. No new object IDs.
+
 ### Changed (2026-12-08) - never suggest Force (#118, core#1764)
 
 - The `PermissionDenied` refusal of `Subscription.Contract.UpdateLineDates` and its contract errors entry now send the caller to a Business Central administrator who runs or schedules the update from the Job Queue Entries page, instead of asking for the Force Field Access permission set. The requirement stays stated as a fact; behaviour and permissions are unchanged. is-IS Label Comment and XLF updated together.
