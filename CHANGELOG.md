@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-10) - UpdateLineDates help names the human route (#124)
+
+- The help of `Subscription.Contract.UpdateLineDates` no longer names Force Field Access. The description, selection text, contract error, workflow and precondition name the human route: an administrator grants the needed field access or a guard exception, or makes the change in Business Central. Setup Mode may be used. en-US and is-IS (XLF) updated together. The PermissionDenied next step is unchanged and still names a Business Central administrator and the Job Queue Entries page. The error and expected text no longer name the permission set. The permission check and behaviour are unchanged. No new object IDs.
+- Test codeunit 95734 `Sub Never Force Tst ori` asserts that this operation's help, in 1033 and 1039, contains neither Force Field Access nor force as an instruction. Other help, nextStep and error texts in the app: none named it.
+
 ### Changed (2026-12-08) - never suggest Force (#118, core#1764)
 
 - The `PermissionDenied` refusal of `Subscription.Contract.UpdateLineDates` and its contract errors entry now send the caller to a Business Central administrator who runs or schedules the update from the Job Queue Entries page, instead of asking for the Force Field Access permission set. The requirement stays stated as a fact; behaviour and permissions are unchanged. is-IS Label Comment and XLF updated together.

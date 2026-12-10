@@ -754,15 +754,15 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con RemoveLine Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Closes ended subscription lines and advances term dates company-wide through the job queue. Requires Force Field Access.</source>
-          <target>Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Krefst heimildasamstæðunnar Þvinga reitaaðgang.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Krefst heimildasamstæðunnar Þvinga reitaaðgang.</note>
+          <source>Closes ended subscription lines and advances term dates company-wide through the job queue. An administrator grants the needed field access or a guard exception, or makes the change in Business Central.</source>
+          <target>Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 3314699509" size-unit="char" translate="yes" xml:space="preserve">
-          <source>the Force Field Access permission set</source>
-          <target>heimildasamstæðan Þvinga reitaaðgang</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=heimildasamstæðan Þvinga reitaaðgang</note>
+          <source>an administrator to grant the needed field access or a guard exception, or to make the change in Business Central</source>
+          <target>að kerfisstjóri veiti nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða geri breytinguna í Business Central</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=að kerfisstjóri veiti nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða geri breytinguna í Business Central</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - NamedType ForceExpectedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 775780324" size-unit="char" translate="yes" xml:space="preserve">
@@ -772,9 +772,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - NamedType ForceNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 1817117493" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Subscription.Contract.UpdateLineDates schedules a Job Queue Entry, which needs the Force Field Access permission set. Your user does not have it.</source>
-          <target>Subscription.Contract.UpdateLineDates stofnar verkraðarfærslu, sem krefst heimildasamstæðunnar Þvinga reitaaðgang. Notandinn þinn hefur hana ekki.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Subscription.Contract.UpdateLineDates stofnar verkraðarfærslu, sem krefst heimildasamstæðunnar Þvinga reitaaðgang. Notandinn þinn hefur hana ekki.</note>
+          <source>Subscription.Contract.UpdateLineDates schedules a Job Queue Entry. Your user cannot schedule that work.</source>
+          <target>Subscription.Contract.UpdateLineDates stofnar verkraðarfærslu. Notandinn þinn getur ekki tímasett þá vinnu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Subscription.Contract.UpdateLineDates stofnar verkraðarfærslu. Notandinn þinn getur ekki tímasett þá vinnu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - NamedType ForcePermissionErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - NamedType 46511362" size-unit="char" translate="yes" xml:space="preserve">
@@ -796,9 +796,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - Method GetKeywords - NamedType KeywordsLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 2002185568 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Update Subscription Line term dates: through a Job Queue Entry, closes the ended and fully invoiced Subscription Lines of every Subscription and rolls the term dates of the other lines forward. Writes. Covers every Subscription in the company and needs the Force Field Access permission set. To renew lines before they end use Subscription.Renewal.CreateQuote.</source>
-          <target>Uppfæra tímadagsetningar áskriftarlína: lokar, með verkraðarfærslu, áskriftarlínum sem er lokið og eru fullreikningsfærðar í öllum áskriftum og færir tímadagsetningar hinna línanna fram. Skrifar, nær til allra áskrifta í fyrirtækinu og krefst heimildasamstæðunnar Þvinga reitaaðgang. Til að endurnýja línur áður en þeim lýkur skal nota Subscription.Renewal.CreateQuote.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Uppfæra tímadagsetningar áskriftarlína: lokar, með verkraðarfærslu, áskriftarlínum sem er lokið og eru fullreikningsfærðar í öllum áskriftum og færir tímadagsetningar hinna línanna fram. Skrifar, nær til allra áskrifta í fyrirtækinu og krefst heimildasamstæðunnar Þvinga reitaaðgang. Til að endurnýja línur áður en þeim lýkur skal nota Subscription.Renewal.CreateQuote.</note>
+          <source>Update Subscription Line term dates: through a Job Queue Entry, closes the ended and fully invoiced Subscription Lines of every Subscription and rolls the term dates of the other lines forward. Writes. Covers every Subscription in the company. An administrator grants the needed field access or a guard exception, or makes the change in Business Central. To renew lines before they end use Subscription.Renewal.CreateQuote.</source>
+          <target>Uppfæra tímadagsetningar áskriftarlína: lokar, með verkraðarfærslu, áskriftarlínum sem er lokið og eru fullreikningsfærðar í öllum áskriftum og færir tímadagsetningar hinna línanna fram. Skrifar, nær til allra áskrifta í fyrirtækinu. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central. Til að endurnýja línur áður en þeim lýkur skal nota Subscription.Renewal.CreateQuote.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppfæra tímadagsetningar áskriftarlína: lokar, með verkraðarfærslu, áskriftarlínum sem er lokið og eru fullreikningsfærðar í öllum áskriftum og færir tímadagsetningar hinna línanna fram. Skrifar, nær til allra áskrifta í fyrirtækinu. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central. Til að endurnýja línur áður en þeim lýkur skal nota Subscription.Renewal.CreateQuote.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdDates Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 4134144049 - NamedType 2156165308" size-unit="char" translate="yes" xml:space="preserve">

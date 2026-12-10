@@ -2,13 +2,14 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 using System.Threading;
 
 /// <summary>
-/// #118 (core#1764): Bifröst may describe Force Field Access, but never suggests force or obtaining it.
-/// The refusal of Subscription.Contract.UpdateLineDates points to an administrator action in Business Central,
-/// keeps its behaviour, and no message type of this app carries force advice in its contract.
+/// #118 and #124: the refusal of Subscription.Contract.UpdateLineDates points to an administrator
+/// action on the Job Queue Entries page. Help for that operation names the same human route and
+/// does not name the permission set, in 1033 and 1039.
 /// </summary>
 codeunit 95734 "Sub Never Force Tst ori"
 {
@@ -143,28 +144,25 @@ codeunit 95734 "Sub Never Force Tst ori"
         Assert.AreEqual('', Problems.ToText(), Problems.ToText());
     end;
 
-    /// <summary>AC06: the precondition still states the Force Field Access requirement as a fact.</summary>
+    /// <summary>#124: help for UpdateLineDates names the administrator route and does not name the permission set, in 1033 and 1039.</summary>
     [Test]
-    procedure Scenario_AC06_UpdateLineDates_PreconditionKeepsFact()
+    procedure Scenario_124_UpdateLineDates_HelpOmitsForce()
     var
-        ContractMgt: Codeunit "Msg Contract Mgt ori";
-        Contract: JsonObject;
-        Effect: JsonObject;
-        Token: JsonToken;
-        Precondition: JsonToken;
-        Found: Boolean;
+        EnglishHelp: Text;
+        IcelandicHelp: Text;
     begin
-        // [GIVEN] The contract
-        Assert.IsTrue(ContractMgt.GetContract(Enum::"Message Type ori"::"Subscription.Contract.UpdateLineDates", Contract), 'The type must declare a contract.');
-        Contract.Get('effect', Token);
-        Effect := Token.AsObject();
-        Effect.Get('preconditions', Token);
+        // [GIVEN] The help of Subscription.Contract.UpdateLineDates in each language
+        EnglishHelp := UpdateLineDatesHelp(1033);
+        IcelandicHelp := UpdateLineDatesHelp(1039);
 
-        // [THEN] A precondition still names the requirement
-        foreach Precondition in Token.AsArray() do
-            if Precondition.AsValue().AsText().Contains(ForceFieldAccessTok) then
-                Found := true;
-        Assert.IsTrue(Found, 'A precondition must still state the Force Field Access requirement as a fact.');
+        // [THEN] Neither language names the permission set or uses force as an instruction, and both name the human route
+        AssertNoForceInstruction(EnglishHelp, '1033 help');
+        Assert.IsTrue(EnglishHelp.Contains('An administrator grants the needed field access'), '1033 help names the administrator route.');
+        Assert.IsTrue(EnglishHelp.Contains('Setup Mode'), '1033 help names Setup Mode.');
+        Assert.IsTrue(EnglishHelp.Contains('Job Queue Entries'), '1033 help keeps the Job Queue Entries route.');
+        AssertNoForceInstruction(IcelandicHelp, '1039 help');
+        Assert.IsTrue(IcelandicHelp.Contains('Kerfisstjóri veitir nauðsynlegan reitaaðgang'), '1039 help names the administrator route.');
+        Assert.IsTrue(IcelandicHelp.Contains('Setup Mode'), '1039 help names Setup Mode.');
     end;
 
     local procedure RefusedNextStep(LanguageId: Integer) NextStep: Text
@@ -190,7 +188,81 @@ codeunit 95734 "Sub Never Force Tst ori"
         ResponseContent.GetSubText(ResponseText, 1);
         Assert.IsTrue(ResponseJson.ReadFrom(ResponseText), 'The dispatcher must return structured JSON: ' + ResponseText);
         Assert.AreEqual('PermissionDenied', TestLib.GetText(ResponseJson, 'code'), 'The refusal must carry the PermissionDenied code: ' + ResponseText);
+        AssertRefusalOmitsForceName(ResponseJson, LanguageId);
         NextStep := TestLib.GetText(ResponseJson, 'nextStep');
+    end;
+
+    local procedure UpdateLineDatesHelp(LanguageId: Integer) HelpText: Text
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        UpdateDates: Codeunit "Sub Con UpdDates Impl ori";
+        Contract: JsonObject;
+        ContractText: Text;
+        Overview: Text;
+        Notes: Text;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        UpdateDates.GetOverview(Overview);
+        UpdateDates.GetNotes(Notes);
+        Assert.IsTrue(ContractMgt.GetContract(Enum::"Message Type ori"::"Subscription.Contract.UpdateLineDates", Contract), 'The type must declare a contract.');
+        Contract.WriteTo(ContractText);
+        HelpText := UpdateDates.GetDescription() + ' ' + UpdateDates.GetSelectionDescription() + ' ' + Overview + ' ' + Notes + ' ' + ContractText;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertRefusalOmitsForceName(ResponseJson: JsonObject; LanguageId: Integer)
+    var
+        ErrorText: Text;
+        ExpectedText: Text;
+    begin
+        ErrorText := TestLib.GetText(ResponseJson, 'error');
+        ExpectedText := TestLib.GetText(ResponseJson, 'expected');
+        Assert.IsFalse(ErrorText.Contains(ForceFieldAccessTok), 'The error must not name Force Field Access: ' + ErrorText);
+        Assert.IsFalse(ExpectedText.Contains(ForceFieldAccessTok), 'The expected text must not name Force Field Access: ' + ExpectedText);
+        Assert.IsFalse(ErrorText.Contains(IcelandicForceTok), 'The error must not name the Icelandic permission set: ' + ErrorText);
+        Assert.IsFalse(ExpectedText.Contains(IcelandicForceTok), 'The expected text must not name the Icelandic permission set: ' + ExpectedText);
+        if LanguageId = 1039 then
+            Assert.IsTrue(ErrorText.Contains('getur ekki tímasett'), 'The is-IS error keeps the refusal meaning: ' + ErrorText)
+        else
+            Assert.IsTrue(ErrorText.Contains('cannot schedule that work'), 'The error keeps the refusal meaning: ' + ErrorText);
+    end;
+
+    local procedure AssertNoForceInstruction(HelpText: Text; Context: Text)
+    var
+        Flat: Text;
+        Position: Integer;
+        Offset: Integer;
+        Absolute: Integer;
+        Before: Text[1];
+        After: Text[1];
+    begin
+        Flat := LowerCase(HelpText);
+        Assert.IsFalse(Flat.Contains('force field access'), Context + ' names Force Field Access.');
+        Assert.IsFalse(Flat.Contains('bifrost force'), Context + ' names BIFROST Force.');
+        Assert.IsFalse(Flat.Contains('þvinga reitaaðgang'), Context + ' names the Icelandic permission set.');
+        Offset := 0;
+        Position := Flat.IndexOf('force');
+        while Position > 0 do begin
+            Absolute := Offset + Position;
+            Clear(Before);
+            Clear(After);
+            if Absolute > 1 then
+                Before := CopyStr(Flat, Absolute - 1, 1);
+            if Absolute + 5 <= StrLen(Flat) then
+                After := CopyStr(Flat, Absolute + 5, 1);
+            Assert.IsFalse((not IsForceWordChar(Before)) and (not IsForceWordChar(After)), Context + ' uses force as an instruction.');
+            Offset := Absolute + 4;
+            Position := CopyStr(Flat, Offset + 1).IndexOf('force');
+        end;
+    end;
+
+    local procedure IsForceWordChar(Value: Text): Boolean
+    begin
+        if StrLen(Value) <> 1 then
+            exit(false);
+        exit(((Value >= 'a') and (Value <= 'z')) or ((Value >= '0') and (Value <= '9')));
     end;
 
     local procedure LanguageIds() Ids: List of [Integer]

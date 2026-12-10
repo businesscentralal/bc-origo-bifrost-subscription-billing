@@ -681,7 +681,7 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Analysis.Recalculate':
                 Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::AmbiguousRecord, 'The contract number identifies both a customer and a vendor contract. Nothing is changed.', 'Use a unique contract number, or omit contractNo to analyse every contract.'));
             'Subscription.Contract.UpdateLineDates':
-                Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'The caller does not hold the Force Field Access permission set. Nothing is created or run.', 'Ask a Business Central administrator to run or schedule the Subscription Line term-date update from the Job Queue Entries page in Business Central.'));
+                Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'The caller cannot schedule this job queue work. Nothing is created or run.', 'Ask a Business Central administrator to run or schedule the Subscription Line term-date update from the Job Queue Entries page in Business Central.'));
         end;
 
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'A Business Central or Subscription Billing validation error prevented completion.', 'Correct the data or setup named by the error and retry.'));
@@ -763,7 +763,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                 Preconditions.Add('The contract has a Currency Code, and an exchange rate exists for that currency on currencyFactorDate unless currencyFactor is sent.');
             'Subscription.Contract.UpdateLineDates':
                 begin
-                    Preconditions.Add('The caller holds the Force Field Access permission set, checked before anything is read: scheduling work through the job queue is reserved for it.');
+                    Preconditions.Add('An administrator has granted the needed field access or a guard exception, or the change is made in Business Central. Setup Mode may be used. Checked before anything is read.');
                     Preconditions.Add('The caller may create and run Job Queue Entries: write permission on Job Queue Entry, Job Queue Log Entry, Error Message Register and Error Message.');
                 end;
             'Subscription.Deferral.Release':
@@ -990,7 +990,7 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Contract.UpdateLineDates':
                 begin
                     Steps.Add(ContractMgt.WorkflowStep(MessageType, 'Schedule the company-wide term-date update through the job queue; review its status and result.'));
-                    Workflow.Add('text', 'Requires the Force Field Access permission set. Covers every subscription in the company and commits its changes; it is not limited to a selected contract.');
+                    Workflow.Add('text', 'An administrator grants the needed field access or a guard exception, or makes the change in Business Central. Setup Mode may be used. Covers every subscription in the company and commits its changes; it is not limited to a selected contract.');
                 end;
             'Subscription.Deferral.Release':
                 begin
