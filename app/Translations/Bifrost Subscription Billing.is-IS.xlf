@@ -2205,6 +2205,24 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType ScopeNoteTxt</note>
         </trans-unit>
 
+        <trans-unit id="Codeunit 1237026466 - Method 1479631707 - NamedType 3243359766" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An administrator has granted the needed field access or a guard exception, or the change is made in Business Central. Setup Mode may be used. Checked before anything is read.</source>
+          <target>Kerfisstjóri hefur veitt nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða breytingin er gerð í Business Central. Nota má uppsetningarham. Athugað áður en nokkuð er lesið.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kerfisstjóri hefur veitt nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða breytingin er gerð í Business Central. Nota má uppsetningarham. Athugað áður en nokkuð er lesið.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetEffect - NamedType UpdateDatesAccessTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1237026466 - Method 1158096087 - NamedType 424857347" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The caller cannot schedule this job queue work. Nothing is created or run.</source>
+          <target>Kallandinn getur ekki tímasett þessa verkraðarvinnu. Ekkert er stofnað eða keyrt.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kallandinn getur ekki tímasett þessa verkraðarvinnu. Ekkert er stofnað eða keyrt.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetErrors - NamedType UpdateDatesDeniedTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1237026466 - Method 3502481479 - NamedType 1353125751" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An administrator grants the needed field access or a guard exception, or makes the change in Business Central. Setup Mode may be used. Covers every subscription in the company and commits its changes; it is not limited to a selected contract.</source>
+          <target>Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central. Nota má uppsetningarham. Nær til allra áskrifta í fyrirtækinu og vistar breytingar þeirra; er ekki bundið við valinn samning.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central. Nota má uppsetningarham. Nær til allra áskrifta í fyrirtækinu og vistar breytingar þeirra; er ekki bundið við valinn samning.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetWorkflow - NamedType UpdateDatesWorkflowTxt</note>
+        </trans-unit>
       </group>
     </body>
   </file>

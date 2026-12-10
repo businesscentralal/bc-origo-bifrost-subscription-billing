@@ -165,6 +165,32 @@ codeunit 95734 "Sub Never Force Tst ori"
         Assert.IsTrue(IcelandicHelp.Contains('Setup Mode'), '1039 help names Setup Mode.');
     end;
 
+    [Test]
+    procedure Scenario_124_UpdateLineDates_ContractChaptersLocalized()
+    var
+        Parts: Codeunit "Sub Contract Parts ori";
+        PreviousLanguage: Integer;
+        ErrorsText: Text;
+        EffectText: Text;
+        WorkflowText: Text;
+    begin
+        // [GIVEN] The contract chapters of Subscription.Contract.UpdateLineDates in Icelandic
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        ErrorsText := Format(Parts.GetErrors('Subscription.Contract.UpdateLineDates'));
+        EffectText := Format(Parts.GetEffect('Subscription.Contract.UpdateLineDates'));
+        WorkflowText := Format(Parts.GetWorkflow('Subscription.Contract.UpdateLineDates'));
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] The changed refusal, precondition and workflow text are Icelandic, not the English source
+        Assert.IsTrue(ErrorsText.Contains('getur ekki tímasett þessa verkraðarvinnu'), 'errors chapter is Icelandic: ' + ErrorsText);
+        Assert.IsFalse(ErrorsText.Contains('The caller cannot schedule'), 'errors chapter is not English.');
+        Assert.IsTrue(EffectText.Contains('Kerfisstjóri hefur veitt nauðsynlegan reitaaðgang'), 'effect precondition is Icelandic: ' + EffectText);
+        Assert.IsFalse(EffectText.Contains('An administrator has granted'), 'effect precondition is not English.');
+        Assert.IsTrue(WorkflowText.Contains('Kerfisstjóri veitir nauðsynlegan reitaaðgang'), 'workflow text is Icelandic: ' + WorkflowText);
+        Assert.IsFalse(WorkflowText.Contains('An administrator grants'), 'workflow text is not English.');
+    end;
+
     local procedure RefusedNextStep(LanguageId: Integer) NextStep: Text
     var
         LowerPermissions: Codeunit "Library - Lower Permissions";
