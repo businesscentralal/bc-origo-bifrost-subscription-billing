@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-11) - undo test no longer depends on tenant customer data (#128)
+
+- Test only: `DeleteDocuments_ReturnsBillingLineToProposal` in codeunit 95712 `Sub Bil Undo Tst ori` creates its own customer through `Library - Sales` with a blank Location Code instead of taking the first unblocked customer, so it passes on tenants whose customers carry a default Location Code missing from Location. Assertions unchanged. No app change, no new object IDs.
+
 ### Fixed (2026-12-10) - bounded Alpaca readiness wait (#126, iceland#393)
 
 - CI only: the Alpaca v2.11 container wait no longer hangs when the Test job reconnects to the container Default already started. A live app-info answer skips the replayed log, which never contains `Ready for connections!`. Otherwise Test fails after 10 minutes (5 with no new log line) and Default after 20 minutes (10 with no new log line), with a clear message. Port of iceland#394 (`tools/SharedAlpacaContainer.ps1`, fixture `tools/fixtures/alpaca-v2.11/Wait-AlpacaContainerReady.psm1`, pipeline tests). No AL, message type, page or docs change. No new object IDs.

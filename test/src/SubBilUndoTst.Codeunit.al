@@ -19,6 +19,7 @@ codeunit 95712 "Sub Bil Undo Tst ori"
 
     var
         Assert: Codeunit "Library Assert";
+        LibrarySales: Codeunit "Library - Sales";
         TestLib: Codeunit "Sub Test Lib ori";
         PrefixTok: Label 'XSBA37', Locked = true;
         TemplateTok: Label 'XSBA37T', Locked = true;
@@ -223,8 +224,10 @@ codeunit 95712 "Sub Bil Undo Tst ori"
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
     begin
-        Customer.SetRange(Blocked, Customer.Blocked::" ");
-        Customer.FindFirst();
+        // #128: own isolated customer without a default Location Code, so the test does not depend on tenant customer data.
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Location Code", '');
+        Customer.Modify(false);
         SalesHeader.Init();
         SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
         SalesHeader."No." := InvoiceNoTok;
