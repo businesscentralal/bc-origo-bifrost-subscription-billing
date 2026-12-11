@@ -677,7 +677,7 @@ codeunit 10035075 "Sub Contract Parts ori"
     /// <summary>Builds the errors the implementation answers with.</summary>
     procedure GetErrors(MessageType: Text) Errors: JsonArray
     var
-        UpdateDatesDeniedTxt: Label 'The caller cannot schedule this job queue work. Nothing is created or run.', Comment = 'is-IS=Kallandinn getur ekki tímasett þessa verkraðarvinnu. Ekkert er stofnað eða keyrt.';
+        UpdateDatesDeniedTxt: Label 'The caller cannot schedule this job queue work. Nothing is created or run.', Locked = true;
     begin
         case MessageType of
             'Subscription.Analysis.Recalculate':
@@ -700,7 +700,7 @@ codeunit 10035075 "Sub Contract Parts ori"
     /// <summary>Builds the operation effect.</summary>
     procedure GetEffect(MessageType: Text) Effect: JsonObject
     var
-        UpdateDatesAccessTxt: Label 'An administrator has granted the needed field access or a guard exception, or the change is made in Business Central. Setup Mode may be used. Checked before anything is read.', Comment = 'is-IS=Kerfisstjóri hefur veitt nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða breytingin er gerð í Business Central. Nota má uppsetningarham. Athugað áður en nokkuð er lesið.';
+        UpdateDatesAccessTxt: Label 'An administrator has granted the needed field access or a guard exception, or the change is made in Business Central. Setup Mode may be used. Checked before anything is read.', Locked = true;
         Preconditions: JsonArray;
     begin
         if MessageType = 'Subscription.Billing.PreviewDocuments' then
@@ -942,7 +942,7 @@ codeunit 10035075 "Sub Contract Parts ori"
     /// <summary>Builds the typical workflow of the type's domain; empty when the type has none.</summary>
     procedure GetWorkflow(MessageType: Text) Workflow: JsonObject
     var
-        UpdateDatesWorkflowTxt: Label 'An administrator grants the needed field access or a guard exception, or makes the change in Business Central. Setup Mode may be used. Covers every subscription in the company and commits its changes; it is not limited to a selected contract.', Comment = 'is-IS=Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central. Nota má uppsetningarham. Nær til allra áskrifta í fyrirtækinu og vistar breytingar þeirra; er ekki bundið við valinn samning.';
+        UpdateDatesWorkflowTxt: Label 'An administrator grants the needed field access or a guard exception, or makes the change in Business Central. Setup Mode may be used. Covers every subscription in the company and commits its changes; it is not limited to a selected contract.', Locked = true;
         Steps: JsonArray;
     begin
         case MessageType of

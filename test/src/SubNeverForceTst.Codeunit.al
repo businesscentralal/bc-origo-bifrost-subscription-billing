@@ -165,30 +165,48 @@ codeunit 95734 "Sub Never Force Tst ori"
         Assert.IsTrue(IcelandicHelp.Contains('Setup Mode'), '1039 help names Setup Mode.');
     end;
 
+    /// <summary>#124 AC01/AC03: public help translates the catalogue and keeps developer chapters English at both LCIDs.</summary>
     [Test]
-    procedure Scenario_124_UpdateLineDates_ContractChaptersLocalized()
+    procedure Scenario_124_AC01_AC03_PublicHelpLanguagePolicy()
     var
-        Parts: Codeunit "Sub Contract Parts ori";
-        PreviousLanguage: Integer;
-        ErrorsText: Text;
-        EffectText: Text;
-        WorkflowText: Text;
+        HelpRow: JsonObject;
+        Token: JsonToken;
+        LanguageId: Integer;
+        DescriptionStart: Text;
+        SelectionStart: Text;
+        KeywordsText: Text;
+        ChapterText: Text;
     begin
-        // [GIVEN] The contract chapters of Subscription.Contract.UpdateLineDates in Icelandic
-        PreviousLanguage := GlobalLanguage();
-        GlobalLanguage(1039);
-        ErrorsText := Format(Parts.GetErrors('Subscription.Contract.UpdateLineDates'));
-        EffectText := Format(Parts.GetEffect('Subscription.Contract.UpdateLineDates'));
-        WorkflowText := Format(Parts.GetWorkflow('Subscription.Contract.UpdateLineDates'));
-        GlobalLanguage(PreviousLanguage);
+        // [GIVEN] Public help for the operation, requested in each supported language
+        foreach LanguageId in LanguageIds() do begin
+            HelpRow := PublicUpdateLineDatesHelp(LanguageId);
+            if LanguageId = 1039 then begin
+                DescriptionStart := 'Lokar áskriftarlínum';
+                SelectionStart := 'Uppfæra tímadagsetningar áskriftarlína';
+            end else begin
+                DescriptionStart := 'Closes ended subscription lines';
+                SelectionStart := 'Update Subscription Line term dates';
+            end;
 
-        // [THEN] The changed refusal, precondition and workflow text are Icelandic, not the English source
-        Assert.IsTrue(ErrorsText.Contains('getur ekki tímasett þessa verkraðarvinnu'), 'errors chapter is Icelandic: ' + ErrorsText);
-        Assert.IsFalse(ErrorsText.Contains('The caller cannot schedule'), 'errors chapter is not English.');
-        Assert.IsTrue(EffectText.Contains('Kerfisstjóri hefur veitt nauðsynlegan reitaaðgang'), 'effect precondition is Icelandic: ' + EffectText);
-        Assert.IsFalse(EffectText.Contains('An administrator has granted'), 'effect precondition is not English.');
-        Assert.IsTrue(WorkflowText.Contains('Kerfisstjóri veitir nauðsynlegan reitaaðgang'), 'workflow text is Icelandic: ' + WorkflowText);
-        Assert.IsFalse(WorkflowText.Contains('An administrator grants'), 'workflow text is not English.');
+            // [THEN] The public catalogue follows lcid; developer chapters stay English by Gunnar's language ruling
+            Assert.IsTrue(TestLib.GetText(HelpRow, 'description').StartsWith(DescriptionStart), 'Public catalogue description follows lcid.');
+            Assert.IsTrue(TestLib.GetText(HelpRow, 'selectionDescription').StartsWith(SelectionStart), 'Public selection text follows lcid.');
+            HelpRow.Get('keywords', Token);
+            Token.WriteTo(KeywordsText);
+            if LanguageId = 1039 then
+                Assert.IsTrue(KeywordsText.Contains('uppfæra dagsetningar áskriftarlína'), 'Public keywords follow 1039.')
+            else
+                Assert.IsTrue(KeywordsText.Contains('update subscription line dates'), 'Public keywords follow 1033.');
+            HelpRow.Get('errors', Token);
+            Token.WriteTo(ChapterText);
+            Assert.IsTrue(ChapterText.Contains('The caller cannot schedule this job queue work'), 'Public errors stay English.');
+            HelpRow.Get('effect', Token);
+            Token.WriteTo(ChapterText);
+            Assert.IsTrue(ChapterText.Contains('An administrator has granted the needed field access'), 'Public preconditions stay English.');
+            HelpRow.Get('workflow', Token);
+            Token.WriteTo(ChapterText);
+            Assert.IsTrue(ChapterText.Contains('An administrator grants the needed field access'), 'Public workflow stays English.');
+        end;
     end;
 
     local procedure RefusedNextStep(LanguageId: Integer) NextStep: Text
@@ -220,22 +238,42 @@ codeunit 95734 "Sub Never Force Tst ori"
 
     local procedure UpdateLineDatesHelp(LanguageId: Integer) HelpText: Text
     var
-        ContractMgt: Codeunit "Msg Contract Mgt ori";
-        UpdateDates: Codeunit "Sub Con UpdDates Impl ori";
-        Contract: JsonObject;
-        ContractText: Text;
-        Overview: Text;
-        Notes: Text;
-        PreviousLanguage: Integer;
+        HelpRow: JsonObject;
     begin
-        PreviousLanguage := GlobalLanguage();
-        GlobalLanguage(LanguageId);
-        UpdateDates.GetOverview(Overview);
-        UpdateDates.GetNotes(Notes);
-        Assert.IsTrue(ContractMgt.GetContract(Enum::"Message Type ori"::"Subscription.Contract.UpdateLineDates", Contract), 'The type must declare a contract.');
-        Contract.WriteTo(ContractText);
-        HelpText := UpdateDates.GetDescription() + ' ' + UpdateDates.GetSelectionDescription() + ' ' + Overview + ' ' + Notes + ' ' + ContractText;
-        GlobalLanguage(PreviousLanguage);
+        HelpRow := PublicUpdateLineDatesHelp(LanguageId);
+        HelpRow.WriteTo(HelpText);
+    end;
+
+    local procedure PublicUpdateLineDatesHelp(LanguageId: Integer) HelpRow: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+        RequestText: Text;
+        ResponseText: Text;
+        ResponseContentType: Text[100];
+        MessageId: Guid;
+        EmptyTaskId: Guid;
+        ResponseTime: Duration;
+    begin
+        // Assumption: Help.Implementation.Get is read-only and returns one catalogue row with the requested full chapters.
+        RequestJson.Add('detail', 'full');
+        RequestJson.Add('lcid', LanguageId);
+        RequestJson.WriteTo(RequestText);
+        RequestContent.AddText(RequestText);
+        Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Help.Implementation.Get", Enum::"Message Version ori"::"1.0", 'Subscription.Contract.UpdateLineDates', 'XSBA', 'application/json',
+            RequestContent, EmptyTaskId, LanguageId, MessageId, ResponseContent, ResponseContentType, ResponseTime);
+        ResponseContent.GetSubText(ResponseText, 1);
+        Assert.IsTrue(ResponseJson.ReadFrom(ResponseText), 'Public help returns structured JSON.');
+        Assert.AreEqual('Success', TestLib.GetText(ResponseJson, 'status'), 'Public help succeeds: ' + ResponseText);
+        Assert.IsTrue(ResponseJson.SelectToken('$.result[0]', Token), 'Public help returns the requested row: ' + ResponseText);
+        HelpRow := Token.AsObject();
+        Assert.AreEqual('Success', TestLib.GetText(HelpRow, 'status'), 'The requested help row succeeds.');
+        Assert.AreEqual('Subscription.Contract.UpdateLineDates', TestLib.GetText(HelpRow, 'name'), 'The requested help row matches.');
+        AssertNoForceInstruction(ResponseText, 'Public help ' + Format(LanguageId));
     end;
 
     local procedure AssertRefusalOmitsForceName(ResponseJson: JsonObject; LanguageId: Integer)
