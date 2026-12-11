@@ -209,6 +209,49 @@ codeunit 95734 "Sub Never Force Tst ori"
         end;
     end;
 
+    /// <summary>#124 AC03: shared Foundation conventions may prohibit force without failing the operation help check.</summary>
+    [Test]
+    procedure Scenario_124_AC03_SharedConventionsExcluded()
+    var
+        HelpRow: JsonObject;
+        LanguageId: Integer;
+    begin
+        // Story #124, AC03 | Time: none | Risk: Foundation conventions change independently.
+        foreach LanguageId in LanguageIds() do begin
+            // [GIVEN] Public operation help in either language
+            HelpRow := PublicUpdateLineDatesHelp(LanguageId);
+
+            // [WHEN] Foundation includes its shared no-force prohibition
+            HelpRow.Remove('conventions');
+            HelpRow.Add('conventions', 'Do not send the field again and do not use force.');
+
+            // [THEN] The operation help still passes the no-force-advice check
+            AssertNoForceInstruction(OperationHelpText(HelpRow), 'Operation help with shared conventions');
+        end;
+    end;
+
+    /// <summary>#124 AC03: excluding shared conventions must still reject force advice in every operation section.</summary>
+    [Test]
+    procedure Scenario_124_AC03_OperationForceAdviceRejected()
+    var
+        HelpRow: JsonObject;
+        Section: Text;
+    begin
+        // Story #124, AC03 | Time: none | Risk: none; deterministic JSON fixtures.
+        foreach Section in 'description,selectionDescription,keywords,parameters,errors,effect,workflow,notes,examples'.Split(',') do begin
+            // [GIVEN] Shared conventions prohibit force, while an operation section recommends it
+            Clear(HelpRow);
+            HelpRow.Add('conventions', 'Do not send the field again and do not use force.');
+            HelpRow.Add(Section, 'Send force to run this operation.');
+
+            // [WHEN] The same operation help check reads that section
+            asserterror AssertNoForceInstruction(OperationHelpText(HelpRow), Section);
+
+            // [THEN] The positive instruction is rejected rather than hidden with conventions
+            Assert.ExpectedError(Section + ' uses force as an instruction.');
+        end;
+    end;
+
     local procedure RefusedNextStep(LanguageId: Integer) NextStep: Text
     var
         LowerPermissions: Codeunit "Library - Lower Permissions";
@@ -241,7 +284,7 @@ codeunit 95734 "Sub Never Force Tst ori"
         HelpRow: JsonObject;
     begin
         HelpRow := PublicUpdateLineDatesHelp(LanguageId);
-        HelpRow.WriteTo(HelpText);
+        HelpText := OperationHelpText(HelpRow);
     end;
 
     local procedure PublicUpdateLineDatesHelp(LanguageId: Integer) HelpRow: JsonObject
@@ -273,7 +316,22 @@ codeunit 95734 "Sub Never Force Tst ori"
         HelpRow := Token.AsObject();
         Assert.AreEqual('Success', TestLib.GetText(HelpRow, 'status'), 'The requested help row succeeds.');
         Assert.AreEqual('Subscription.Contract.UpdateLineDates', TestLib.GetText(HelpRow, 'name'), 'The requested help row matches.');
-        AssertNoForceInstruction(ResponseText, 'Public help ' + Format(LanguageId));
+        AssertNoForceInstruction(OperationHelpText(HelpRow), 'Public help ' + Format(LanguageId));
+    end;
+
+    local procedure OperationHelpText(HelpRow: JsonObject) HelpText: Text
+    var
+        OperationHelp: JsonObject;
+        Token: JsonToken;
+        Section: Text;
+    begin
+        // Foundation owns conventions; scan every other section of this operation's public help.
+        foreach Section in HelpRow.Keys() do
+            if Section <> 'conventions' then begin
+                HelpRow.Get(Section, Token);
+                OperationHelp.Add(Section, Token);
+            end;
+        OperationHelp.WriteTo(HelpText);
     end;
 
     local procedure AssertRefusalOmitsForceName(ResponseJson: JsonObject; LanguageId: Integer)
