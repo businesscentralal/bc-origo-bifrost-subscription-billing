@@ -12,8 +12,9 @@ using System.Threading;
 /// TableNo is "Job Queue Entry". That codeunit is internal too, but a Job Queue Entry may name it, so
 /// this type creates a Job Queue Entry for codeunit 8058 and either runs it at once through the
 /// Job Queue Dispatcher, the way the "Run once (foreground)" action of the Job Queue Entries page
-/// does, or hands it to the job queue. Scheduling work through the job queue is reserved for holders
-/// of Force Field Access, as it is for a forced Job Queue Entry write through Data.Records.Set.
+/// does, or hands it to the job queue. Scheduling that work needs field access or a guard exception
+/// granted by an administrator; otherwise an administrator makes the change in Business Central.
+/// Setup Mode may be used.
 /// </summary>
 codeunit 10035040 "Sub Con UpdDates Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori", "Msg Confirm ori"
 {
@@ -22,12 +23,12 @@ codeunit 10035040 "Sub Con UpdDates Impl ori" implements "Msg Interface ori", "M
     var
         ContractParts: Codeunit "Sub Contract Parts ori";
         Helper: Codeunit "Sub Helper ori";
-        ForcePermissionErr: Label 'Subscription.Contract.UpdateLineDates schedules a Job Queue Entry, which needs the Force Field Access permission set. Your user does not have it.', Comment = 'is-IS=Subscription.Contract.UpdateLineDates stofnar verkraðarfærslu, sem krefst heimildasamstæðunnar Þvinga reitaaðgang. Notandinn þinn hefur hana ekki.';
-        ForceExpectedTxt: Label 'the Force Field Access permission set', Comment = 'is-IS=heimildasamstæðan Þvinga reitaaðgang';
+        ForcePermissionErr: Label 'Subscription.Contract.UpdateLineDates schedules a Job Queue Entry. Your user cannot schedule that work.', Comment = 'is-IS=Subscription.Contract.UpdateLineDates stofnar verkraðarfærslu. Notandinn þinn getur ekki tímasett þá vinnu.';
+        ForceExpectedTxt: Label 'an administrator to grant the needed field access or a guard exception, or to make the change in Business Central', Comment = 'is-IS=að kerfisstjóri veiti nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða geri breytinguna í Business Central';
         ForceNextStepTxt: Label 'Ask a Business Central administrator to run or schedule the Subscription Line term-date update from the Job Queue Entries page in Business Central.', Comment = 'is-IS=Biddu kerfisstjóra Business Central að keyra eða tímasetja uppfærslu tímadagsetninga áskriftarlína á síðunni Verkraðarfærslur í Business Central.';
         InvalidRunModeErr: Label 'The parameter ''runMode'' must be either ''foreground'' or ''background'', not ''%1''.', Comment = '%1 = the supplied run mode||is-IS=Færibreytan ''runMode'' verður að vera annaðhvort ''foreground'' eða ''background'', ekki ''%1''.';
         JobDescriptionTxt: Label 'Bifrost: update Subscription Line term dates', Comment = 'is-IS=Bifröst: uppfæra samningstímadagsetningar áskriftarlína';
-        DescriptionLbl: Label 'Closes ended subscription lines and advances term dates company-wide through the job queue. Requires Force Field Access.', MaxLength = 250, Comment = 'is-IS=Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Krefst heimildasamstæðunnar Þvinga reitaaðgang.';
+        DescriptionLbl: Label 'Closes ended subscription lines and advances term dates company-wide in the job queue. An administrator grants the needed field access or a guard exception, or makes the change in Business Central.', MaxLength = 250, Comment = 'is-IS=Lokar áskriftarlínum sem er lokið og færir samningstíma fram fyrir allt fyrirtækið í verkröð. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central.';
         ForegroundTok: Label 'foreground', Locked = true;
         BackgroundTok: Label 'background', Locked = true;
 
@@ -57,7 +58,7 @@ codeunit 10035040 "Sub Con UpdDates Impl ori" implements "Msg Interface ori", "M
 
     procedure GetSelectionDescription(): Text
     var
-        SelectionLbl: Label 'Update Subscription Line term dates: through a Job Queue Entry, closes the ended and fully invoiced Subscription Lines of every Subscription and rolls the term dates of the other lines forward. Writes. Covers every Subscription in the company and needs the Force Field Access permission set. To renew lines before they end use Subscription.Renewal.CreateQuote.', Comment = 'is-IS=Uppfæra tímadagsetningar áskriftarlína: lokar, með verkraðarfærslu, áskriftarlínum sem er lokið og eru fullreikningsfærðar í öllum áskriftum og færir tímadagsetningar hinna línanna fram. Skrifar, nær til allra áskrifta í fyrirtækinu og krefst heimildasamstæðunnar Þvinga reitaaðgang. Til að endurnýja línur áður en þeim lýkur skal nota Subscription.Renewal.CreateQuote.';
+        SelectionLbl: Label 'Update Subscription Line term dates: through a Job Queue Entry, closes the ended and fully invoiced Subscription Lines of every Subscription and rolls the term dates of the other lines forward. Writes. Covers every Subscription in the company. An administrator grants the needed field access or a guard exception, or makes the change in Business Central. To renew lines before they end use Subscription.Renewal.CreateQuote.', Comment = 'is-IS=Uppfæra tímadagsetningar áskriftarlína: lokar, með verkraðarfærslu, áskriftarlínum sem er lokið og eru fullreikningsfærðar í öllum áskriftum og færir tímadagsetningar hinna línanna fram. Skrifar, nær til allra áskrifta í fyrirtækinu. Kerfisstjóri veitir nauðsynlegan reitaaðgang eða undanþágu breytingaskrárverndar, eða gerir breytinguna í Business Central. Til að endurnýja línur áður en þeim lýkur skal nota Subscription.Renewal.CreateQuote.';
     begin
         exit(SelectionLbl);
     end;
@@ -276,9 +277,9 @@ codeunit 10035040 "Sub Con UpdDates Impl ori" implements "Msg Interface ori", "M
     end;
 
     /// <summary>
-    /// The force check Foundation applies to a forced Job Queue Entry write: write permission on its
-    /// "Force Access ori" gate table, which only Force Field Access grants. The table is internal to
-    /// Foundation, so it is opened by number.
+    /// Write permission on Foundation's internal gate table for a Job Queue Entry write.
+    /// The table is internal to Foundation, so it is opened by number. A missing permission refuses
+    /// the call; the answer names an administrator and Job Queue Entries, not a permission set.
     /// </summary>
     local procedure HasForcePermission(): Boolean
     var

@@ -2,13 +2,14 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 using System.Threading;
 
 /// <summary>
-/// #118 (core#1764): Bifröst may describe Force Field Access, but never suggests force or obtaining it.
-/// The refusal of Subscription.Contract.UpdateLineDates points to an administrator action in Business Central,
-/// keeps its behaviour, and no message type of this app carries force advice in its contract.
+/// #118 and #124: the refusal of Subscription.Contract.UpdateLineDates points to an administrator
+/// action on the Job Queue Entries page. Help for that operation names the same human route and
+/// does not name the permission set, in 1033 and 1039.
 /// </summary>
 codeunit 95734 "Sub Never Force Tst ori"
 {
@@ -143,28 +144,112 @@ codeunit 95734 "Sub Never Force Tst ori"
         Assert.AreEqual('', Problems.ToText(), Problems.ToText());
     end;
 
-    /// <summary>AC06: the precondition still states the Force Field Access requirement as a fact.</summary>
+    /// <summary>#124: help for UpdateLineDates names the administrator route and does not name the permission set, in 1033 and 1039.</summary>
     [Test]
-    procedure Scenario_AC06_UpdateLineDates_PreconditionKeepsFact()
+    procedure Scenario_124_UpdateLineDates_HelpOmitsForce()
     var
-        ContractMgt: Codeunit "Msg Contract Mgt ori";
-        Contract: JsonObject;
-        Effect: JsonObject;
-        Token: JsonToken;
-        Precondition: JsonToken;
-        Found: Boolean;
+        EnglishHelp: Text;
+        IcelandicHelp: Text;
     begin
-        // [GIVEN] The contract
-        Assert.IsTrue(ContractMgt.GetContract(Enum::"Message Type ori"::"Subscription.Contract.UpdateLineDates", Contract), 'The type must declare a contract.');
-        Contract.Get('effect', Token);
-        Effect := Token.AsObject();
-        Effect.Get('preconditions', Token);
+        // [GIVEN] The help of Subscription.Contract.UpdateLineDates in each language
+        EnglishHelp := UpdateLineDatesHelp(1033);
+        IcelandicHelp := UpdateLineDatesHelp(1039);
 
-        // [THEN] A precondition still names the requirement
-        foreach Precondition in Token.AsArray() do
-            if Precondition.AsValue().AsText().Contains(ForceFieldAccessTok) then
-                Found := true;
-        Assert.IsTrue(Found, 'A precondition must still state the Force Field Access requirement as a fact.');
+        // [THEN] Neither language names the permission set or uses force as an instruction, and both name the human route
+        AssertNoForceInstruction(EnglishHelp, '1033 help');
+        Assert.IsTrue(EnglishHelp.Contains('An administrator grants the needed field access'), '1033 help names the administrator route.');
+        Assert.IsTrue(EnglishHelp.Contains('Setup Mode'), '1033 help names Setup Mode.');
+        Assert.IsTrue(EnglishHelp.Contains('Job Queue Entries'), '1033 help keeps the Job Queue Entries route.');
+        AssertNoForceInstruction(IcelandicHelp, '1039 help');
+        Assert.IsTrue(IcelandicHelp.Contains('Kerfisstjóri veitir nauðsynlegan reitaaðgang'), '1039 help names the administrator route.');
+        Assert.IsTrue(IcelandicHelp.Contains('Setup Mode'), '1039 help names Setup Mode.');
+    end;
+
+    /// <summary>#124 AC01/AC03: public help translates the catalogue and keeps developer chapters English at both LCIDs.</summary>
+    [Test]
+    procedure Scenario_124_AC01_AC03_PublicHelpLanguagePolicy()
+    var
+        HelpRow: JsonObject;
+        Token: JsonToken;
+        LanguageId: Integer;
+        DescriptionStart: Text;
+        SelectionStart: Text;
+        KeywordsText: Text;
+        ChapterText: Text;
+    begin
+        // [GIVEN] Public help for the operation, requested in each supported language
+        foreach LanguageId in LanguageIds() do begin
+            HelpRow := PublicUpdateLineDatesHelp(LanguageId);
+            if LanguageId = 1039 then begin
+                DescriptionStart := 'Lokar áskriftarlínum';
+                SelectionStart := 'Uppfæra tímadagsetningar áskriftarlína';
+            end else begin
+                DescriptionStart := 'Closes ended subscription lines';
+                SelectionStart := 'Update Subscription Line term dates';
+            end;
+
+            // [THEN] The public catalogue follows lcid; developer chapters stay English by Gunnar's language ruling
+            Assert.IsTrue(TestLib.GetText(HelpRow, 'description').StartsWith(DescriptionStart), 'Public catalogue description follows lcid.');
+            Assert.IsTrue(TestLib.GetText(HelpRow, 'selectionDescription').StartsWith(SelectionStart), 'Public selection text follows lcid.');
+            HelpRow.Get('keywords', Token);
+            Token.WriteTo(KeywordsText);
+            if LanguageId = 1039 then
+                Assert.IsTrue(KeywordsText.Contains('uppfæra dagsetningar áskriftarlína'), 'Public keywords follow 1039.')
+            else
+                Assert.IsTrue(KeywordsText.Contains('update subscription line dates'), 'Public keywords follow 1033.');
+            HelpRow.Get('errors', Token);
+            Token.WriteTo(ChapterText);
+            Assert.IsTrue(ChapterText.Contains('The caller cannot schedule this job queue work'), 'Public errors stay English.');
+            HelpRow.Get('effect', Token);
+            Token.WriteTo(ChapterText);
+            Assert.IsTrue(ChapterText.Contains('An administrator has granted the needed field access'), 'Public preconditions stay English.');
+            HelpRow.Get('workflow', Token);
+            Token.WriteTo(ChapterText);
+            Assert.IsTrue(ChapterText.Contains('An administrator grants the needed field access'), 'Public workflow stays English.');
+        end;
+    end;
+
+    /// <summary>#124 AC03: shared Foundation conventions may prohibit force without failing the operation help check.</summary>
+    [Test]
+    procedure Scenario_124_AC03_SharedConventionsExcluded()
+    var
+        HelpRow: JsonObject;
+        LanguageId: Integer;
+    begin
+        // Story #124, AC03 | Time: none | Risk: Foundation conventions change independently.
+        foreach LanguageId in LanguageIds() do begin
+            // [GIVEN] Public operation help in either language
+            HelpRow := PublicUpdateLineDatesHelp(LanguageId);
+
+            // [WHEN] Foundation includes its shared no-force prohibition
+            HelpRow.Remove('conventions');
+            HelpRow.Add('conventions', 'Do not send the field again and do not use force.');
+
+            // [THEN] The operation help still passes the no-force-advice check
+            AssertNoForceInstruction(OperationHelpText(HelpRow), 'Operation help with shared conventions');
+        end;
+    end;
+
+    /// <summary>#124 AC03: excluding shared conventions must still reject force advice in every operation section.</summary>
+    [Test]
+    procedure Scenario_124_AC03_OperationForceAdviceRejected()
+    var
+        HelpRow: JsonObject;
+        Section: Text;
+    begin
+        // Story #124, AC03 | Time: none | Risk: none; deterministic JSON fixtures.
+        foreach Section in 'description,selectionDescription,keywords,parameters,errors,effect,workflow,notes,examples'.Split(',') do begin
+            // [GIVEN] Shared conventions prohibit force, while an operation section recommends it
+            Clear(HelpRow);
+            HelpRow.Add('conventions', 'Do not send the field again and do not use force.');
+            HelpRow.Add(Section, 'Send force to run this operation.');
+
+            // [WHEN] The same operation help check reads that section
+            asserterror AssertNoForceInstruction(OperationHelpText(HelpRow), Section);
+
+            // [THEN] The positive instruction is rejected rather than hidden with conventions
+            Assert.ExpectedError(Section + ' uses force as an instruction.');
+        end;
     end;
 
     local procedure RefusedNextStep(LanguageId: Integer) NextStep: Text
@@ -190,7 +275,116 @@ codeunit 95734 "Sub Never Force Tst ori"
         ResponseContent.GetSubText(ResponseText, 1);
         Assert.IsTrue(ResponseJson.ReadFrom(ResponseText), 'The dispatcher must return structured JSON: ' + ResponseText);
         Assert.AreEqual('PermissionDenied', TestLib.GetText(ResponseJson, 'code'), 'The refusal must carry the PermissionDenied code: ' + ResponseText);
+        AssertRefusalOmitsForceName(ResponseJson, LanguageId);
         NextStep := TestLib.GetText(ResponseJson, 'nextStep');
+    end;
+
+    local procedure UpdateLineDatesHelp(LanguageId: Integer) HelpText: Text
+    var
+        HelpRow: JsonObject;
+    begin
+        HelpRow := PublicUpdateLineDatesHelp(LanguageId);
+        HelpText := OperationHelpText(HelpRow);
+    end;
+
+    local procedure PublicUpdateLineDatesHelp(LanguageId: Integer) HelpRow: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Token: JsonToken;
+        RequestText: Text;
+        ResponseText: Text;
+        ResponseContentType: Text[100];
+        MessageId: Guid;
+        EmptyTaskId: Guid;
+        ResponseTime: Duration;
+    begin
+        // Assumption: Help.Implementation.Get is read-only and returns one catalogue row with the requested full chapters.
+        RequestJson.Add('detail', 'full');
+        RequestJson.Add('lcid', LanguageId);
+        RequestJson.WriteTo(RequestText);
+        RequestContent.AddText(RequestText);
+        Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Help.Implementation.Get", Enum::"Message Version ori"::"1.0", 'Subscription.Contract.UpdateLineDates', 'XSBA', 'application/json',
+            RequestContent, EmptyTaskId, LanguageId, MessageId, ResponseContent, ResponseContentType, ResponseTime);
+        ResponseContent.GetSubText(ResponseText, 1);
+        Assert.IsTrue(ResponseJson.ReadFrom(ResponseText), 'Public help returns structured JSON.');
+        Assert.AreEqual('Success', TestLib.GetText(ResponseJson, 'status'), 'Public help succeeds: ' + ResponseText);
+        Assert.IsTrue(ResponseJson.SelectToken('$.result[0]', Token), 'Public help returns the requested row: ' + ResponseText);
+        HelpRow := Token.AsObject();
+        Assert.AreEqual('Success', TestLib.GetText(HelpRow, 'status'), 'The requested help row succeeds.');
+        Assert.AreEqual('Subscription.Contract.UpdateLineDates', TestLib.GetText(HelpRow, 'name'), 'The requested help row matches.');
+        AssertNoForceInstruction(OperationHelpText(HelpRow), 'Public help ' + Format(LanguageId));
+    end;
+
+    local procedure OperationHelpText(HelpRow: JsonObject) HelpText: Text
+    var
+        OperationHelp: JsonObject;
+        Token: JsonToken;
+        Section: Text;
+    begin
+        // Foundation owns conventions; scan every other section of this operation's public help.
+        foreach Section in HelpRow.Keys() do
+            if Section <> 'conventions' then begin
+                HelpRow.Get(Section, Token);
+                OperationHelp.Add(Section, Token);
+            end;
+        OperationHelp.WriteTo(HelpText);
+    end;
+
+    local procedure AssertRefusalOmitsForceName(ResponseJson: JsonObject; LanguageId: Integer)
+    var
+        ErrorText: Text;
+        ExpectedText: Text;
+    begin
+        ErrorText := TestLib.GetText(ResponseJson, 'error');
+        ExpectedText := TestLib.GetText(ResponseJson, 'expected');
+        Assert.IsFalse(ErrorText.Contains(ForceFieldAccessTok), 'The error must not name Force Field Access: ' + ErrorText);
+        Assert.IsFalse(ExpectedText.Contains(ForceFieldAccessTok), 'The expected text must not name Force Field Access: ' + ExpectedText);
+        Assert.IsFalse(ErrorText.Contains(IcelandicForceTok), 'The error must not name the Icelandic permission set: ' + ErrorText);
+        Assert.IsFalse(ExpectedText.Contains(IcelandicForceTok), 'The expected text must not name the Icelandic permission set: ' + ExpectedText);
+        if LanguageId = 1039 then
+            Assert.IsTrue(ErrorText.Contains('getur ekki tímasett'), 'The is-IS error keeps the refusal meaning: ' + ErrorText)
+        else
+            Assert.IsTrue(ErrorText.Contains('cannot schedule that work'), 'The error keeps the refusal meaning: ' + ErrorText);
+    end;
+
+    local procedure AssertNoForceInstruction(HelpText: Text; Context: Text)
+    var
+        Flat: Text;
+        Position: Integer;
+        Offset: Integer;
+        Absolute: Integer;
+        Before: Text[1];
+        After: Text[1];
+    begin
+        Flat := LowerCase(HelpText);
+        Assert.IsFalse(Flat.Contains('force field access'), Context + ' names Force Field Access.');
+        Assert.IsFalse(Flat.Contains('bifrost force'), Context + ' names BIFROST Force.');
+        Assert.IsFalse(Flat.Contains('þvinga reitaaðgang'), Context + ' names the Icelandic permission set.');
+        Offset := 0;
+        Position := Flat.IndexOf('force');
+        while Position > 0 do begin
+            Absolute := Offset + Position;
+            Clear(Before);
+            Clear(After);
+            if Absolute > 1 then
+                Before := CopyStr(Flat, Absolute - 1, 1);
+            if Absolute + 5 <= StrLen(Flat) then
+                After := CopyStr(Flat, Absolute + 5, 1);
+            Assert.IsFalse((not IsForceWordChar(Before)) and (not IsForceWordChar(After)), Context + ' uses force as an instruction.');
+            Offset := Absolute + 4;
+            Position := CopyStr(Flat, Offset + 1).IndexOf('force');
+        end;
+    end;
+
+    local procedure IsForceWordChar(Value: Text): Boolean
+    begin
+        if StrLen(Value) <> 1 then
+            exit(false);
+        exit(((Value >= 'a') and (Value <= 'z')) or ((Value >= '0') and (Value <= '9')));
     end;
 
     local procedure LanguageIds() Ids: List of [Integer]

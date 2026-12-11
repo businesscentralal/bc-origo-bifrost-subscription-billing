@@ -67,13 +67,15 @@ codeunit 95727 "Sub Help Wording Tst ori"
         PermissionSet.SetRange(Scope, PermissionSet.Scope::System);
         PermissionSet.SetRange("Role ID", 'BIFROST FORCE ORI');
         PermissionSet.FindFirst();
-        Assert.AreEqual('Force Field Access', PermissionSet.Name, 'Use the installed Foundation caption, not a guessed permission name.');
+        Assert.AreEqual('Force Field Access', PermissionSet.Name, 'The installed Foundation caption is unchanged.');
         ContractMgt.GetContract(Enum::"Message Type ori"::"Subscription.Contract.UpdateLineDates", Contract);
         Contract.WriteTo(ContractText);
-        Assert.IsTrue(ContractText.Contains(PermissionSet.Name), 'Help must name the permission users can find.');
-        Assert.IsTrue(UpdateDates.GetDescription().Contains(PermissionSet.Name), 'Discovery must name the installed caption.');
+        Assert.IsFalse(ContractText.Contains(PermissionSet.Name), 'Help must not name Force Field Access.');
+        Assert.IsFalse(UpdateDates.GetDescription().Contains(PermissionSet.Name), 'Discovery must not name Force Field Access.');
+        Assert.IsTrue(UpdateDates.GetDescription().Contains('An administrator grants the needed field access'), 'Discovery names the administrator route.');
         GlobalLanguage(1039);
-        Assert.IsTrue(UpdateDates.GetDescription().Contains('Þvinga reitaaðgang'), 'The Icelandic discovery names the translated Foundation caption.');
+        Assert.IsFalse(UpdateDates.GetDescription().Contains('Þvinga reitaaðgang'), 'The Icelandic discovery must not name the permission set.');
+        Assert.IsTrue(UpdateDates.GetDescription().Contains('Kerfisstjóri veitir nauðsynlegan reitaaðgang'), 'The Icelandic discovery names the administrator.');
         GlobalLanguage(PreviousLanguage);
     end;
 

@@ -7,7 +7,7 @@ using System.Threading;
 
 /// <summary>
 /// #36: Subscription.Contract.UpdateLineDates runs Microsoft's codeunit 8058 through a Job Queue Entry,
-/// refuses a caller without BIFROST Force ori, and never queues a second pending entry.
+/// refuses a caller who cannot schedule the job queue entry, and never queues a second pending entry.
 /// </summary>
 codeunit 95711 "Sub Con UpdDates Tst ori"
 {
@@ -78,7 +78,7 @@ codeunit 95711 "Sub Con UpdDates Tst ori"
         Initialize();
     end;
 
-    /// <summary>AC02, AC06: a caller without BIFROST Force ori is refused with PermissionDenied before anything is created.</summary>
+    /// <summary>AC02, AC06: a caller who cannot schedule the job queue entry is refused with PermissionDenied before anything is created.</summary>
     [Test]
     procedure UpdateLineDates_WithoutForce_IsRefused()
     var
@@ -88,7 +88,7 @@ codeunit 95711 "Sub Con UpdDates Tst ori"
         RequestJson: JsonObject;
         EntriesBefore: Integer;
     begin
-        // [GIVEN] A user with Bifrost full access but without BIFROST Force ori
+        // [GIVEN] A user with Bifrost full access but without permission to schedule the job queue entry
         Initialize();
         JobQueueEntry.SetRange("Object ID to Run", 8058);
         EntriesBefore := JobQueueEntry.Count();
@@ -100,8 +100,9 @@ codeunit 95711 "Sub Con UpdDates Tst ori"
         ResponseJson := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.UpdateLineDates", '', RequestJson, false);
         LowerPermissions.StopLoggingNAVPermissions();
 
-        // [THEN] It is refused with a structured PermissionDenied error that names the permission set, and nothing is queued
-        TestLib.AssertRefused(ResponseJson, 'Force Field Access');
+        // [THEN] It is refused with PermissionDenied, names the job queue work, and does not name Force Field Access
+        TestLib.AssertRefused(ResponseJson, 'cannot schedule that work');
+        AssertRefusalOmitsForce(ResponseJson);
         Assert.AreEqual('PermissionDenied', TestLib.GetText(ResponseJson, 'code'), 'The refusal must carry the PermissionDenied code.');
         Assert.AreEqual(EntriesBefore, JobQueueEntry.Count(), 'A refused call must not create a Job Queue Entry.');
     end;
@@ -175,5 +176,15 @@ codeunit 95711 "Sub Con UpdDates Tst ori"
         JobQueueEntry.DeleteAll(false);
         TestLib.DeleteFixture(PrefixTok);
         Commit();
+    end;
+
+    local procedure AssertRefusalOmitsForce(ResponseJson: JsonObject)
+    var
+        ResponseText: Text;
+    begin
+        ResponseJson.WriteTo(ResponseText);
+        Assert.IsFalse(ResponseText.Contains('Force Field Access'), 'The refusal must not name Force Field Access: ' + ResponseText);
+        Assert.IsFalse(ResponseText.Contains('Þvinga reitaaðgang'), 'The refusal must not name the Icelandic permission set: ' + ResponseText);
+        Assert.IsTrue(ResponseText.Contains('Job Queue Entries'), 'The refusal still names Job Queue Entries: ' + ResponseText);
     end;
 }
