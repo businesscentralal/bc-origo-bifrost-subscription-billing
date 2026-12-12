@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-12) - Runtime Package skips unsupported BC majors (#130, core#1832)
+
+- CI only: `.github/workflows/RuntimePackage.yaml` is synced from core `main` at 19d3bfc1c7e25133bdf12ae57bc8cb47ff76cf4b (blob 085327b7f69f, implemented in core by #1833), so a matrix BC major below `app.json` `application` is skipped with a step-summary line instead of failing the job. The workflow file is pushed by the gated host push under the Architect CI confirmation of 12.12.2026; `tools/New-BifrostRuntimePackage.ps1` already matches core and is unchanged.
+
 ### Fixed (2026-12-11) - undo test no longer depends on tenant customer data (#128)
 
 - Test only: `DeleteDocuments_ReturnsBillingLineToProposal` in codeunit 95712 `Sub Bil Undo Tst ori` creates its own customer through `Library - Sales` with a blank Location Code instead of taking the first unblocked customer, so it passes on tenants whose customers carry a default Location Code missing from Location. Assertions unchanged. No app change, no new object IDs.
