@@ -3,9 +3,12 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.AuditCodes;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Item;
+using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Setup;
 using Microsoft.SubscriptionBilling;
 using System.Security.User;
 using Origo.Bifrost;
@@ -59,6 +62,51 @@ codeunit 95770 "Sub Test Library ori"
         end;
         SubscriptionContractSetup.Modify(false);
         EnsureDeferralSourceCode();
+    end;
+
+    /// <summary>
+    /// Gives the billing documents and contracts of the calling test their own number series, each with a
+    /// GUID-derived prefix, so no record left on the company by earlier suites (an orphan Billing Line,
+    /// Purchase Line or contract reference) can share a document or contract number with the test's own
+    /// documents. Covers sales and purchase invoices and credit memos, their posted numbers and the
+    /// customer and vendor contract numbers. Changes are rolled back with the test.
+    /// </summary>
+    procedure UseOwnDocumentNos()
+    var
+        SubscriptionContractSetup: Record "Subscription Contract Setup";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        InitSubscriptionBilling();
+        SubscriptionContractSetup.Get();
+        SubscriptionContractSetup."Cust. Sub. Contract Nos." := CreateUniqueNoSeries();
+        SubscriptionContractSetup."Vend. Sub. Contract Nos." := CreateUniqueNoSeries();
+        SubscriptionContractSetup.Modify(false);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup."Invoice Nos." := CreateUniqueNoSeries();
+        PurchasesPayablesSetup."Posted Invoice Nos." := CreateUniqueNoSeries();
+        PurchasesPayablesSetup."Credit Memo Nos." := CreateUniqueNoSeries();
+        PurchasesPayablesSetup."Posted Credit Memo Nos." := CreateUniqueNoSeries();
+        PurchasesPayablesSetup.Modify(false);
+        SalesReceivablesSetup.Get();
+        SalesReceivablesSetup."Invoice Nos." := CreateUniqueNoSeries();
+        SalesReceivablesSetup."Posted Invoice Nos." := CreateUniqueNoSeries();
+        SalesReceivablesSetup."Credit Memo Nos." := CreateUniqueNoSeries();
+        SalesReceivablesSetup."Posted Credit Memo Nos." := CreateUniqueNoSeries();
+        SalesReceivablesSetup.Modify(false);
+    end;
+
+    local procedure CreateUniqueNoSeries(): Code[20]
+    var
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        Prefix: Code[10];
+    begin
+        // Library - ERM's series start from GenerateGUID (GU00000001...), which restarts in every session.
+        Prefix := CopyStr('X' + DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(Prefix));
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, Prefix + '000001', Prefix + '999999');
+        exit(NoSeries.Code);
     end;
 
     /// <summary>Creates a customer in local currency.</summary>

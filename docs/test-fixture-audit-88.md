@@ -10,7 +10,7 @@ Audited all 41 AL files in `test/src` for inserts, literal primary keys, tempora
 | 95709 billing-preview paging | Template insertion is guarded by Get; lines are cleared by exact template before each case. Entry numbers start after the current maximum. |
 | 95711/95712/95713/95714/95715/95716 Branch A | Each Initialize removes its reserved fixture keys or invokes the X-prefix-scoped shared cleanup before insertion. Job Queue entries use fresh SystemIds. No additional unguarded fixed-code insertion found. |
 | 95705 import-contract staging | Header uses the test library's generated number; imported lines are keyed by that header and line number. Comment scenario clears its header's imported rows first. |
-| 95718 posting | Purchase invoice uses Library - Utility's generated code; posted invoice numbers derive from uniquely generated documents. |
+| 95718 posting | Purchase invoice uses Library - Utility's generated code; billing documents, posted documents and contracts take numbers from per-test GUID-prefixed series (`UseOwnDocumentNos`, #132), so tenant leftovers cannot share their numbers. |
 | 95720 merge | Subscription/contract records use library-generated numbers; comments include that generated subscription key. Billing lines use AutoIncrement entry numbers. Fixed serial/reference text is not an inserted primary key. |
 | 95740–95743 price updates | NewCode generates unique contract/header/template keys. Contract-type insertion handles an existing reserved code explicitly. Temporary proposal/line records are not persistent collisions. |
 | 95770 shared behavior library | Customers/vendors/items and setup number series come from Microsoft libraries; package/template codes use generated codes. Fixed deferral source code is guarded by Get. |
