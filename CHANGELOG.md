@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-13) - posting tests no longer share document numbers with tenant leftovers (#132)
+
+- Test only: the billing-document fixtures of codeunit 95718 `Sub PostDocs Tst ori` call the new `UseOwnDocumentNos` in codeunit 95770 `Sub Test Library ori`. It gives the test its own number series, each with a GUID-derived prefix, for sales and purchase invoices and credit memos, their posted numbers and customer and vendor contract numbers. The test's invoices can then no longer reuse a number that a Billing Line, Purchase Line or contract reference left by earlier suites still carries. Before this, Foundation 28.0.24 release gate 5 on a shared tenant failed with "The Vendor Subscription Contract does not exist ... GU00000003" (core#1840). The changes roll back with the test.
+- New regression test `Scenario_132_OrphanBillingLineOnTenantNumber_DoesNotBreakVendorPosting` in 95718. It plants an orphan vendor Billing Line on the company's next purchase invoice number, pointing at a missing contract, and then bills and posts its own invoice. No app change, no new object IDs.
+
 ### Changed (2026-12-12) - Runtime Package skips unsupported BC majors (#130, core#1832)
 
 - CI only: `.github/workflows/RuntimePackage.yaml` is synced from core `main` at 19d3bfc1c7e25133bdf12ae57bc8cb47ff76cf4b (blob 085327b7f69f, implemented in core by #1833), so a matrix BC major below `app.json` `application` is skipped with a step-summary line instead of failing the job. The workflow file is pushed by the gated host push under the Architect CI confirmation of 12.12.2026; `tools/New-BifrostRuntimePackage.ps1` already matches core and is unchanged.

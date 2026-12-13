@@ -1,7 +1,9 @@
 namespace Origo.Bifrost.SubscriptionBilling.Test;
 
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
+using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
@@ -132,6 +134,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         Token: JsonToken;
     begin
         TestLibrary.AllowPostingOnWorkDate();
+        TestLibrary.UseOwnDocumentNos();
         TestLibrary.CreateBillableCustomerContract(Contract, Subscription, 0D);
         TestLibrary.CreateBillingTemplate(BillingSetup, Enum::"Service Partner"::Customer, Contract."No.");
         TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateProposal", TemplateRequest(BillingSetup.Code));
@@ -157,6 +160,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         // Issue #52, AC03 | Time: WorkDate() is the document and posting date | Risk: None
         // [GIVEN] An unposted sales invoice created by a billing run
         TestLibrary.AllowPostingOnWorkDate();
+        TestLibrary.UseOwnDocumentNos();
         TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
         TestLibrary.CreateBillingTemplate(BillingTemplate, Enum::"Service Partner"::Customer, CustomerContract."No.");
         TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateProposal", TemplateRequest(BillingTemplate.Code));
@@ -233,6 +237,55 @@ codeunit 95718 "Sub PostDocs Tst ori"
         Assert.IsTrue(PurchInvHeader.Get(PostedNo), 'The posted purchase invoice must exist.');
         Assert.AreEqual(VendorInvoiceNo, PurchInvHeader."Vendor Invoice No.", 'The posted invoice must carry the vendor invoice number sent.');
         Assert.IsFalse(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo), 'The unposted purchase invoice must be gone.');
+    end;
+
+    [Test]
+    [HandlerFunctions('BillingMessageHandler')]
+    procedure Scenario_132_OrphanBillingLineOnTenantNumber_DoesNotBreakVendorPosting()
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        OrphanBillingLine: Record "Billing Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        NoSeries: Codeunit "No. Series";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        DocumentToken: JsonToken;
+        TenantNextNo: Code[20];
+        DocumentNo: Code[20];
+        PostedNo: Code[20];
+    begin
+        // Issue #132 | Time: WorkDate() | Risk: None
+        // [GIVEN] A Billing Line left by an earlier suite on the next purchase invoice number of the company's own
+        // series, pointing at a vendor contract that no longer exists (gate 5: "Vendor Subscription Contract GU00000003 does not exist")
+        TestLibrary.InitSubscriptionBilling();
+        PurchasesPayablesSetup.Get();
+        if PurchasesPayablesSetup."Invoice Nos." <> '' then
+            TenantNextNo := NoSeries.PeekNextNo(PurchasesPayablesSetup."Invoice Nos.", WorkDate());
+        if TenantNextNo = '' then
+            TenantNextNo := 'XSB132ORPHAN';
+        OrphanBillingLine.Init();
+        OrphanBillingLine.Partner := OrphanBillingLine.Partner::Vendor;
+        OrphanBillingLine."Subscription Contract No." := 'XSB132MISSING';
+        OrphanBillingLine."Subscription Contract Line No." := 10000;
+        OrphanBillingLine."Document Type" := OrphanBillingLine."Document Type"::Invoice;
+        OrphanBillingLine."Document No." := TenantNextNo;
+        OrphanBillingLine."Document Line No." := 10000;
+        OrphanBillingLine.Insert(false);
+
+        // [WHEN] The test bills its own vendor contract and posts the purchase invoice
+        DocumentNo := CreateUnpostedVendorBillingInvoice();
+        RequestJson := DocumentsRequest('Vendor', 'Invoice', DocumentNo);
+        SetEntryVendorInvoiceNo(RequestJson, 'XV132-' + DocumentNo);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", RequestJson);
+
+        // [THEN] The test's invoice has its own number, posts, and the leftover row is untouched
+        Assert.AreNotEqual(TenantNextNo, DocumentNo, 'The billing invoice must not reuse a number a leftover row can carry.');
+        Assert.AreEqual(1, TestLibrary.ReadInteger(ResponseJson, 'postedCount'), TestLibrary.AsText(ResponseJson));
+        TestLibrary.ReadArray(ResponseJson, 'documents').Get(0, DocumentToken);
+        PostedNo := CopyStr(TestLibrary.ReadText(DocumentToken.AsObject(), 'postedDocumentNo'), 1, MaxStrLen(PostedNo));
+        Assert.IsTrue(PurchInvHeader.Get(PostedNo), 'The posted purchase invoice must exist.');
+        Assert.IsTrue(OrphanBillingLine.Find(), 'The leftover Billing Line must not be archived with the test invoice.');
+        Assert.AreEqual(TenantNextNo, OrphanBillingLine."Document No.", 'The leftover Billing Line must stay unchanged.');
     end;
 
     [Test]
@@ -329,6 +382,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         // Issue #52, AC02 edge case | Time: WorkDate() | Risk: None
         // [GIVEN] An unposted sales invoice created by a billing run
         TestLibrary.AllowPostingOnWorkDate();
+        TestLibrary.UseOwnDocumentNos();
         TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
         TestLibrary.CreateBillingTemplate(BillingTemplate, Enum::"Service Partner"::Customer, CustomerContract."No.");
         TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateProposal", TemplateRequest(BillingTemplate.Code));
@@ -357,6 +411,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         DocumentToken: JsonToken;
     begin
         TestLibrary.AllowPostingOnWorkDate();
+        TestLibrary.UseOwnDocumentNos();
         TestLibrary.CreateBillableVendorContract(VendorContract, SubscriptionHeader);
         TestLibrary.CreateBillingTemplate(BillingTemplate, Enum::"Service Partner"::Vendor, VendorContract."No.");
         TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateProposal", TemplateRequest(BillingTemplate.Code));
