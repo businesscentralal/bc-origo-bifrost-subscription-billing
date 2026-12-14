@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [28.0.4.81] - 2026-12-14 (AppSource submission 28.0.4.81, GitHub release 28.0.4 from main 63c56849)
+
 ### Fixed (2026-12-13) - posting tests no longer share document numbers with tenant leftovers (#132)
 
 - Test only: the billing-document fixtures of codeunit 95718 `Sub PostDocs Tst ori` call the new `UseOwnDocumentNos` in codeunit 95770 `Sub Test Library ori`. It gives the test its own number series, each with a GUID-derived prefix, for sales and purchase invoices and credit memos, their posted numbers and customer and vendor contract numbers. The test's invoices can then no longer reuse a number that a Billing Line, Purchase Line or contract reference left by earlier suites still carries. Before this, Foundation 28.0.24 release gate 5 on a shared tenant failed with "The Vendor Subscription Contract does not exist ... GU00000003" (core#1840). The changes roll back with the test.
@@ -45,6 +47,8 @@
 
 - Requires Business Central 28.2 or later (was 28.3): `application` and the Microsoft Subscription Billing dependency are 28.2.0.0 in the app and the test app (Gunnar's exception to the 28.0 rule). The floor is set by 28.2 APIs: `"Billing Proposal".CreateBillingProposalForPurchaseHeader` and `CreatePurchaseLines` (internal before 28.2), `"Extend Sub. Contract Mgt.".ExtendContract`/`SetHideDialog`, `"Sub. Contracts Item Management".CalculateDirectUnitCost`, the `"Subscription Line Archive"` fields `Usage Based Billing`, `Usage Based Pricing` and `Pricing Unit Cost Surcharge %`, and the `"Usage Data Processing"` interface. No feature dropped and nothing copied.
 - The Business Central floor in `.claude/CLAUDE.md`, the README dependency table and the Partner Center listing text (`app/docs/appsource/listing/README.md`, `description.md`, `description.html`) now says 28.2 instead of 28.3 (review note on PR #111).
+
+## Earlier changes (28.0.1 to 28.0.3, released 25.10, 20.11 and 22.11.2026; not folded at the time)
 
 ### Fixed (2026-11-21) - confirmation setup help (#107, PR #108 amend)
 
