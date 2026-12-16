@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
+
+- CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
+
 ## [28.0.4.81] - 2026-12-14 (AppSource submission 28.0.4.81, GitHub release 28.0.4 from main 63c56849)
 
 ### Fixed (2026-12-16) - bilingual test assertions (#138)
