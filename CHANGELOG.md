@@ -2,12 +2,19 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
+
+- CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
 ### Changed (2026-12-15) - Setup action in the Bifröst menu bar (#135, core#1878)
 
 - Page extension 10035089 `Bifrost SubBil Setup ori` adds the promoted `actionref` `SubBilSetup_Promoted` for `SubBilSetup` to the `Category_Setup` group of the Bifröst page, so "Set up Subscription Billing" shows under **Setup** in the menu bar (is-IS: Uppsetning) as well as in the overflow menu. The action keeps its name, caption, tooltip and target page; no `Visible` or permission condition is added or removed.
 - The `Bifrost Foundation` dependency in `app/app.json` and `test/app.json` is raised from 28.0.22.0 to 28.0.26.0 (the release that groups the Bifröst page actions, core#1878). The BC, platform and runtime floors are unchanged. `.AL-Go/settings.json` moves to the released package after the release (Architect CI confirmation of 15.12.2026). No new object IDs.
 
 ## [28.0.4.81] - 2026-12-14 (AppSource submission 28.0.4.81, GitHub release 28.0.4 from main 63c56849)
+
+### Fixed (2026-12-16) - bilingual test assertions (#138)
+
+- Test only: eight existing codeunits now check refusal-specific locked English/Icelandic expectations in the active language. Filter fixtures use field names and independently specified complete readable responses, preserving numeric stored views, literal Field3 values, and untouched Blobs. Subscription and line filters run in separate fixtures (325 tests total). No product behaviour or documentation impact; no new object IDs.
 
 ### Fixed (2026-12-13) - posting tests no longer share document numbers with tenant leftovers (#132)
 

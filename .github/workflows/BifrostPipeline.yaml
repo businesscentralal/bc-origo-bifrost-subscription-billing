@@ -8,6 +8,7 @@ on:
       - '.AL-Go/**'
       - 'tools/*Alpaca*.ps1'
       - 'tools/Test-BifrostPipeline.ps1'
+      - 'tools/Resolve-BifrostReleaseTestApps.ps1'
       - 'AGENTS.md'
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - '.AL-Go/**'
       - 'tools/*Alpaca*.ps1'
       - 'tools/Test-BifrostPipeline.ps1'
+      - 'tools/Resolve-BifrostReleaseTestApps.ps1'
       - 'AGENTS.md'
   workflow_dispatch:
 

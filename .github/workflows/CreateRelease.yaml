@@ -71,7 +71,7 @@ jobs:
     needs: [ ]
     runs-on: [ ubuntu-latest ]
     outputs:
-      artifacts: ${{ steps.determineArtifactsForRelease.outputs.artifacts }}
+      artifacts: ${{ steps.bifrostTestAppsAsset.outputs.artifacts }}
       releaseId: ${{ steps.createrelease.outputs.releaseId }}
       commitish: ${{ steps.determineArtifactsForRelease.outputs.commitish }}
       releaseVersion: ${{ steps.createreleasenotes.outputs.releaseVersion }}
@@ -138,6 +138,27 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TOKENFORPUSH: ${{ steps.ReadSecrets.outputs.TokenForPush }}
           ProjectsJson: ${{ steps.determineProjects.outputs.ProjectsJson }}
+
+      - name: Point TestApps asset at the Tests app
+        id: bifrostTestAppsAsset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACTS: ${{ steps.determineArtifactsForRelease.outputs.artifacts }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            . ./tools/Resolve-BifrostReleaseTestApps.ps1
+            $repo = "${{ github.repository }}"
+            $api = "https://api.github.com/repos/$repo"
+            $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+            $getArtifact = { param($ArtifactId) Invoke-RestMethod -Headers $headers -Uri "$api/actions/artifacts/$ArtifactId" }
+            $getRunArtifacts = { param($RunId, $Name) Invoke-RestMethod -Headers $headers -Uri "$api/actions/runs/$RunId/artifacts?per_page=100&name=$([uri]::EscapeDataString($Name))" }
+            $resolved = Resolve-BifrostReleaseTestApps -ArtifactsJson $env:ARTIFACTS -GetArtifact $getArtifact -GetRunArtifacts $getRunArtifacts
+            Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8NoBOM -Value "artifacts=$resolved"
+          } catch {
+            Write-Host "::error::$($_.Exception.Message -replace '\s+', ' ')"
+            exit 1
+          }
 
       - name: Prepare release notes
         id: createreleasenotes
