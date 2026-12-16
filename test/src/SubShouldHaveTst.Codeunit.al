@@ -134,7 +134,7 @@ codeunit 95715 "Sub Should Have Tst ori"
 
     /// <summary>AC04: a valid view is normalised and stored on the template.</summary>
     [Test]
-    procedure BillingSetTemplateFilter_ValidView_IsStored()
+    procedure Scenario_AC21_BillingFilter()
     var
         BillingTemplate: Record "Billing Template";
         CustomerContract: Record "Customer Subscription Contract";
@@ -157,7 +157,7 @@ codeunit 95715 "Sub Should Have Tst ori"
         BillingTemplate.Filter.CreateInStream(FilterStream, TextEncoding::UTF8);
         FilterStream.ReadText(StoredFilter);
         CustomerContract.SetView(StoredFilter);
-        Assert.AreEqual(CustomerContract.GetView(true), TestLib.GetText(ResponseJson, 'filter'), 'The answer must describe the same filter using field names.');
+        Assert.AreEqual('SORTING(No.) WHERE(No.=FILTER(XSBA41CC))', TestLib.GetText(ResponseJson, 'filter'), 'The answer must describe the same filter using field names.');
         Assert.IsFalse(TestLib.GetText(ResponseJson, 'filter').Contains('Field3'), 'Internal field identifiers must not be echoed.');
         Assert.AreEqual('XSBA41CC', CustomerContract.GetFilter("No."), 'The stored view must keep the contract filter.');
     end;

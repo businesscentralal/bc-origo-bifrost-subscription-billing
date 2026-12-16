@@ -15,9 +15,10 @@ codeunit 95721 "SubBil Setup Wizard Tests"
     var
         Assert: Codeunit "Library Assert";
         WizardMgt: Codeunit "SubBil Wizard Mgt ori";
+        InvalidStepEnLbl: Label 'The setup step is invalid. Close the wizard and open it again from Assisted Setup.', Locked = true;
+        InvalidStepIsLbl: Label 'Uppsetningarskrefið er ógilt. Lokaðu leiðsögninni og opnaðu hana aftur úr Leiðsögn um uppsetningu.', Locked = true;
         OperationsOpened: Boolean;
         FoundationSetupOpened: Boolean;
-
     [Test]
     procedure Scenario_AC01_AssistedSetup_RegistersWizard()
     var
@@ -127,10 +128,10 @@ codeunit 95721 "SubBil Setup Wizard Tests"
     end;
 
     [Test]
-    procedure Scenario_AC05_InvalidStep_ExplainsRecovery()
+    procedure Scenario_AC15_InvalidStep()
     begin
         asserterror WizardMgt.NextStep(0, true);
-        Assert.ExpectedError('Assisted Setup');
+        Assert.ExpectedError(ExpectedText(InvalidStepEnLbl, InvalidStepIsLbl));
     end;
 
     [Test]
@@ -160,4 +161,19 @@ codeunit 95721 "SubBil Setup Wizard Tests"
         // The modal-page handler returns control to RunModal, which closes the page.
     end;
 
+
+    // #138: select an independent, locked oracle without changing the business-call language.
+    local procedure ExpectedText(English: Text; Icelandic: Text): Text
+    var
+        UnsupportedLanguageErr: Label 'Unsupported test language %1.', Locked = true;
+    begin
+        case GlobalLanguage() of
+            1033:
+                exit(English);
+            1039:
+                exit(Icelandic);
+            else
+                Error(UnsupportedLanguageErr, GlobalLanguage());
+        end;
+    end;
 }

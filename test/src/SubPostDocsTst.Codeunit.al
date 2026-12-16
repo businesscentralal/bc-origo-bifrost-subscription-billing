@@ -24,6 +24,10 @@ codeunit 95718 "Sub PostDocs Tst ori"
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
         LibrarySales: Codeunit "Library - Sales";
+        AlreadyPostedEnLbl: Label 'Document %1 %2 is already posted.', Locked = true;
+        AlreadyPostedIsLbl: Label 'Skjal %1 %2 er þegar bókað.', Locked = true;
+        InvoiceEnLbl: Label 'Invoice', Locked = true;
+        InvoiceIsLbl: Label 'Reikningur', Locked = true;
         IcelandicVendorNoTok: Label 'skjalanúmer lánardrottins', Locked = true;
 
     [Test]
@@ -145,7 +149,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
 
     [Test]
     [HandlerFunctions('BillingMessageHandler')]
-    procedure Scenario_AC03_PostDocuments_PostsBillingInvoice_AndRefusesItAgain()
+    procedure Scenario_AC14_AlreadyPosted()
     var
         CustomerContract: Record "Customer Subscription Contract";
         SubscriptionHeader: Record "Subscription Header";
@@ -184,7 +188,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", DocumentsRequest('Customer', 'Invoice', DocumentNo));
 
         // [THEN] The second call is refused because the document is already posted
-        Assert.ExpectedError('already posted');
+        Assert.ExpectedError(StrSubstNo(ExpectedText(AlreadyPostedEnLbl, AlreadyPostedIsLbl), ExpectedText(InvoiceEnLbl, InvoiceIsLbl), DocumentNo));
     end;
 
     [Test]
@@ -284,7 +288,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         TestLibrary.ReadArray(ResponseJson, 'documents').Get(0, DocumentToken);
         PostedNo := CopyStr(TestLibrary.ReadText(DocumentToken.AsObject(), 'postedDocumentNo'), 1, MaxStrLen(PostedNo));
         Assert.IsTrue(PurchInvHeader.Get(PostedNo), 'The posted purchase invoice must exist.');
-        Assert.IsTrue(OrphanBillingLine.Find(), 'The leftover Billing Line must not be archived with the test invoice.');
+        Assert.IsTrue(OrphanBillingLine.Get(OrphanBillingLine."Entry No."), 'The leftover Billing Line must not be archived with the test invoice.');
         Assert.AreEqual(TenantNextNo, OrphanBillingLine."Document No.", 'The leftover Billing Line must stay unchanged.');
     end;
 
@@ -454,5 +458,20 @@ codeunit 95718 "Sub PostDocs Tst ori"
     procedure BillingMessageHandler(Message: Text[1024])
     begin
         // Microsoft reports the documents it created, and posting may report the posted number.
+    end;
+
+    // #138: select an independent, locked oracle without changing the business-call language.
+    local procedure ExpectedText(English: Text; Icelandic: Text): Text
+    var
+        UnsupportedLanguageErr: Label 'Unsupported test language %1.', Locked = true;
+    begin
+        case GlobalLanguage() of
+            1033:
+                exit(English);
+            1039:
+                exit(Icelandic);
+            else
+                Error(UnsupportedLanguageErr, GlobalLanguage());
+        end;
     end;
 }
