@@ -17,6 +17,10 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
 
     var
         Assert: Codeunit "Library Assert";
+        SkipEnLbl: Label 'skip must be zero or greater.', Locked = true;
+        SkipIsLbl: Label 'skip verður að vera núll eða stærra.', Locked = true;
+        TakeEnLbl: Label 'take must be zero or greater.', Locked = true;
+        TakeIsLbl: Label 'take verður að vera núll eða stærra.', Locked = true;
         TemplateCodeTok: Label 'BF8PAGE', Locked = true;
 
     [Test]
@@ -45,7 +49,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
     end;
 
     [Test]
-    procedure AC02_NegativeSkip_FailsWithFoundationError()
+    procedure Scenario_AC09_NegativeSkip()
     var
         TempArgument: Record "Message Argument ori" temporary;
         Impl: Codeunit "Sub Bil PrvDocs Impl ori";
@@ -64,11 +68,11 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
 
         asserterror Impl.PerformWrite(TempArgument);
 
-        Assert.ExpectedError('skip must be zero or greater.');
+        Assert.ExpectedError(ExpectedText(SkipEnLbl, SkipIsLbl));
     end;
 
     [Test]
-    procedure AC03_NegativeTake_FailsWithFoundationError()
+    procedure Scenario_AC10_NegativeTake()
     var
         TempArgument: Record "Message Argument ori" temporary;
         Impl: Codeunit "Sub Bil PrvDocs Impl ori";
@@ -87,7 +91,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
 
         asserterror Impl.PerformWrite(TempArgument);
 
-        Assert.ExpectedError('take must be zero or greater.');
+        Assert.ExpectedError(ExpectedText(TakeEnLbl, TakeIsLbl));
     end;
 
     [Test]
@@ -282,5 +286,20 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
                 exit(true);
             end;
         exit(false);
+    end;
+
+    // #138: select an independent, locked oracle without changing the business-call language.
+    local procedure ExpectedText(English: Text; Icelandic: Text): Text
+    var
+        UnsupportedLanguageErr: Label 'Unsupported test language %1.', Locked = true;
+    begin
+        case GlobalLanguage() of
+            1033:
+                exit(English);
+            1039:
+                exit(Icelandic);
+            else
+                Error(UnsupportedLanguageErr, GlobalLanguage());
+        end;
     end;
 }

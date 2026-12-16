@@ -16,7 +16,7 @@ codeunit 95708 "Sub PU Filter Tst ori"
 
     /// <summary>A valid customer contract filter persists and selects only the intended fixture.</summary>
     [Test]
-    procedure Filter_ValidCustomerContract_PersistsOnlyMatchingView()
+    procedure Scenario_AC16_ContractFilter()
     var
         CustomerContract: Record "Customer Subscription Contract";
         ResponseJson: JsonObject;
@@ -33,7 +33,8 @@ codeunit 95708 "Sub PU Filter Tst ori"
         Assert.AreEqual('Success', ReadText(ResponseJson, 'status'), 'Expected a successful filter write. ' + ResponseAsText(ResponseJson));
         StoredView := ReadStoredFilter('contract');
         CustomerContract.SetView(StoredView);
-        Assert.AreEqual(CustomerContract.GetView(true), ReadText(ResponseJson, 'filter'), 'Response must use readable field names while preserving the stored view.');
+        AssertFilterResponse(ResponseJson, 'contract', 'SORTING(No.) WHERE(No.=FILTER(XPR25MATCH))');
+        Assert.AreEqual('XPR25MATCH', CustomerContract.GetFilter("No."), 'The numeric stored view must retain the intended filter.');
         Assert.IsFalse(ReadText(ResponseJson, 'filter').Contains('Field3'), 'Internal field identifiers must not be echoed.');
         Assert.AreEqual(1, CustomerContract.Count(), 'Stored filter must not broaden the intended rows.');
         CustomerContract.ReadIsolation := IsolationLevel::ReadCommitted;
@@ -77,28 +78,39 @@ codeunit 95708 "Sub PU Filter Tst ori"
         CleanupFixture();
     end;
 
-    /// <summary>Subscription and line targets persist independently.</summary>
+    /// <summary>#138 AC17, PR #25 B2: subscription filtering changes only its Blob.</summary>
     [Test]
-    procedure Filter_ValidSubscriptionAndLine_ChangesOnlySelectedBlob()
+    procedure Scenario_AC17_SubscriptionFilter()
     var
         SubscriptionHeader: Record "Subscription Header";
-        SubscriptionLine: Record "Subscription Line";
         ResponseJson: JsonObject;
     begin
-        // PR #25 B2 | Time: no date dependence | Risk: None
         // [GIVEN] A template with independent Blob values.
         Initialize(false);
         SubscriptionHeader.SetRange("No.", 'XPR25SUB');
-        // [WHEN] A subscription filter is dispatched.
-        ResponseJson := InvokeFilter('subscription', SubscriptionHeader.GetView(true), true);
-        // [THEN] Only that Blob is replaced.
-        Assert.AreEqual('Success', ReadText(ResponseJson, 'status'), 'Subscription filter must succeed.');
+        // [WHEN] A view using field names is dispatched in the run language.
+        ResponseJson := InvokeFilter('subscription', 'WHERE("No."=FILTER(XPR25SUB))', true);
+        // [THEN] The complete response and numeric stored view keep the subscription filter.
+        AssertFilterResponse(ResponseJson, 'subscription', 'SORTING(No.) WHERE(No.=FILTER(XPR25SUB))');
         Assert.AreEqual(SubscriptionHeader.GetView(false), ReadStoredFilter('subscription'), 'Wrong subscription view.');
         AssertOtherFiltersUnchanged('subscription');
+        CleanupFixture();
+    end;
+
+    /// <summary>#138 AC18, PR #25 B2: line filtering changes only its Blob.</summary>
+    [Test]
+    procedure Scenario_AC18_LineFilter()
+    var
+        SubscriptionLine: Record "Subscription Line";
+        ResponseJson: JsonObject;
+    begin
+        // [GIVEN] A separate template fixture with independent Blob values.
         Initialize(false);
         SubscriptionLine.SetRange("Entry No.", 987654321);
-        ResponseJson := InvokeFilter('line', SubscriptionLine.GetView(true), true);
-        Assert.AreEqual('Success', ReadText(ResponseJson, 'status'), 'Line filter must succeed.');
+        // [WHEN] A field-name view selects a subscription line.
+        ResponseJson := InvokeFilter('line', 'WHERE("Entry No."=FILTER(987654321))', true);
+        // [THEN] The complete response and numeric stored view keep the line filter.
+        AssertFilterResponse(ResponseJson, 'line', 'SORTING(Entry No.) WHERE(Entry No.=FILTER(987654321))');
         Assert.AreEqual(SubscriptionLine.GetView(false), ReadStoredFilter('line'), 'Wrong line view.');
         AssertOtherFiltersUnchanged('line');
         CleanupFixture();
@@ -168,18 +180,17 @@ codeunit 95708 "Sub PU Filter Tst ori"
 
     /// <summary>A valid view without filters explicitly clears only the selected Blob.</summary>
     [Test]
-    procedure Filter_ViewWithoutFilters_ClearsSelectedBlob()
+    procedure Scenario_AC19_ClearFilter()
     var
-        CustomerContract: Record "Customer Subscription Contract";
         ResponseJson: JsonObject;
     begin
         // PR #25 B2 | Time: no date dependence | Risk: None
         // [GIVEN] A stored contract filter.
         Initialize(false);
         // [WHEN] The default, unfiltered view is supplied (the documented clear operation).
-        ResponseJson := InvokeFilter('CONTRACT', CustomerContract.GetView(true), true);
+        ResponseJson := InvokeFilter('CONTRACT', 'SORTING("No.")', true);
         // [THEN] Only the contract Blob is cleared and the normalized target is returned.
-        Assert.AreEqual('Success', ReadText(ResponseJson, 'status'), 'Unfiltered view must be valid.');
+        AssertFilterResponse(ResponseJson, 'contract', '');
         Assert.AreEqual('contract', ReadText(ResponseJson, 'target'), 'Target casing must be normalized.');
         Assert.AreEqual('', ReadStoredFilter('contract'), 'Default view must clear the Blob.');
         AssertOtherFiltersUnchanged('contract');
@@ -187,7 +198,7 @@ codeunit 95708 "Sub PU Filter Tst ori"
     end;
 
     [Test]
-    procedure Filter_FieldTokenInValue_IsPreservedInReadableResponse()
+    procedure Scenario_AC20_FieldTokenValue()
     var
         CustomerContract: Record "Customer Subscription Contract";
         ResponseJson: JsonObject;
@@ -199,15 +210,52 @@ codeunit 95708 "Sub PU Filter Tst ori"
         CreateCustomerContract('Field3');
         CustomerContract.SetRange("No.", 'Field3');
         // [WHEN] The validated filter is stored and displayed from its numeric representation.
-        ResponseJson := InvokeFilter('contract', CustomerContract.GetView(true), true);
+        ResponseJson := InvokeFilter('contract', 'WHERE("No."=FILTER(Field3))', true);
         // [THEN] Field names are readable while the literal value is unchanged.
-        Assert.AreEqual('Success', ReadText(ResponseJson, 'status'), 'Valid view must succeed.');
-        Assert.AreEqual(CustomerContract.GetView(true), ReadText(ResponseJson, 'filter'), 'A field-token literal must survive display conversion.');
+        AssertFilterResponse(ResponseJson, 'contract', 'SORTING(No.) WHERE(No.=FILTER(FIELD3))');
+        Assert.AreEqual(CustomerContract.GetView(false), ReadStoredFilter('contract'), 'Numeric stored view must preserve the Field3 literal.');
         ResponseJson.Get('filters', FiltersToken);
         Filters := FiltersToken.AsObject();
-        Assert.AreEqual(CustomerContract.GetView(true), ReadText(Filters, 'contract'), 'Stored filters must display the same readable view.');
+        AssertReadableView('SORTING(No.) WHERE(No.=FILTER(FIELD3))', ReadText(Filters, 'contract'));
         AssertOtherFiltersUnchanged('contract');
         CleanupFixture();
+    end;
+
+    // Independent #138 response oracle: empty is a present string for AC19; filtered
+    // cases specify full SORTING/WHERE clauses. Equality excludes tokens in field positions
+    // without rejecting a legitimate Field3 value.
+    local procedure AssertFilterResponse(ResponseJson: JsonObject; TargetName: Text; ExpectedView: Text)
+    var
+        FiltersToken: JsonToken;
+        Filters: JsonObject;
+    begin
+        Assert.AreEqual('Success', ReadText(ResponseJson, 'status'), ResponseAsText(ResponseJson));
+        Assert.AreEqual(TemplateCodeTok, ReadText(ResponseJson, 'priceUpdateTemplateCode'), 'Wrong template.');
+        Assert.AreEqual(TargetName, ReadText(ResponseJson, 'target'), 'Target must be normalized.');
+        AssertReadableView(ExpectedView, ReadText(ResponseJson, 'filter'));
+        Assert.IsTrue(ResponseJson.Get('filters', FiltersToken), 'Missing filters object.');
+        Filters := FiltersToken.AsObject();
+        if TargetName = 'contract' then
+            AssertReadableView(ExpectedView, ReadText(Filters, 'contract'))
+        else
+            Assert.AreEqual('X existing contract filter', ReadText(Filters, 'contract'), 'Response changed the contract filter.');
+        if TargetName = 'subscription' then
+            AssertReadableView(ExpectedView, ReadText(Filters, 'subscription'))
+        else
+            Assert.AreEqual('X existing subscription filter', ReadText(Filters, 'subscription'), 'Response changed the subscription filter.');
+        if TargetName = 'line' then
+            AssertReadableView(ExpectedView, ReadText(Filters, 'line'))
+        else
+            Assert.AreEqual('X existing line filter', ReadText(Filters, 'line'), 'Response changed the line filter.');
+    end;
+
+    // BC 29 prefixes serialized views with VERSION(1); earlier supported platforms
+    // omit it. Both independently specified alternatives retain the entire view.
+    local procedure AssertReadableView(ExpectedView: Text; ActualView: Text)
+    begin
+        if (ExpectedView <> '') and (ActualView = 'VERSION(1) ' + ExpectedView) then
+            exit;
+        Assert.AreEqual(ExpectedView, ActualView, 'Wrong complete readable filter.');
     end;
 
     local procedure CleanupFixture()
@@ -216,7 +264,7 @@ codeunit 95708 "Sub PU Filter Tst ori"
         VendorContract: Record "Vendor Subscription Contract";
         PriceUpdateTemplate: Record "Price Update Template";
     begin
-        CustomerContract.SetFilter("No.", 'XPR25MATCH|XPR25OTHER');
+        CustomerContract.SetFilter("No.", 'XPR25MATCH|XPR25OTHER|Field3');
         CustomerContract.DeleteAll(false);
         VendorContract.SetFilter("No.", 'XPR25VENDOR|XPR25VOTHER');
         VendorContract.DeleteAll(false);
@@ -349,6 +397,9 @@ codeunit 95708 "Sub PU Filter Tst ori"
         PropertyToken: JsonToken;
     begin
         Assert.IsTrue(ResponseJson.Get(PropertyName, PropertyToken), 'Missing response property: ' + PropertyName);
+        Assert.IsTrue(PropertyToken.IsValue(), 'Expected string value: ' + PropertyName);
+        Assert.IsFalse(PropertyToken.AsValue().IsNull(), 'Null is not a string: ' + PropertyName);
+        Assert.IsFalse(PropertyToken.AsValue().IsUndefined(), 'Undefined is not a string: ' + PropertyName);
         exit(PropertyToken.AsValue().AsText());
     end;
 }

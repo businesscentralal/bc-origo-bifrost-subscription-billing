@@ -4,6 +4,10 @@
 
 ## [28.0.4.81] - 2026-12-14 (AppSource submission 28.0.4.81, GitHub release 28.0.4 from main 63c56849)
 
+### Fixed (2026-12-16) - bilingual test assertions (#138)
+
+- Test only: eight existing codeunits now check refusal-specific locked English/Icelandic expectations in the active language. Filter fixtures use field names and independently specified complete readable responses, preserving numeric stored views, literal Field3 values, and untouched Blobs. Subscription and line filters run in separate fixtures (325 tests total). No product behaviour or documentation impact; no new object IDs.
+
 ### Fixed (2026-12-13) - posting tests no longer share document numbers with tenant leftovers (#132)
 
 - Test only: the billing-document fixtures of codeunit 95718 `Sub PostDocs Tst ori` call the new `UseOwnDocumentNos` in codeunit 95770 `Sub Test Library ori`. It gives the test its own number series, each with a GUID-derived prefix, for sales and purchase invoices and credit memos, their posted numbers and customer and vendor contract numbers. The test's invoices can then no longer reuse a number that a Billing Line, Purchase Line or contract reference left by earlier suites still carries. Before this, Foundation 28.0.24 release gate 5 on a shared tenant failed with "The Vendor Subscription Contract does not exist ... GU00000003" (core#1840). The changes roll back with the test.

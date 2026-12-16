@@ -21,10 +21,11 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
-        LineTypeRequiredTxt: Label 'Sub_ContractLineType is required: set it to Item or G/L Account, or to Comment and send allowCommentLines = true.', Locked = true;
+        LineTypeEnLbl: Label 'Sub_ContractLineType is required: set it to Item or G/L Account, or to Comment and send allowCommentLines = true.', Locked = true;
+        LineTypeIsLbl: Label 'Sub_ContractLineType er nauðsynlegt: veldu Vara eða Fjárhagsreikningur, eða Athugasemd og sendu allowCommentLines = true.', Locked = true;
 
     [Test]
-    procedure Scenario_AC02_OmittedLineType_FailsSubscriptionLinesStage()
+    procedure Scenario_AC12_OmittedType()
     var
         ImportedSubscriptionLine: Record "Imported Subscription Line";
         ResponseJson: JsonObject;
@@ -44,10 +45,10 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
         Assert.AreEqual(1, ReadInteger(StageJson, 'failed'), 'A Comment line type must fail the stage.');
         Assert.AreEqual(0, ReadInteger(StageJson, 'succeeded'), 'A Comment line type must not be counted as succeeded.');
         ErrorJson := GetError(ResponseJson, 0);
-        Assert.AreEqual(LineTypeRequiredTxt, ReadText(ErrorJson, 'error'), 'The required line type error must be returned.');
+        Assert.AreEqual(ExpectedText(LineTypeEnLbl, LineTypeIsLbl), ReadText(ErrorJson, 'error'), 'The required line type error must be returned.');
         ImportedSubscriptionLine.Get(ImportedSubscriptionLine."Entry No.");
         Assert.IsFalse(ImportedSubscriptionLine."Subscription Line created", 'A failed row must stay uncreated.');
-        Assert.AreEqual(LineTypeRequiredTxt, ImportedSubscriptionLine."Error Text", 'Error Text must be stored on the staging row.');
+        Assert.AreEqual(ExpectedText(LineTypeEnLbl, LineTypeIsLbl), ImportedSubscriptionLine."Error Text", 'Error Text must be stored on the staging row.');
     end;
 
     [Test]
@@ -78,7 +79,7 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
     end;
 
     [Test]
-    procedure Scenario_AC02_ContractLinesOnly_RefusesCommentWithoutOptIn()
+    procedure Scenario_AC13_CommentOptIn()
     var
         Customer: Record Customer;
         CustomerContract: Record "Customer Subscription Contract";
@@ -100,7 +101,7 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
         // [THEN] The row fails in ContractLines with the line type error and no comment line is created
         StageJson := GetStage(ResponseJson, 0);
         Assert.AreEqual(1, ReadInteger(StageJson, 'failed'), 'ContractLines must refuse a Comment row without allowCommentLines.');
-        Assert.AreEqual(LineTypeRequiredTxt, ReadText(GetError(ResponseJson, 0), 'error'), 'The line type error must be returned.');
+        Assert.AreEqual(ExpectedText(LineTypeEnLbl, LineTypeIsLbl), ReadText(GetError(ResponseJson, 0), 'error'), 'The line type error must be returned.');
         CustSubContractLine.SetRange("Subscription Contract No.", CustomerContract."No.");
         Assert.RecordIsEmpty(CustSubContractLine);
     end;
@@ -296,5 +297,20 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
     begin
         Json.Get(Name, Token);
         exit(Token.AsValue().AsText());
+    end;
+
+    // #138: select an independent, locked oracle without changing the business-call language.
+    local procedure ExpectedText(English: Text; Icelandic: Text): Text
+    var
+        UnsupportedLanguageErr: Label 'Unsupported test language %1.', Locked = true;
+    begin
+        case GlobalLanguage() of
+            1033:
+                exit(English);
+            1039:
+                exit(Icelandic);
+            else
+                Error(UnsupportedLanguageErr, GlobalLanguage());
+        end;
     end;
 }

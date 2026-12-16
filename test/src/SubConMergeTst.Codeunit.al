@@ -23,6 +23,22 @@ codeunit 95720 "Sub Con Merge Tst ori"
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
         LibraryDimension: Codeunit "Library - Dimension";
+        DateMismatchEnLbl: Label 'There is a different Next Billing Date for the Contract Lines. The Contract Lines must be billed so that the Next Billing Date is the same before they can be combined.', Locked = true;
+        DateMismatchIsLbl: Label 'Samningslínurnar hafa ólíkan næsta reikningsdag. Reikningsfæra þarf línurnar þannig að næsti reikningsdagur sé sá sami áður en hægt er að sameina þær.', Locked = true;
+        DimensionMismatchEnLbl: Label 'There are different dimension values for the Contract Lines. Complete the dimensions before merging the Contract Lines.', Locked = true;
+        DimensionMismatchIsLbl: Label 'Samningslínurnar hafa ólík víddargildi. Ljúktu við víddirnar áður en samningslínurnar eru sameinaðar.', Locked = true;
+        ExistingBillingLineEnLbl: Label 'Billing Lines for exists for at least one of the selected contract lines. Delete the Billing Lines before merging the Contract Lines.', Locked = true;
+        ExistingBillingLineIsLbl: Label 'Reikningslínur eru til fyrir a.m.k. eina af völdu samningslínunum. Eyddu reikningslínunum áður en samningslínurnar eru sameinaðar.', Locked = true;
+        SerialNumberEnLbl: Label 'Contract lines cannot be merged if Serial No. is entered into Subscription.', Locked = true;
+        SerialNumberIsLbl: Label 'Ekki er hægt að sameina samningslínur ef raðnúmer er skráð á áskriftina.', Locked = true;
+        CustomerReferenceEnLbl: Label 'Subscription Lines from Subscriptions with different Customer References cannot be merged.', Locked = true;
+        CustomerReferenceIsLbl: Label 'Ekki er hægt að sameina áskriftarlínur af áskriftum með ólíkar tilvísanir viðskiptamanns.', Locked = true;
+        SingleLineEnLbl: Label 'Please select the lines you want to combine.', Locked = true;
+        SingleLineIsLbl: Label 'Veldu línurnar sem á að sameina.', Locked = true;
+        CommentLineEnLbl: Label 'Merging with text lines is not allowed.', Locked = true;
+        CommentLineIsLbl: Label 'Ekki er leyfilegt að sameina við textalínur.', Locked = true;
+        DifferentContractsEnLbl: Label 'The lines belong to more than one Customer Subscription Contract. Merge lines of one contract at a time.', Locked = true;
+        DifferentContractsIsLbl: Label 'Línurnar tilheyra fleiri en einum áskriftarsamningi viðskiptamanns. Sameinaðu línur eins samnings í einu.', Locked = true;
 
     [Test]
     procedure Scenario_AC01_MergeLines_ClosesTheSelectedLines_AndOpensOneMergedLine()
@@ -99,7 +115,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesDifferentNextBillingDate()
+    procedure Scenario_AC01_DateMismatch()
     var
         CustomerContract: Record "Customer Subscription Contract";
         FirstLine: Record "Cust. Sub. Contract Line";
@@ -116,12 +132,12 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError('There is a different Next Billing Date for the Contract Lines.');
+        Assert.ExpectedError(ExpectedText(DateMismatchEnLbl, DateMismatchIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesDifferentDimensions()
+    procedure Scenario_AC02_DimensionMismatch()
     var
         CustomerContract: Record "Customer Subscription Contract";
         FirstLine: Record "Cust. Sub. Contract Line";
@@ -140,12 +156,12 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError('There are different dimension values for the Contract Lines.');
+        Assert.ExpectedError(ExpectedText(DimensionMismatchEnLbl, DimensionMismatchIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesExistingBillingLines()
+    procedure Scenario_AC03_ExistingBillingLine()
     var
         CustomerContract: Record "Customer Subscription Contract";
         FirstLine: Record "Cust. Sub. Contract Line";
@@ -164,12 +180,12 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError('Delete the Billing Lines before merging the Contract Lines.');
+        Assert.ExpectedError(ExpectedText(ExistingBillingLineEnLbl, ExistingBillingLineIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesSerialNo()
+    procedure Scenario_AC04_SerialNumber()
     var
         CustomerContract: Record "Customer Subscription Contract";
         FirstLine: Record "Cust. Sub. Contract Line";
@@ -186,12 +202,12 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError('Contract lines cannot be merged if Serial No. is entered into Subscription.');
+        Assert.ExpectedError(ExpectedText(SerialNumberEnLbl, SerialNumberIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesDifferentCustomerReference()
+    procedure Scenario_AC05_CustomerReference()
     var
         CustomerContract: Record "Customer Subscription Contract";
         FirstLine: Record "Cust. Sub. Contract Line";
@@ -208,12 +224,12 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError('Subscription Lines from Subscriptions with different Customer References cannot be merged.');
+        Assert.ExpectedError(ExpectedText(CustomerReferenceEnLbl, CustomerReferenceIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesASingleLine()
+    procedure Scenario_AC06_SingleLine()
     var
         CustomerContract: Record "Customer Subscription Contract";
         SubscriptionHeader: Record "Subscription Header";
@@ -228,13 +244,13 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The call names only that line
         // [THEN] Microsoft's single-line refusal is raised and the line stays open
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", ContractLine."Line No.", ContractLine."Line No.", ContractLine."Line No."));
-        Assert.ExpectedError('Please select the lines you want to combine.');
+        Assert.ExpectedError(ExpectedText(SingleLineEnLbl, SingleLineIsLbl));
         ContractLine.Find();
         ContractLine.TestField(Closed, false);
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesACommentLine()
+    procedure Scenario_AC07_CommentLine()
     var
         CustomerContract: Record "Customer Subscription Contract";
         SubscriptionHeader: Record "Subscription Header";
@@ -255,13 +271,13 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The call includes the comment
         // [THEN] Microsoft refuses text lines and the contract line stays open
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", ContractLine."Line No.", CommentLine."Line No.", ContractLine."Line No."));
-        Assert.ExpectedError('Merging with text lines is not allowed.');
+        Assert.ExpectedError(ExpectedText(CommentLineEnLbl, CommentLineIsLbl));
         ContractLine.Find();
         ContractLine.TestField(Closed, false);
     end;
 
     [Test]
-    procedure Scenario_AC02_MergeLines_RefusesLinesFromDifferentContracts()
+    procedure Scenario_AC08_DifferentContracts()
     var
         CustomerContract: Record "Customer Subscription Contract";
         OtherContract: Record "Customer Subscription Contract";
@@ -289,7 +305,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         // [WHEN] The call names both contracts
         // [THEN] The lines are refused and both stay open
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", RequestJson);
-        Assert.ExpectedError('more than one Customer Subscription Contract');
+        Assert.ExpectedError(ExpectedText(DifferentContractsEnLbl, DifferentContractsIsLbl));
         ContractLine.Find();
         ContractLine.TestField(Closed, false);
         OtherLine.Find();
@@ -356,5 +372,20 @@ codeunit 95720 "Sub Con Merge Tst ori"
         ContractLine.SetRange("Subscription Contract No.", ContractNo);
         ContractLine.SetRange(Closed, false);
         Assert.AreEqual(Expected, ContractLine.Count(), 'Open contract lines.');
+    end;
+
+    // #138: select an independent, locked oracle without changing the business-call language.
+    local procedure ExpectedText(English: Text; Icelandic: Text): Text
+    var
+        UnsupportedLanguageErr: Label 'Unsupported test language %1.', Locked = true;
+    begin
+        case GlobalLanguage() of
+            1033:
+                exit(English);
+            1039:
+                exit(Icelandic);
+            else
+                Error(UnsupportedLanguageErr, GlobalLanguage());
+        end;
     end;
 }

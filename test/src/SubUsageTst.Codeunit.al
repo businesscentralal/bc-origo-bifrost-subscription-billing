@@ -22,6 +22,8 @@ codeunit 95777 "Sub Usage Tst ori"
         TestLibrary: Codeunit "Sub Test Library ori";
         TestLib: Codeunit "Sub Test Lib ori";
         LibraryUtility: Codeunit "Library - Utility";
+        SupplierEnLbl: Label 'The Usage Data Supplier ''%1'' does not exist.', Locked = true;
+        SupplierIsLbl: Label 'Birgir notkunargagna ''%1'' er ekki til.', Locked = true;
 
     /// <summary>PR49 F1: both payload encodings persist a readable, Ok, hashed blob and real parsed rows without preseeded imports.</summary>
     [Test]
@@ -33,15 +35,17 @@ codeunit 95777 "Sub Usage Tst ori"
 
     /// <summary>PR49 O2: an unknown supplier has an explicit localized error and creates no import.</summary>
     [Test]
-    procedure ImportData_UnknownSupplier_IsRefused()
+    procedure Scenario_AC11_UnknownSupplier()
     var
         UsageDataImport: Record "Usage Data Import";
+        UsageDataSupplier: Record "Usage Data Supplier";
         RequestJson: JsonObject;
     begin
+        Assert.IsFalse(UsageDataSupplier.Get('XSB49NOSUPPLIER'), 'The unknown supplier fixture must be absent.');
         RequestJson.Add('supplierNo', 'XSB49NOSUPPLIER');
         RequestJson.Add('content', 'Quantity;Price');
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.ImportData", RequestJson);
-        Assert.ExpectedError('The Usage Data Supplier');
+        Assert.ExpectedError(StrSubstNo(ExpectedText(SupplierEnLbl, SupplierIsLbl), 'XSB49NOSUPPLIER'));
         UsageDataImport.SetRange("Supplier No.", 'XSB49NOSUPPLIER');
         Assert.RecordIsEmpty(UsageDataImport);
     end;
@@ -481,5 +485,20 @@ codeunit 95777 "Sub Usage Tst ori"
     procedure DocumentsCreatedMessageHandler(Message: Text[1024])
     begin
         // Microsoft's Create Billing Documents reports what it created; an API session shows no message.
+    end;
+
+    // #138: select an independent, locked oracle without changing the business-call language.
+    local procedure ExpectedText(English: Text; Icelandic: Text): Text
+    var
+        UnsupportedLanguageErr: Label 'Unsupported test language %1.', Locked = true;
+    begin
+        case GlobalLanguage() of
+            1033:
+                exit(English);
+            1039:
+                exit(Icelandic);
+            else
+                Error(UnsupportedLanguageErr, GlobalLanguage());
+        end;
     end;
 }
