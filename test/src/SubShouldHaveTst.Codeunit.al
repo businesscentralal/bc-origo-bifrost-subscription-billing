@@ -157,7 +157,10 @@ codeunit 95715 "Sub Should Have Tst ori"
         BillingTemplate.Filter.CreateInStream(FilterStream, TextEncoding::UTF8);
         FilterStream.ReadText(StoredFilter);
         CustomerContract.SetView(StoredFilter);
-        Assert.AreEqual('SORTING(No.) WHERE(No.=FILTER(XSBA41CC))', TestLib.GetText(ResponseJson, 'filter'), 'The answer must describe the same filter using field names.');
+        Assert.IsTrue(
+            (TestLib.GetText(ResponseJson, 'filter') = 'SORTING(No.) WHERE(No.=FILTER(XSBA41CC))') or
+            (TestLib.GetText(ResponseJson, 'filter') = 'VERSION(1) SORTING(No.) WHERE(No.=FILTER(XSBA41CC))'),
+            'The answer must describe the complete filter using field names.');
         Assert.IsFalse(TestLib.GetText(ResponseJson, 'filter').Contains('Field3'), 'Internal field identifiers must not be echoed.');
         Assert.AreEqual('XSBA41CC', CustomerContract.GetFilter("No."), 'The stored view must keep the contract filter.');
     end;
