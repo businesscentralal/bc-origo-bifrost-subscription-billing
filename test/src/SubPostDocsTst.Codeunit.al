@@ -26,6 +26,8 @@ codeunit 95718 "Sub PostDocs Tst ori"
         LibrarySales: Codeunit "Library - Sales";
         AlreadyPostedEnLbl: Label 'Document %1 %2 is already posted.', Locked = true;
         AlreadyPostedIsLbl: Label 'Skjal %1 %2 er þegar bókað.', Locked = true;
+        VendorInvoiceOnCustomerEnLbl: Label 'vendorInvoiceNo is read for purchase documents only, and document %1 is a sales document.', Locked = true;
+        VendorInvoiceOnCustomerIsLbl: Label 'vendorInvoiceNo er aðeins lesið fyrir innkaupaskjöl og skjal %1 er söluskjal.', Locked = true;
         InvoiceEnLbl: Label 'Invoice', Locked = true;
         InvoiceIsLbl: Label 'Reikningur', Locked = true;
         IcelandicVendorNoTok: Label 'skjalanúmer lánardrottins', Locked = true;
@@ -400,7 +402,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", RequestJson);
 
         // [THEN] The call is refused and the sales invoice stays unposted
-        Assert.ExpectedError('purchase documents only');
+        Assert.ExpectedError(StrSubstNo(ExpectedText(VendorInvoiceOnCustomerEnLbl, VendorInvoiceOnCustomerIsLbl), DocumentNo));
         Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, DocumentNo), 'The sales invoice must stay unposted.');
     end;
 
