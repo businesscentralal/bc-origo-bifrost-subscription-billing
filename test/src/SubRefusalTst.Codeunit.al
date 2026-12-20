@@ -600,7 +600,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         BillingLine: Record "Billing Line";
         PurchaseHeader: Record "Purchase Header";
         ExchangeRates: Codeunit "Sub Con UpdFCY Impl ori";
-        Extend: Codeunit "Sub Ren Extend Impl ori";
+        ExtendResponse: JsonObject;
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
         Preview: Codeunit "Sub Con PrvInvoice Impl ori";
@@ -628,12 +628,11 @@ codeunit 95723 "Sub Refusal Tst ori"
         SubscriptionHeader.Insert(false);
         Clear(Request);
         Request.Add('subscriptionHeaderNo', SubscriptionHeader."No.");
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Renewal.Extend", Request);
-        asserterror Extend.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'MissingParameter', 'customerContractNo', '<missing>');
-        Assert.IsTrue(TestLibrary.ReadText(TempArgument.GetResponseJson(), 'expected').Contains('customerContractNo') and TestLibrary.ReadText(TempArgument.GetResponseJson(), 'expected').Contains('vendorContractNo'), 'Expected must explain both accepted alternatives.');
-        Assert.IsTrue(TestLibrary.ReadText(TempArgument.GetResponseJson(), 'nextStep').Contains('customerContractNo') and TestLibrary.ReadText(TempArgument.GetResponseJson(), 'nextStep').Contains('vendorContractNo'), 'Recovery must name both accepted alternatives.');
+        // Renewal.Extend refuses an unlicensed direct call (#157), so the request goes through Dispatcher ori.
+        ExtendResponse := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", Request);
+        AssertRefusalFields(ExtendResponse, 'MissingParameter', 'customerContractNo', '<missing>');
+        Assert.IsTrue(TestLibrary.ReadText(ExtendResponse, 'expected').Contains('customerContractNo') and TestLibrary.ReadText(ExtendResponse, 'expected').Contains('vendorContractNo'), 'Expected must explain both accepted alternatives.');
+        Assert.IsTrue(TestLibrary.ReadText(ExtendResponse, 'nextStep').Contains('customerContractNo') and TestLibrary.ReadText(ExtendResponse, 'nextStep').Contains('vendorContractNo'), 'Recovery must name both accepted alternatives.');
 
         Clear(Request);
         // An expected error rolls back prior SQL fixtures; seed this independent scenario again.

@@ -3,6 +3,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 using Microsoft.Sales.Document;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -18,6 +19,8 @@ codeunit 95776 "Sub Renewal Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure Scenario_63AC04_ClosedLines_ExcludedFromQuote_EN()
@@ -169,6 +172,7 @@ codeunit 95776 "Sub Renewal Tst ori"
         SubscriptionHeader: Record "Subscription Header";
         SubscriptionLine: Record "Subscription Line";
         RequestJson: JsonObject;
+        ResponseJson: JsonObject;
         LineCountBefore: Integer;
     begin
         // Issue #43, AC06 refusal | Time: none | Risk: None
@@ -179,11 +183,82 @@ codeunit 95776 "Sub Renewal Tst ori"
 
         // [WHEN] Renewal.Extend names neither a customer nor a vendor contract
         RequestJson.Add('subscriptionHeaderNo', SubscriptionHeader."No.");
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
 
         // [THEN] The call is refused and no line is added
-        Assert.ExpectedError('customerContractNo');
+        TestLibrary.AssertRefusal(ResponseJson, 'MissingParameter', 'customerContractNo');
         Assert.AreEqual(LineCountBefore, SubscriptionLine.Count(), 'A refused call must add no line.');
+    end;
+
+    [Test]
+    procedure Scenario_157AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_157AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        CustSubContractLine: Record "Cust. Sub. Contract Line";
+        TempArgument: Record "Message Argument ori" temporary;
+        ExtendImpl: Codeunit "Sub Ren Extend Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        LineCountBefore: Integer;
+        ContractLineCountBefore: Integer;
+    begin
+        // Issue #157, AC2 | Time: none | Risk: None
+        // [GIVEN] A customer contract, a Subscription, and an unlicensed temporary argument that would extend it
+        PreviousLanguage := GlobalLanguage();
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeader."No.");
+        LineCountBefore := SubscriptionLine.Count();
+        CustSubContractLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        ContractLineCountBefore := CustSubContractLine.Count();
+        // An expected error rolls back uncommitted fixtures, so commit them first (the test library's Run does the same).
+        Commit();
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('subscriptionHeaderNo', SubscriptionHeader."No.");
+        RequestJson.Add('customerContractNo', CustomerContract."No.");
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Renewal.Extend";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub Ren Extend Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingExtended(SubscriptionHeader."No.", CustomerContract."No.", LineCountBefore, ContractLineCountBefore);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is written
+        asserterror ExtendImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingExtended(SubscriptionHeader."No.", CustomerContract."No.", LineCountBefore, ContractLineCountBefore);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is written
+        asserterror ExtendImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingExtended(SubscriptionHeader."No.", CustomerContract."No.", LineCountBefore, ContractLineCountBefore);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNothingExtended(SubscriptionHeaderNo: Code[20]; CustomerContractNo: Code[20]; ExpectedLineCount: Integer; ExpectedContractLineCount: Integer)
+    var
+        SubscriptionLine: Record "Subscription Line";
+        CustSubContractLine: Record "Cust. Sub. Contract Line";
+    begin
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
+        Assert.AreEqual(ExpectedLineCount, SubscriptionLine.Count(), 'An unlicensed call must add no Subscription Line.');
+        CustSubContractLine.SetRange("Subscription Contract No.", CustomerContractNo);
+        Assert.AreEqual(ExpectedContractLineCount, CustSubContractLine.Count(), 'An unlicensed call must add no contract line.');
     end;
 
     [Test]

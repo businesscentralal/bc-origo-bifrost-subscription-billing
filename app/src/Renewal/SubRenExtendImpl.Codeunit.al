@@ -147,6 +147,7 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
@@ -168,8 +169,8 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not ValidateRequest(Argument) then
             exit;
 
@@ -182,7 +183,7 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Extends the subscription onto the requested contract(s) and reports the lines created.</summary>
+    /// <summary>Extends the subscription onto the requested contract(s) and reports the lines created. Stays public for AppSource compatibility and refuses an argument that did not come through Message Task ori.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         SubscriptionHeader: Record "Subscription Header";
@@ -214,6 +215,7 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         VendLineCountAfter: Integer;
         NewLineCount: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         SubscriptionHeaderNo := Helper.GetSubjectOr(RequestJson, 'subscriptionHeaderNo', Argument, true);
         CustomerContractNo := Helper.GetCode20(RequestJson, 'customerContractNo', false);

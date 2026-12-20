@@ -11,6 +11,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
 using Microsoft.SubscriptionBilling;
 using System.Security.User;
+using System.TestLibraries.Utilities;
 using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
 
@@ -24,6 +25,7 @@ using Origo.Bifrost.SubscriptionBilling;
 codeunit 95770 "Sub Test Library ori"
 {
     var
+        Assert: Codeunit "Library Assert";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPurchase: Codeunit "Library - Purchase";
@@ -375,7 +377,10 @@ codeunit 95770 "Sub Test Library ori"
     procedure Run(MessageType: Enum "Message Type ori"; RequestJson: JsonObject): JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
+        TestLib: Codeunit "Sub Test Lib ori";
     begin
+        if RunsThroughDispatcher(MessageType) then
+            exit(TestLib.Invoke(MessageType, '', RequestJson, false, GlobalLanguage()));
         TempArgument.Init();
         TempArgument."Type" := MessageType;
         TempArgument.Insert(true);
@@ -420,6 +425,17 @@ codeunit 95770 "Sub Test Library ori"
         exit(Token.AsValue().AsInteger());
     end;
 
+    /// <summary>Asserts a dispatcher refusal: status Error, the error code and the message fragment.</summary>
+    procedure AssertRefusal(ResponseJson: JsonObject; ExpectedCode: Text; ExpectedFragment: Text)
+    var
+        ResponseText: Text;
+    begin
+        ResponseText := AsText(ResponseJson);
+        Assert.AreEqual('Error', ReadText(ResponseJson, 'status'), ResponseText);
+        Assert.IsTrue(ResponseText.Contains('"' + ExpectedCode + '"'), 'The refusal must carry code ' + ExpectedCode + ': ' + ResponseText);
+        Assert.IsTrue(ResponseText.Contains(ExpectedFragment), 'The refusal must say ''' + ExpectedFragment + ''': ' + ResponseText);
+    end;
+
     /// <summary>Reads a text property of a response.</summary>
     /// <param name="Json">The response.</param>
     /// <param name="Name">The property.</param>
@@ -454,6 +470,19 @@ codeunit 95770 "Sub Test Library ori"
         Json.WriteTo(Result);
     end;
 
+    /// <summary>
+    /// The types whose Impl guards its write with AssertIsLicensed, so only Dispatcher ori can run them.
+    /// One type per line: each caller-guard issue (#142-#172) adds its own line and removes its own branch below.
+    /// </summary>
+    local procedure RunsThroughDispatcher(MessageType: Enum "Message Type ori"): Boolean
+    begin
+        case MessageType of
+            MessageType::"Subscription.Renewal.Extend":
+                exit(true);
+        end;
+        exit(false);
+    end;
+
     local procedure PerformWrite(var TempArgument: Record "Message Argument ori" temporary)
     var
         LineCreateImpl: Codeunit "Sub Line Create Impl ori";
@@ -467,7 +496,6 @@ codeunit 95770 "Sub Test Library ori"
         BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
         BilPostDocsImpl: Codeunit "Sub Bil PostDocs Impl ori";
         ConMergeImpl: Codeunit "Sub Con Merge Impl ori";
-        RenExtendImpl: Codeunit "Sub Ren Extend Impl ori";
         RenCrQuoteImpl: Codeunit "Sub Ren CrQuote Impl ori";
         UsgImportImpl: Codeunit "Sub Usg Import Impl ori";
         UsgProcessImpl: Codeunit "Sub Usg Process Impl ori";
@@ -497,8 +525,6 @@ codeunit 95770 "Sub Test Library ori"
                 BilPostDocsImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Contract.MergeLines":
                 ConMergeImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Renewal.Extend":
-                RenExtendImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Renewal.CreateQuote":
                 RenCrQuoteImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Usage.ImportData":
