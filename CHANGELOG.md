@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
+
+- `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
+- New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
 ### Fixed (2026-12-20) - Subscription.PriceUpdate.SetTemplateFilter refuses unlicensed direct callers (#154)
 
 - `OnRun` and the public `PerformWrite` of codeunit 10035048 "Sub PU SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. Tests: `Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
