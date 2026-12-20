@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>PR #25 B2: exercises the public dispatcher and persisted price update template filters.</summary>
@@ -13,6 +14,8 @@ codeunit 95708 "Sub PU Filter Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TemplateCodeTok: Label 'XPR25FILTER', Locked = true;
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     /// <summary>A valid customer contract filter persists and selects only the intended fixture.</summary>
     [Test]
@@ -256,6 +259,58 @@ codeunit 95708 "Sub PU Filter Tst ori"
         if (ExpectedView <> '') and (ActualView = 'VERSION(1) ' + ExpectedView) then
             exit;
         Assert.AreEqual(ExpectedView, ActualView, 'Wrong complete readable filter.');
+    end;
+
+    /// <summary>Issue #154 AC2: an unlicensed direct call is refused on every entry path and writes nothing (1033).</summary>
+    [Test]
+    procedure Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    /// <summary>Issue #154 AC2: an unlicensed direct call is refused on every entry path and writes nothing (1039).</summary>
+    [Test]
+    procedure Scenario_154AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        SetFilterImpl: Codeunit "Sub PU SetFilter Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A template with three stored filters and an unlicensed temporary argument with a valid request
+        Initialize(false);
+        Commit(); // asserterror rolls back to the last commit; keep the fixture
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('priceUpdateTemplateCode', TemplateCodeTok);
+        RequestJson.Add('target', 'contract');
+        RequestJson.Add('filter', 'WHERE("No."=FILTER(XPR25MATCH))');
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.PriceUpdate.SetTemplateFilter";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub PU SetFilter Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertAllFiltersUnchanged();
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is written
+        asserterror SetFilterImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertAllFiltersUnchanged();
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is written
+        asserterror SetFilterImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertAllFiltersUnchanged();
+        GlobalLanguage(PreviousLanguage);
+        CleanupFixture();
     end;
 
     local procedure CleanupFixture()

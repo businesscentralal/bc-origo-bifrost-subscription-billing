@@ -224,13 +224,14 @@ codeunit 10035057 "Sub Imp CrContr Impl ori" implements "Msg Interface ori", "Ms
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
         if Argument."Omit Commit" then begin
@@ -241,6 +242,7 @@ codeunit 10035057 "Sub Imp CrContr Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
+    /// <summary>Imports the requested stages. Called by ExecuteBifrostTask, or by OnRun in its own transaction. Public since release 28.0.4 and kept public for compatibility; it checks the licensed caller first so a direct call is refused (audit #86).</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         RequestJson: JsonObject;
@@ -252,6 +254,7 @@ codeunit 10035057 "Sub Imp CrContr Impl ori" implements "Msg Interface ori", "Ms
         AllowCommentLines: Boolean;
         SubscriptionLinesRequested: Boolean;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         GetRequestedStages(RequestJson, RequestedStages);
         AllowCommentLines := Helper.GetBoolean(RequestJson, 'allowCommentLines', false);
