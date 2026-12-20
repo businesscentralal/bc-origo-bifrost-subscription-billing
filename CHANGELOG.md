@@ -121,6 +121,10 @@
 ### Fixed (2026-12-20) - Subscription.PriceUpdate.SetTemplateFilter refuses unlicensed direct callers (#154)
 
 - `OnRun` and the public `PerformWrite` of codeunit 10035048 "Sub PU SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. The released public `PerformWrite` signature is Obsolete Pending; current entry points use a private write method, and the compatibility wrapper retains the licensed-caller refusal. Tests: `Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
+### Fixed (2026-12-20) - RemoveItemAssignment refuses unlicensed direct callers (#170, audit bifrost-support#86)
+
+- Codeunit 10035072 `Sub Pkg RemoveItem Impl ori` (`Subscription.Package.RemoveItemAssignment`): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), and `OnRun` and the public `PerformWrite` start with `Argument.AssertIsLicensed()`. `PerformWrite` stays public: making it `internal` breaks the AppSource baseline (AppSourceCop AS0022). Another app can no longer delete an item's package assignment without going through `Message Task ori`. Behaviour for licensed callers (Dispatcher, MCP) is unchanged. No docs impact.
+- New test codeunit 95769 `Sub RemoveItem Guard Tst ori`: Codeunit.Run, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary `Message Argument ori` raise the licence error in 1033 and 1039 (and under O365 Basic + `BIFROST Full ori`) and leave the seeded assignment in place. The licensed dispatcher path stays covered by `RemoveItemAssignment_RemovesAndRefusesUnknown` in 95715.
 
 ### Fixed (2026-12-20) - ClearProposal refuses an unlicensed direct caller (#162, bifrost-support#86)
 
