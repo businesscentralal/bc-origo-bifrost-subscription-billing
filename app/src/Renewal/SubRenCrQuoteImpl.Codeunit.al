@@ -149,13 +149,14 @@ codeunit 10035052 "Sub Ren CrQuote Impl ori" implements "Msg Interface ori", "Ms
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -168,7 +169,7 @@ codeunit 10035052 "Sub Ren CrQuote Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Builds the renewal lines for the contract and creates the renewal sales quote.</summary>
+    /// <summary>Builds the renewal lines for the contract and creates the renewal sales quote. Stays public for AppSource compatibility and refuses an argument that did not come through Message Task ori.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         CustomerSubscriptionContract: Record "Customer Subscription Contract";
@@ -184,6 +185,7 @@ codeunit 10035052 "Sub Ren CrQuote Impl ori" implements "Msg Interface ori", "Ms
         SelectedLineNo: Integer;
         RenewalLinesCreated: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         ContractNo := Helper.GetSubjectOr(RequestJson, 'contractNo', Argument, true);
         Helper.GetEntryNoSelection(RequestJson, 'contractLineNos', SelectedLineNos);

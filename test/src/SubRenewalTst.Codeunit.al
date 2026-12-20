@@ -3,6 +3,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 using Microsoft.Sales.Document;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -18,6 +19,8 @@ codeunit 95776 "Sub Renewal Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure Scenario_63AC04_ClosedLines_ExcludedFromQuote_EN()
@@ -222,16 +225,95 @@ codeunit 95776 "Sub Renewal Tst ori"
         CustomerContract: Record "Customer Subscription Contract";
         SubscriptionHeader: Record "Subscription Header";
         RequestJson: JsonObject;
+        ResponseJson: JsonObject;
     begin
         // Issue #43, AC07 refusal | Time: none | Risk: None
         // [GIVEN] A customer contract whose line has no end date
         TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
 
-        // [WHEN] Renewal.CreateQuote runs for it
+        // [WHEN] Renewal.CreateQuote runs for it (through Dispatcher ori, #158)
         RequestJson.Add('contractNo', CustomerContract."No.");
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", RequestJson);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", RequestJson);
 
         // [THEN] The call is refused: nothing can be renewed
-        Assert.ExpectedError(CustomerContract."No.");
+        TestLibrary.AssertRefusal(ResponseJson, 'PreconditionFailed', CustomerContract."No.");
+    end;
+
+    [Test]
+    procedure Scenario_158AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedCreateQuoteRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_158AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedCreateQuoteRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedCreateQuoteRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        TempArgument: Record "Message Argument ori" temporary;
+        CreateQuoteImpl: Codeunit "Sub Ren CrQuote Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        RenewalLineCountBefore: Integer;
+        QuoteCountBefore: Integer;
+    begin
+        // Issue #158, AC2 | Time: lines end 12 months after the work date month | Risk: None
+        // [GIVEN] A customer contract with a renewable line, and an unlicensed temporary argument that would quote it
+        PreviousLanguage := GlobalLanguage();
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, CalcDate('<CM+11M>', WorkDate()));
+        RenewalLineCountBefore := CountRenewalLines(CustomerContract."No.");
+        QuoteCountBefore := CountSalesQuotes();
+        // An expected error rolls back uncommitted fixtures, so commit them first (the test library's Run does the same).
+        Commit();
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('contractNo', CustomerContract."No.");
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is written
+        asserterror CreateQuoteImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingQuoted(CustomerContract."No.", RenewalLineCountBefore, QuoteCountBefore);
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub Ren CrQuote Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingQuoted(CustomerContract."No.", RenewalLineCountBefore, QuoteCountBefore);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is written
+        asserterror CreateQuoteImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingQuoted(CustomerContract."No.", RenewalLineCountBefore, QuoteCountBefore);
+        Assert.IsFalse(TestLibrary.AsText(TempArgument.GetResponseJson()).Contains('"Success"'), 'An unlicensed call must not answer Success.');
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNothingQuoted(ContractNo: Code[20]; ExpectedRenewalLineCount: Integer; ExpectedQuoteCount: Integer)
+    begin
+        Assert.AreEqual(ExpectedRenewalLineCount, CountRenewalLines(ContractNo), 'An unlicensed call must add no Sub. Contract Renewal Line.');
+        Assert.AreEqual(ExpectedQuoteCount, CountSalesQuotes(), 'An unlicensed call must create no sales quote.');
+    end;
+
+    local procedure CountRenewalLines(ContractNo: Code[20]): Integer
+    var
+        SubContractRenewalLine: Record "Sub. Contract Renewal Line";
+    begin
+        SubContractRenewalLine.SetRange("Linked to Sub. Contract No.", ContractNo);
+        exit(SubContractRenewalLine.Count());
+    end;
+
+    local procedure CountSalesQuotes(): Integer
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::Quote);
+        exit(SalesHeader.Count());
     end;
 }

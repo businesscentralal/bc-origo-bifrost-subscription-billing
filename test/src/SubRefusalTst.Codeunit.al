@@ -601,10 +601,10 @@ codeunit 95723 "Sub Refusal Tst ori"
         PurchaseHeader: Record "Purchase Header";
         ExchangeRates: Codeunit "Sub Con UpdFCY Impl ori";
         Extend: Codeunit "Sub Ren Extend Impl ori";
-        CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
         Preview: Codeunit "Sub Con PrvInvoice Impl ori";
         AddLines: Codeunit "Sub Vend AddToInv Impl ori";
+        CreateQuoteResponse: JsonObject;
         Request: JsonObject;
         LineNos: JsonArray;
         PreviousLanguage: Integer;
@@ -643,10 +643,9 @@ codeunit 95723 "Sub Refusal Tst ori"
         LineNos.Add(2147483000);
         Request.Add('contractNo', CustomerContract."No.");
         Request.Add('contractLineNos', LineNos);
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", Request);
-        asserterror CreateQuote.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'RecordNotFound', 'contractLineNos', '2147483000');
+        // Renewal.CreateQuote refuses an unlicensed direct call (#158), so the request goes through Dispatcher ori.
+        CreateQuoteResponse := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", Request);
+        AssertRefusalFields(CreateQuoteResponse, 'RecordNotFound', 'contractLineNos', '2147483000');
 
         BillingTemplate.Init();
         BillingTemplate.Code := CopyStr('X' + Format(CreateGuid(), 0, 4), 1, 20);
