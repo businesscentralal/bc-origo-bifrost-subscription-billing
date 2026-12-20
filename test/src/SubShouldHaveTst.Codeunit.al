@@ -29,8 +29,6 @@ codeunit 95715 "Sub Should Have Tst ori"
         InvoiceNoTok: Label 'XSBA41INV', Locked = true;
         PostedNoTok: Label 'XSBA41PST', Locked = true;
         PackageTok: Label 'XSBA41PKG', Locked = true;
-        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
-        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     /// <summary>AC01: real vendor contract billing adds persisted lines only to the requested existing invoice.</summary>
     [Test]
@@ -195,22 +193,23 @@ codeunit 95715 "Sub Should Have Tst ori"
     [Test]
     procedure Scenario_168AC02_UnlicensedDirectCall_IsRefused_EN()
     begin
-        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+        AssertUnlicensedDirectCallRefused(1033);
     end;
 
     /// <summary>Issue #168 AC2: an unlicensed direct call is refused on every entry path and writes nothing (1039).</summary>
     [Test]
     procedure Scenario_168AC02_UnlicensedDirectCall_IsRefused_IS()
     begin
-        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+        AssertUnlicensedDirectCallRefused(1039);
     end;
 
-    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer)
     var
         TempArgument: Record "Message Argument ori" temporary;
         SetFilterImpl: Codeunit "Sub Bil SetFilter Impl ori";
         RequestJson: JsonObject;
         PreviousLanguage: Integer;
+        ExpectedLicenceError: Text;
     begin
         // [GIVEN] A template without a filter and an unlicensed temporary argument with a valid request
         Initialize();
@@ -222,6 +221,10 @@ codeunit 95715 "Sub Should Have Tst ori"
         TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Billing.SetTemplateFilter";
         TempArgument.Insert(true);
         TempArgument.SetRequestJson(RequestJson);
+        // The expected text comes from Foundation's own guard (no copied licence strings)
+        asserterror TempArgument.AssertIsLicensed();
+        ExpectedLicenceError := GetLastErrorText();
+        Assert.AreNotEqual('', ExpectedLicenceError, 'Foundation must raise a licence error for an unlicensed argument.');
 
         // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
         asserterror Codeunit.Run(Codeunit::"Sub Bil SetFilter Impl ori", TempArgument);
