@@ -23,12 +23,9 @@
     pragma in a listed file, a pragma that wraps more than that one declaration, and a pragma with another warning number
     in the same list.
 
-    The one allowed declaration (the allow-list $AllowedDeclarations, below): an [Obsolete(...)] attribute or Obsolete*
-    property pinned by exact file, line number and full trimmed line text. Architect CI confirmation 7888435456 (PR #191,
-    20.12.2026) allows exactly one: the Obsolete Pending attribute on the released public procedure PerformWrite of
-    codeunit 10035048 "Sub PU SetFilter Impl ori" (ruling 7886683173: released public procedures stay, Obsolete Pending
-    plus refusal). The same text on another line or in another file still fails, and so does a changed text. An entry
-    whose file or line is missing, or whose line no longer holds that exact text, is stale and fails.
+    No declaration exceptions are configured. Architect ruling 7891453579 (20.12.2026, bifrost-support#86)
+    replaces the allow-list rulings for PRs #191 and #200: keep licensed-caller guards and public signatures,
+    without Obsolete attributes or allow-list entries.
 
     The allow-list must stay honest: an entry whose file is missing, or whose file no longer holds the allowed pragma,
     is stale and fails. Remove the entry together with the pragma, at the next application version bump in app/app.json, or
@@ -62,15 +59,7 @@ $AllowedPragmas = @()
 
 # The declaration allow-list. File is relative to the app folder, with forward slashes; Line is 1-based; Text is the full
 # trimmed line. Each entry allows exactly that one line. Delete the entry together with the declaration.
-$AllowedDeclarations = @(
-    # Architect CI confirmation 7888435456 (PR #191, 20.12.2026); ruling 7886683173: released public procedure
-    # PerformWrite of codeunit 10035048 "Sub PU SetFilter Impl ori" stays callable, Obsolete Pending plus refusal.
-    @{ File = 'src/Price Update/SubPUSetFilterImpl.Codeunit.al'; Line = 174; Text = "[Obsolete('Use ExecuteBifrostTask through the licensed dispatcher.', '28.0')]" },
-    # Ruling 7891453579 (PR #200, 20.12.2026): released public procedure CreateVendorInvoice of
-    # codeunit 10035043 "Sub Vend CrInvoice Impl ori" (tag 28.0.5) stays Obsolete Pending;
-    # direct calls are refused with the licence error.
-    @{ File = 'src/Vendor Contracts/SubVendCrInvoiceImpl.Codeunit.al'; Line = 214; Text = "[Obsolete('Use Subscription.VendorContract.CreateInvoice through the Bifröst dispatcher.', '28.0.5')]" }
-)
+$AllowedDeclarations = @()
 
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
 $property = [regex]::new('^\s*Obsolete(State|Reason|Tag)\s*=', 'IgnoreCase')

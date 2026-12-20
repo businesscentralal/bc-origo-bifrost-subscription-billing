@@ -211,7 +211,6 @@ codeunit 10035043 "Sub Vend CrInvoice Impl ori" implements "Msg Interface ori", 
     /// Legacy public entry. It carries no licensed message argument, so it now always refuses with the licence
     /// error before any read or write. Use Subscription.VendorContract.CreateInvoice through the Bifröst dispatcher.
     /// </summary>
-    [Obsolete('Use Subscription.VendorContract.CreateInvoice through the Bifröst dispatcher.', '28.0.5')]
     procedure CreateVendorInvoice(ContractNo: Code[20]; BillingDate: Date; BillingToDate: Date; DocumentDate: Date; PostingDate: Date; VendorInvoiceNo: Text[35]; var BillingLineCount: Integer; var DocumentsArray: JsonArray; var Message: Text)
     var
         TempUnlicensedArgument: Record "Message Argument ori" temporary;

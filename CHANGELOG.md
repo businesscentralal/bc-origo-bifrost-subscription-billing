@@ -5,8 +5,8 @@
 ### Security (2026-12-20) - vendor CreateInvoice caller guard (#149)
 
 - `Sub Vend CrInvoice Impl ori`: `ExecuteBifrostTask`, `PerformWrite` and `OnRun` now call `AssertIsLicensed` first. The work moved to the internal `CreateInvoiceForArgument`, which is guarded too.
-- Obsolete: public `CreateVendorInvoice(...)` (Pending, tag 28.0.5); direct calls now refused with the licence error before any read or write. Use `Subscription.VendorContract.CreateInvoice` through the Bifröst dispatcher. Licensed dispatcher callers behave as before.
-- Test codeunit 95790 `Sub 149 Guard Tst ori` and test-only permission set 95791 `Sub 149 Test ori` (1033/1039, empty input, restricted role; state unchanged). `Sub Test Library ori.Run` routes this type through the dispatcher. AL0432 in the test app at `Sub149GuardTst.Codeunit.al` (obsolete-route test) only. No new user-facing text; no docs impact.
+- Public `CreateVendorInvoice(...)` keeps its signature; direct calls now refuse with the licence error before any read or write. Use `Subscription.VendorContract.CreateInvoice` through the Bifröst dispatcher. Licensed dispatcher callers behave as before. Per the 20.12.2026 fast-lane ruling (bifrost-support#86), neither this entry nor `Sub PU SetFilter Impl ori.PerformWrite` is marked Obsolete; their guard allow-list entries are removed.
+- Test codeunit 95790 `Sub 149 Guard Tst ori` and test-only permission set 95791 `Sub 149 Test ori` (1033/1039, empty input, restricted role; state unchanged). `Sub Test Library ori.Run` routes this type through the dispatcher. No new user-facing text; no docs impact.
 
 ### Fixed (2026-12-20) - require a licensed caller for Subscription.PriceUpdate.CreateProposal (#155)
 
@@ -30,7 +30,7 @@
 
 ### Fixed (2026-12-20) - Subscription.PriceUpdate.SetTemplateFilter refuses unlicensed direct callers (#154)
 
-- `OnRun` and the public `PerformWrite` of codeunit 10035048 "Sub PU SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. The released public `PerformWrite` signature is Obsolete Pending; current entry points use a private write method, and the compatibility wrapper retains the licensed-caller refusal. Tests: `Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
+- `OnRun` and the public `PerformWrite` of codeunit 10035048 "Sub PU SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. The released public `PerformWrite` signature stays unchanged; current entry points use a private write method, and the compatibility wrapper retains the licensed-caller refusal. Tests: `Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
 
 ### Fixed (2026-12-20) - ClearProposal refuses an unlicensed direct caller (#162, bifrost-support#86)
 
