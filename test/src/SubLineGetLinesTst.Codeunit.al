@@ -5,6 +5,7 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -20,6 +21,8 @@ codeunit 95773 "Sub Line GetLines Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure Scenario_AC01_PackageApplied_CreatesLinesWithRequestedDates()
@@ -278,5 +281,84 @@ codeunit 95773 "Sub Line GetLines Tst ori"
         Assert.RecordCount(VendSubContractLine, 1);
         VendSubContractLine.FindFirst();
         Assert.AreEqual(SubscriptionLine."Entry No.", VendSubContractLine."Subscription Line Entry No.", 'The contract line must be for the selected line.');
+    end;
+
+    [Test]
+    procedure Scenario_148AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_148AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        VendorContract: Record "Vendor Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        TempArgument: Record "Message Argument ori" temporary;
+        VendGetLinesImpl: Codeunit "Sub Vend GetLines Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        LinesBefore: Integer;
+        AttachedBefore: Integer;
+    begin
+        // Issue #148, AC2 | Time: WorkDate() | Risk: None
+        // [GIVEN] A vendor contract with an unassigned candidate line and an unlicensed temporary argument asking to attach it
+        PreviousLanguage := GlobalLanguage();
+        TestLibrary.CreateBillableVendorContract(VendorContract, SubscriptionHeader);
+        LinesBefore := CountContractLines(VendorContract."No.");
+        AttachedBefore := CountAttachedSubscriptionLines(VendorContract."No.");
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('contractNo', VendorContract."No.");
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.VendorContract.GetLines";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // A failing Codeunit.Run rolls back the open transaction, so the fixture is committed first.
+        Commit();
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub Vend GetLines Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingAttached(VendorContract."No.", LinesBefore, AttachedBefore, TempArgument);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is written
+        asserterror VendGetLinesImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingAttached(VendorContract."No.", LinesBefore, AttachedBefore, TempArgument);
+
+        // [WHEN] PerformWrite is called directly [THEN] the licence error is raised and nothing is written
+        asserterror VendGetLinesImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingAttached(VendorContract."No.", LinesBefore, AttachedBefore, TempArgument);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNothingAttached(ContractNo: Code[20]; ExpectedContractLines: Integer; ExpectedAttached: Integer; var TempArgument: Record "Message Argument ori" temporary)
+    begin
+        Assert.AreEqual(ExpectedContractLines, CountContractLines(ContractNo), 'An unlicensed call must attach no contract line.');
+        Assert.AreEqual(ExpectedAttached, CountAttachedSubscriptionLines(ContractNo), 'An unlicensed call must stamp no Subscription Line.');
+        Assert.AreEqual(0, TempArgument.GetResponseJson().Keys().Count(), 'An unlicensed call must set no response.');
+    end;
+
+    local procedure CountContractLines(ContractNo: Code[20]): Integer
+    var
+        VendSubContractLine: Record "Vend. Sub. Contract Line";
+    begin
+        VendSubContractLine.SetRange("Subscription Contract No.", ContractNo);
+        exit(VendSubContractLine.Count());
+    end;
+
+    local procedure CountAttachedSubscriptionLines(ContractNo: Code[20]): Integer
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        SubscriptionLine.SetRange("Subscription Contract No.", ContractNo);
+        exit(SubscriptionLine.Count());
     end;
 }
