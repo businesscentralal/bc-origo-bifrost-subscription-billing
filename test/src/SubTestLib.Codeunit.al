@@ -23,12 +23,24 @@ codeunit 95710 "Sub Test Lib ori"
     /// <param name="OmitCommit">True to run inside the caller's transaction; false for types that commit.</param>
     /// <returns>The response JSON.</returns>
     procedure Invoke(MessageType: Enum "Message Type ori"; Subject: Text[250]; RequestJson: JsonObject; OmitCommit: Boolean) ResponseJson: JsonObject
+    begin
+        exit(Invoke(MessageType, Subject, RequestJson, OmitCommit, 0));
+    end;
+
+    /// <summary>Dispatches a message type like Invoke, processed in the given language.</summary>
+    /// <param name="MessageType">The type to run.</param>
+    /// <param name="Subject">The subject, or empty.</param>
+    /// <param name="RequestJson">The data object of the request.</param>
+    /// <param name="OmitCommit">True to run inside the caller's transaction; false for types that commit.</param>
+    /// <param name="WindowsLanguageId">The processing language; 0 keeps the Bifrost Setup default language.</param>
+    /// <returns>The response JSON.</returns>
+    procedure Invoke(MessageType: Enum "Message Type ori"; Subject: Text[250]; RequestJson: JsonObject; OmitCommit: Boolean; WindowsLanguageId: Integer) ResponseJson: JsonObject
     var
         ConfirmedRequest: JsonObject;
         RequestText: Text;
         ExpectedCount: Integer;
     begin
-        ResponseJson := Dispatch(MessageType, Subject, RequestJson, OmitCommit);
+        ResponseJson := Dispatch(MessageType, Subject, RequestJson, OmitCommit, WindowsLanguageId);
         if RequestJson.Contains('expectedCount') then
             exit;
         if not PreviewExpectedCount(ResponseJson, ExpectedCount) then
@@ -36,10 +48,10 @@ codeunit 95710 "Sub Test Lib ori"
         RequestJson.WriteTo(RequestText);
         Assert.IsTrue(ConfirmedRequest.ReadFrom(RequestText), 'The confirmed request must be readable JSON.');
         ConfirmedRequest.Add('expectedCount', ExpectedCount);
-        ResponseJson := Dispatch(MessageType, Subject, ConfirmedRequest, OmitCommit);
+        ResponseJson := Dispatch(MessageType, Subject, ConfirmedRequest, OmitCommit, WindowsLanguageId);
     end;
 
-    local procedure Dispatch(MessageType: Enum "Message Type ori"; Subject: Text[250]; RequestJson: JsonObject; OmitCommit: Boolean) ResponseJson: JsonObject
+    local procedure Dispatch(MessageType: Enum "Message Type ori"; Subject: Text[250]; RequestJson: JsonObject; OmitCommit: Boolean; WindowsLanguageId: Integer) ResponseJson: JsonObject
     var
         Dispatcher: Codeunit "Dispatcher ori";
         RequestContent: BigText;
@@ -47,12 +59,21 @@ codeunit 95710 "Sub Test Lib ori"
         RequestText: Text;
         ResponseText: Text;
         ResponseContentType: Text[100];
+        MessageId: Guid;
+        EmptyTaskId: Guid;
+        ResponseTime: Duration;
     begin
         AddFixtureConfirmation(MessageType, RequestJson);
         RequestJson.WriteTo(RequestText);
         RequestContent.AddText(RequestText);
-        Dispatcher.Execute(MessageType, Enum::"Message Version ori"::"1.0", Subject, 'XSBA', 'application/json',
-            RequestContent, ResponseContent, ResponseContentType, OmitCommit);
+        // Execute always answers in the Bifrost Setup default language; a language-specific call
+        // (always committing, like Run) goes through EnqueueAndProcess with that language.
+        if (WindowsLanguageId <> 0) and not OmitCommit then
+            Dispatcher.EnqueueAndProcess(MessageType, Enum::"Message Version ori"::"1.0", Subject, 'XSBA', 'application/json',
+                RequestContent, EmptyTaskId, WindowsLanguageId, MessageId, ResponseContent, ResponseContentType, ResponseTime)
+        else
+            Dispatcher.Execute(MessageType, Enum::"Message Version ori"::"1.0", Subject, 'XSBA', 'application/json',
+                RequestContent, ResponseContent, ResponseContentType, OmitCommit);
         ResponseContent.GetSubText(ResponseText, 1);
         Assert.IsTrue(ResponseJson.ReadFrom(ResponseText), 'The dispatcher must answer with JSON: ' + ResponseText);
     end;
