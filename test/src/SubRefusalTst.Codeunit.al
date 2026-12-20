@@ -602,7 +602,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         TestSubLib: Codeunit "Sub Test Lib ori";
         Extend: Codeunit "Sub Ren Extend Impl ori";
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
-        ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
+        TestLib: Codeunit "Sub Test Lib ori";
         Preview: Codeunit "Sub Con PrvInvoice Impl ori";
         AddLines: Codeunit "Sub Vend AddToInv Impl ori";
         Request: JsonObject;
@@ -655,8 +655,9 @@ codeunit 95723 "Sub Refusal Tst ori"
         BillingLine.Insert(false);
         Clear(Request);
         Request.Add('billingTemplateCode', BillingTemplate.Code);
+        // The Impl is licence-guarded (#162): the refusal is reached through Dispatcher ori, not a direct PerformWrite.
         Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Billing.ClearProposal", Request);
-        asserterror ClearProposal.PerformWrite(TempArgument);
+        asserterror TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Billing.ClearProposal", '', Request, true);
         TempArgument.RespondWithLastError();
         AssertRefusalFields(TempArgument.GetResponseJson(), 'PreconditionFailed', 'billingTemplateCode', BillingTemplate.Code);
 
@@ -769,6 +770,7 @@ codeunit 95723 "Sub Refusal Tst ori"
     var
         TempArgument: Record "Message Argument ori" temporary;
         ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
+        TestLib: Codeunit "Sub Test Lib ori";
         DeleteDocuments: Codeunit "Sub Bil DelDocs Impl ori";
         Disconnect: Codeunit "Sub Usg Disconnect Impl ori";
         Request: JsonObject;
@@ -793,11 +795,9 @@ codeunit 95723 "Sub Refusal Tst ori"
         Assert.AreEqual(ExpectedPartner, TestLibrary.ReadText(TempArgument.GetResponseJson(), 'expected'), 'Direct partner expectation must be translated.');
 
         Clear(Request);
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Billing.ClearProposal", Request);
-        asserterror ClearProposal.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'MissingParameter', 'billingTemplateCode', '<missing>');
-        AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'billingTemplateCode, contractNo', LanguageId);
+        // The Impl is licence-guarded (#162): the dispatcher answers in the Bifrost Setup language, so the
+        // localized recovery text stays asserted on the preflight below, in the active language.
+        AssertRefusalFields(TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Billing.ClearProposal", '', Request, true), 'MissingParameter', 'billingTemplateCode', '<missing>');
         Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Billing.ClearProposal", Request);
         Assert.IsFalse(ClearProposal.ValidateRequest(TempArgument), 'Missing alternatives must also fail preflight.');
         AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'billingTemplateCode, subject, contractNo', LanguageId);
