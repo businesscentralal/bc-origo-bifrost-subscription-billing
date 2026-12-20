@@ -604,7 +604,6 @@ codeunit 95723 "Sub Refusal Tst ori"
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         TestLib: Codeunit "Sub Test Lib ori";
         Preview: Codeunit "Sub Con PrvInvoice Impl ori";
-        TestLib: Codeunit "Sub Test Lib ori";
         Request: JsonObject;
         LineNos: JsonArray;
         PreviousLanguage: Integer;
