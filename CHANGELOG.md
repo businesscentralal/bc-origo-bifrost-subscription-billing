@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
+
+- `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
+- New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
 ### Fixed (2026-12-20) - Subscription.Import.CreateContracts refuses callers that bypass the dispatcher (#161, bifrost-support#86)
 
 `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035057 "Sub Imp CrContr Impl ori"; `PerformWrite` is local. New tests `Import_DirectImplWithoutLicensedCaller_IsRefusedAndChangesNothing` and `Import_ThroughDispatcher_Succeeds`; existing scenarios now run through the dispatcher. No new objects.
