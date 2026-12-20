@@ -16,6 +16,9 @@
 ### Fixed (2026-12-20) - Subscription.Usage.DisconnectSubscription requires a licensed caller (#165)
 
 - `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and the public `PerformWrite` of codeunit 10035067 "Sub Usg Disconnect Impl ori". No new objects. Tests: unlicensed direct-call refusal (EN/IS), OmitCommit positive run; refusal tests use the dispatcher.
+### Fixed (2026-12-20) - Subscription.Usage.ConnectSubscriptions refuses callers that bypass the dispatcher (#164, bifrost-support#86)
+
+`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035066 "Sub Usg Connect Impl ori"; `PerformWrite` stays public for AppSource compatibility (AppSourceCop AS0022) and refuses an unlicensed argument itself. New test `Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing`. No new objects.
 
 ### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
 

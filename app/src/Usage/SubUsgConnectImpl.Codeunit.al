@@ -152,13 +152,14 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -171,7 +172,8 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Connects the selected supplier subscriptions. Called directly, or through the isolated write process.</summary>
+    /// <summary>Connects the selected supplier subscriptions. Called by ExecuteBifrostTask, or by OnRun in its own transaction. Public for AppSource compatibility (AS0022); refuses an unlicensed argument first (audit #86).</summary>
+    /// <param name="Argument">The message argument; it must have come through Message Task (licensed).</param>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         UsageDataSupplier: Record "Usage Data Supplier";
@@ -187,6 +189,7 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
         ConnectedCount: Integer;
         SkippedCount: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         SupplierNo := Helper.GetSubjectOr(RequestJson, 'supplierNo', Argument, true);
         Helper.GetEntryNoSelection(RequestJson, 'entryNos', SelectedEntryNos);
