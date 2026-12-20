@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security (2026-12-20) - DeleteDocuments needs a licensed caller (#163)
+
+- Codeunit 10035065 `Sub Bil DelDocs Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`, and the public `PerformWrite` (also reached from `OnRun`) starts with it too. `PerformWrite` stays public (AppSource compatibility, AS0022). No new objects.
+- Tests: `Sub Bil Undo Tst ori` calls OnRun, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary argument (EN and IS) and checks nothing is deleted; `DeleteDocuments_ReturnsBillingLineToProposal` is the existing positive dispatcher test. The two direct `PerformWrite` calls in `Sub Refusal Tst ori` now go through `Dispatcher ori`.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
