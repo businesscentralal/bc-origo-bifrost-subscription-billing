@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - Subscription.Usage.DeleteData needs a licensed caller (#167)
+
+- Codeunit 10035069 `Sub Usg DelData Impl ori`: `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), of `OnRun` and of the public `PerformWrite`, so another app can no longer delete usage import data by calling `PerformWrite` or `Codeunit.Run` directly. `PerformWrite` stays public (AppSource backward compatibility); calls through `Dispatcher ori` are unchanged (bifrost-support#86).
+- Tests: codeunit 95716 `Sub Usg DelData Tst ori` gets `DeleteData_UnlicensedPerformWrite_IsRefusedAndDeletesNothing` and `DeleteData_UnlicensedCodeunitRun_IsRefusedAndDeletesNothing`. The licensed dispatcher path stays covered by `DeleteData_ResetLines_DeletesProcessedDataAndKeepsImport` and `DeleteData_DeleteImport_DeletesImport`. No new object IDs.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
