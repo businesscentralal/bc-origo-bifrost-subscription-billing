@@ -602,7 +602,6 @@ codeunit 95723 "Sub Refusal Tst ori"
         ExchangeRates: Codeunit "Sub Con UpdFCY Impl ori";
         Extend: Codeunit "Sub Ren Extend Impl ori";
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
-        ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
         TestLib: Codeunit "Sub Test Lib ori";
         Preview: Codeunit "Sub Con PrvInvoice Impl ori";
         AddLines: Codeunit "Sub Vend AddToInv Impl ori";

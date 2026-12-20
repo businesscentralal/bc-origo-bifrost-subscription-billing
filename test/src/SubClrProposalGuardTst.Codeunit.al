@@ -42,14 +42,13 @@ codeunit 95786 "Sub ClrProposal Guard Tst ori"
     var
         BillingTemplate: Record "Billing Template";
         BillingLine: Record "Billing Line";
-        CustomerContract: Record "Customer Subscription Contract";
         TestLib: Codeunit "Sub Test Lib ori";
         ContractNo: Code[20];
         Request: JsonObject;
         Response: JsonObject;
     begin
         // [GIVEN] A billing template with one proposal line
-        CreateProposal(BillingTemplate);
+        CreateProposal(BillingTemplate, ContractNo);
         BillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
         BillingLine.FindFirst();
         ContractNo := BillingLine."Subscription Contract No.";
@@ -61,11 +60,10 @@ codeunit 95786 "Sub ClrProposal Guard Tst ori"
         // [THEN] The call succeeds and the line is gone
         Assert.AreEqual('Success', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
         Assert.AreEqual(1, TestLibrary.ReadInteger(Response, 'billingLinesDeleted'), TestLibrary.AsText(Response));
+        Assert.AreEqual(1, TestLibrary.ReadInteger(Response, 'subscriptionLinesReset'), TestLibrary.AsText(Response));
         BillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
         Assert.RecordIsEmpty(BillingLine);
-        CustomerContract.SetRange("No.", ContractNo);
-        CustomerContract.DeleteAll(false);
-        BillingTemplate.Delete(false);
+        CleanProposal(BillingTemplate.Code, ContractNo);
     end;
 
     local procedure AssertDirectCallsRefused(LanguageId: Integer; ExpectedLicenceError: Text)
@@ -73,12 +71,13 @@ codeunit 95786 "Sub ClrProposal Guard Tst ori"
         BillingTemplate: Record "Billing Template";
         TempArgument: Record "Message Argument ori" temporary;
         ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
+        ContractNo: Code[20];
         PreviousLanguage: Integer;
         Request: JsonObject;
     begin
         // [GIVEN] A proposal line, committed so the refusal's rollback cannot hide a write, and an unlicensed temporary argument
         PreviousLanguage := GlobalLanguage();
-        CreateProposal(BillingTemplate);
+        CreateProposal(BillingTemplate, ContractNo);
         Commit();
         GlobalLanguage(LanguageId);
         Request.Add('billingTemplateCode', BillingTemplate.Code);
@@ -103,17 +102,23 @@ codeunit 95786 "Sub ClrProposal Guard Tst ori"
         AssertLineKept(BillingTemplate.Code);
 
         GlobalLanguage(PreviousLanguage);
-        CleanProposal(BillingTemplate.Code);
+        CleanProposal(BillingTemplate.Code, ContractNo);
     end;
 
-    local procedure CreateProposal(var BillingTemplate: Record "Billing Template")
+    local procedure CreateProposal(var BillingTemplate: Record "Billing Template"; var ContractNo: Code[20])
     var
         BillingLine: Record "Billing Line";
         CustomerContract: Record "Customer Subscription Contract";
+        TestLib: Codeunit "Sub Test Lib ori";
+        SubscriptionLineEntryNo: Integer;
     begin
         CustomerContract.Init();
         CustomerContract."No." := CopyStr('X' + Format(CreateGuid(), 0, 4), 1, MaxStrLen(CustomerContract."No."));
         CustomerContract.Insert(false);
+        ContractNo := CustomerContract."No.";
+        TestLib.CreateSubscriptionHeader(ContractNo);
+        SubscriptionLineEntryNo := TestLib.CreateSubscriptionLine(ContractNo, Enum::"Service Partner"::Customer,
+            ContractNo, WorkDate(), 0D, CalcDate('<1M>', WorkDate()));
         BillingTemplate.Init();
         BillingTemplate.Code := CopyStr('X' + Format(CreateGuid(), 0, 4), 1, MaxStrLen(BillingTemplate.Code));
         BillingTemplate.Insert(false);
@@ -122,6 +127,9 @@ codeunit 95786 "Sub ClrProposal Guard Tst ori"
         BillingLine.Partner := BillingLine.Partner::Customer;
         BillingLine."Subscription Contract No." := CustomerContract."No.";
         BillingLine."Subscription Header No." := CustomerContract."No.";
+        BillingLine."Subscription Line Entry No." := SubscriptionLineEntryNo;
+        BillingLine."Billing from" := WorkDate();
+        BillingLine."Billing to" := CalcDate('<1M-1D>', WorkDate());
         BillingLine.Insert(false);
     end;
 
@@ -133,17 +141,22 @@ codeunit 95786 "Sub ClrProposal Guard Tst ori"
         Assert.AreEqual(1, BillingLine.Count(), 'An unlicensed call must leave the proposal line in place.');
     end;
 
-    local procedure CleanProposal(BillingTemplateCode: Code[20])
+    local procedure CleanProposal(BillingTemplateCode: Code[20]; ContractNo: Code[20])
     var
         BillingTemplate: Record "Billing Template";
         BillingLine: Record "Billing Line";
         CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
     begin
         BillingLine.SetRange("Billing Template Code", BillingTemplateCode);
-        if BillingLine.FindFirst() then
-            if CustomerContract.Get(BillingLine."Subscription Contract No.") then
-                CustomerContract.Delete(false);
         BillingLine.DeleteAll(false);
+        SubscriptionLine.SetRange("Subscription Header No.", ContractNo);
+        SubscriptionLine.DeleteAll(false);
+        if SubscriptionHeader.Get(ContractNo) then
+            SubscriptionHeader.Delete(false);
+        if CustomerContract.Get(ContractNo) then
+            CustomerContract.Delete(false);
         if BillingTemplate.Get(BillingTemplateCode) then
             BillingTemplate.Delete(false);
         Commit();
