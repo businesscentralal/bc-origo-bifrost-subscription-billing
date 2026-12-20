@@ -4,6 +4,7 @@ using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -21,6 +22,8 @@ codeunit 95743 "Sub PU Perform Tst ori"
         Assert: Codeunit "Library Assert";
         LibraryRandom: Codeunit "Library - Random";
         TestLib: Codeunit "Sub PU Test Lib ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure Perform_DeletesTheProposalLines()
@@ -372,6 +375,92 @@ codeunit 95743 "Sub PU Perform Tst ori"
         end;
         Assert.IsTrue(ParameterText.Contains('Accepted and ignored'), 'Keep the optional compatibility parameter.');
         Assert.IsFalse(ParameterText.Contains('ConfirmationRequired'), 'No irreversible confirmation is required.');
+    end;
+
+    [Test]
+    procedure Perform_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        // #156 AC2 | Time: WorkDate-relative | Risk: None
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Perform_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        // #156 AC2 | Time: WorkDate-relative | Risk: None
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        PriceUpdateTemplate: Record "Price Update Template";
+        TempArgument: Record "Message Argument ori" temporary;
+        PerformImpl: Codeunit "Sub PU Perform Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        LineCount: Integer;
+        PriceTotal: Decimal;
+    begin
+        // [GIVEN] A proposal for one template and an unlicensed temporary argument that names it
+        PreviousLanguage := GlobalLanguage();
+        SeedAndPropose(CustomerContract, PriceUpdateTemplate, Enum::"Price Update Method"::"Calculation Base by %", 10, WorkDate(), CalcDate('<1M>', WorkDate()));
+        Commit();
+        LineCount := CountProposalLines(PriceUpdateTemplate.Code);
+        PriceTotal := SumSubscriptionLinePrices(CustomerContract."No.");
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.PriceUpdate.Perform";
+        TempArgument.Insert(true);
+        RequestJson.Add('priceUpdateTemplateCode', PriceUpdateTemplate.Code);
+        TempArgument.SetRequestJson(RequestJson);
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] OnRun, ExecuteBifrostTask and the public PerformWrite are called directly
+        // [THEN] Each raises the licence error and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub PU Perform Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(PriceUpdateTemplate.Code, CustomerContract."No.", LineCount, PriceTotal);
+
+        asserterror PerformImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(PriceUpdateTemplate.Code, CustomerContract."No.", LineCount, PriceTotal);
+
+        asserterror PerformImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(PriceUpdateTemplate.Code, CustomerContract."No.", LineCount, PriceTotal);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure CountProposalLines(PriceUpdateTemplateCode: Code[20]): Integer
+    var
+        ContractPriceUpdateLine: Record "Sub. Contr. Price Update Line";
+    begin
+        ContractPriceUpdateLine.SetRange("Price Update Template Code", PriceUpdateTemplateCode);
+        exit(ContractPriceUpdateLine.Count());
+    end;
+
+    local procedure SumSubscriptionLinePrices(ContractNo: Code[20]) PriceTotal: Decimal
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        SubscriptionLine.SetRange("Subscription Contract No.", ContractNo);
+        if SubscriptionLine.FindSet() then
+            repeat
+                PriceTotal += SubscriptionLine.Price;
+            until SubscriptionLine.Next() = 0;
+    end;
+
+    local procedure AssertNothingWritten(PriceUpdateTemplateCode: Code[20]; ContractNo: Code[20]; ExpectedLineCount: Integer; ExpectedPriceTotal: Decimal)
+    var
+        PlannedSubscriptionLine: Record "Planned Subscription Line";
+        SubscriptionLineArchive: Record "Subscription Line Archive";
+    begin
+        Assert.AreEqual(ExpectedLineCount, CountProposalLines(PriceUpdateTemplateCode), 'An unlicensed call must leave every proposal line.');
+        Assert.AreEqual(ExpectedPriceTotal, SumSubscriptionLinePrices(ContractNo), 'An unlicensed call must not change a Subscription Line price.');
+        PlannedSubscriptionLine.SetRange("Subscription Contract No.", ContractNo);
+        Assert.RecordIsEmpty(PlannedSubscriptionLine);
+        SubscriptionLineArchive.SetRange("Subscription Contract No.", ContractNo);
+        Assert.RecordIsEmpty(SubscriptionLineArchive);
     end;
 
     local procedure SeedAndPropose(var CustomerContract: Record "Customer Subscription Contract"; var PriceUpdateTemplate: Record "Price Update Template"; PriceUpdateMethod: Enum "Price Update Method"; UpdateValuePct: Decimal; PerformUpdateOnDate: Date; NextBillingDate: Date)
