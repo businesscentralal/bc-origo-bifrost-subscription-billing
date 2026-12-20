@@ -19,6 +19,10 @@
 
 - `Sub Bil ClrProposal Impl ori` (10035061): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, the public `PerformWrite` and `OnRun`, so another app cannot clear billing proposal lines without a licensed caller.
 - Tests: new codeunit 95786 `Sub ClrProposal Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; licensed dispatcher path). The two direct `PerformWrite` refusals in `Sub Refusal Tst ori` now run through `Dispatcher ori`.
+### Fixed (2026-12-20) - Subscription.Usage.DeleteData needs a licensed caller (#167)
+
+- Codeunit 10035069 `Sub Usg DelData Impl ori`: `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), of `OnRun` and of the public `PerformWrite`, so another app can no longer delete usage import data by calling `PerformWrite` or `Codeunit.Run` directly. `PerformWrite` stays public (AppSource backward compatibility); calls through `Dispatcher ori` are unchanged (bifrost-support#86).
+- Tests: codeunit 95716 `Sub Usg DelData Tst ori` gets `DeleteData_UnlicensedPerformWrite_IsRefusedAndDeletesNothing` and `DeleteData_UnlicensedCodeunitRun_IsRefusedAndDeletesNothing`. The licensed dispatcher path stays covered by `DeleteData_ResetLines_DeletesProcessedDataAndKeepsImport` and `DeleteData_DeleteImport_DeletesImport`. No new object IDs.
 ### Security (2026-12-20) - PostDocuments needs a licensed caller (#172)
 
 - Codeunit 10035085 `Sub Bil PostDocs Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
