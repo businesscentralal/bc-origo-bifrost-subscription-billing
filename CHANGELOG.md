@@ -10,6 +10,10 @@
 
 - `Sub Bil ClrProposal Impl ori` (10035061): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, the public `PerformWrite` and `OnRun`, so another app cannot clear billing proposal lines without a licensed caller.
 - Tests: new codeunit 95786 `Sub ClrProposal Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; licensed dispatcher path). The two direct `PerformWrite` refusals in `Sub Refusal Tst ori` now run through `Dispatcher ori`.
+### Security (2026-12-20) - PostDocuments needs a licensed caller (#172)
+
+- Codeunit 10035085 `Sub Bil PostDocs Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Billing.PostDocuments` through `Dispatcher ori`, using the new local `RunsThroughDispatcher` list (one type per line; the sibling caller-guard issues #142-#171 add their own lines). Codeunit 95710 `Sub Test Lib ori` gets an `Invoke` overload with a processing language, so 1039 tests get Icelandic answers. Former `asserterror` PostDocuments tests in 95718 and 95727 now assert the same error code and text on the dispatcher response. New tests in 95718: `Scenario_172AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (OnRun, ExecuteBifrostTask and PerformWrite on an unlicensed argument, nothing posted) and `Scenario_172AC03_Dispatcher_PostsBillingInvoice`.
 
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
