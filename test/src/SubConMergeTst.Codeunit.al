@@ -5,6 +5,7 @@ using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -37,6 +38,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
         SingleLineIsLbl: Label 'Veldu línurnar sem á að sameina.', Locked = true;
         CommentLineEnLbl: Label 'Merging with text lines is not allowed.', Locked = true;
         CommentLineIsLbl: Label 'Ekki er leyfilegt að sameina við textalínur.', Locked = true;
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
         DifferentContractsEnLbl: Label 'The lines belong to more than one Customer Subscription Contract. Merge lines of one contract at a time.', Locked = true;
         DifferentContractsIsLbl: Label 'Línurnar tilheyra fleiri en einum áskriftarsamningi viðskiptamanns. Sameinaðu línur eins samnings í einu.', Locked = true;
 
@@ -115,12 +118,25 @@ codeunit 95720 "Sub Con Merge Tst ori"
     end;
 
     [Test]
+    procedure Scenario_171AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_171AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    [Test]
     procedure Scenario_AC01_DateMismatch()
     var
         CustomerContract: Record "Customer Subscription Contract";
         FirstLine: Record "Cust. Sub. Contract Line";
         SecondLine: Record "Cust. Sub. Contract Line";
         SubscriptionLine: Record "Subscription Line";
+        Response: JsonObject;
     begin
         // Issue #50, AC02 oracle: Microsoft's ContractLinesWithDifferentNextBillingDateSelectedErr | Time: WorkDate() | Risk: None
         // [GIVEN] Two contract lines whose Subscription Lines bill on different dates
@@ -131,8 +147,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError(ExpectedText(DateMismatchEnLbl, DateMismatchIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
+        TestLibrary.AssertRefusal(Response, 'BusinessCentralError', ExpectedText(DateMismatchEnLbl, DateMismatchIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
@@ -144,6 +160,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         SecondLine: Record "Cust. Sub. Contract Line";
         SubscriptionLine: Record "Subscription Line";
         DimensionValue: Record "Dimension Value";
+        Response: JsonObject;
     begin
         // Issue #50, AC02 oracle: Microsoft's ContractLinesWithDifferentDimensionSelectedErr | Time: WorkDate() | Risk: None
         // [GIVEN] Two contract lines whose Subscription Lines carry different dimension sets
@@ -155,8 +172,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError(ExpectedText(DimensionMismatchEnLbl, DimensionMismatchIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
+        TestLibrary.AssertRefusal(Response, 'BusinessCentralError', ExpectedText(DimensionMismatchEnLbl, DimensionMismatchIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
@@ -167,6 +184,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         FirstLine: Record "Cust. Sub. Contract Line";
         SecondLine: Record "Cust. Sub. Contract Line";
         BillingLine: Record "Billing Line";
+        Response: JsonObject;
     begin
         // Issue #50, AC02 oracle: Microsoft's BillingLinesForSelectedContractLinesExistsErr | Time: WorkDate() | Risk: None
         // [GIVEN] Two contract lines, and a billing line on the second
@@ -179,8 +197,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError(ExpectedText(ExistingBillingLineEnLbl, ExistingBillingLineIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
+        TestLibrary.AssertRefusal(Response, 'BusinessCentralError', ExpectedText(ExistingBillingLineEnLbl, ExistingBillingLineIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
@@ -191,6 +209,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         FirstLine: Record "Cust. Sub. Contract Line";
         SecondLine: Record "Cust. Sub. Contract Line";
         SubscriptionHeader: Record "Subscription Header";
+        Response: JsonObject;
     begin
         // Issue #50, AC02 oracle: Microsoft's LinesWithSerialNoCannotBeMergedErr | Time: WorkDate() | Risk: None
         // [GIVEN] Two contract lines, the second Subscription with a serial number
@@ -201,8 +220,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError(ExpectedText(SerialNumberEnLbl, SerialNumberIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
+        TestLibrary.AssertRefusal(Response, 'BusinessCentralError', ExpectedText(SerialNumberEnLbl, SerialNumberIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
@@ -213,6 +232,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         FirstLine: Record "Cust. Sub. Contract Line";
         SecondLine: Record "Cust. Sub. Contract Line";
         SubscriptionHeader: Record "Subscription Header";
+        Response: JsonObject;
     begin
         // Issue #50, AC02 oracle: Microsoft's ContractLineWithDifferentCustRefCannotBeMergedErr | Time: WorkDate() | Risk: None
         // [GIVEN] Two contract lines whose Subscriptions have different Customer References
@@ -223,8 +243,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The lines are merged
         // [THEN] Microsoft's refusal is raised and nothing is closed
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
-        Assert.ExpectedError(ExpectedText(CustomerReferenceEnLbl, CustomerReferenceIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
+        TestLibrary.AssertRefusal(Response, 'BusinessCentralError', ExpectedText(CustomerReferenceEnLbl, CustomerReferenceIsLbl));
         AssertClosedCount(CustomerContract."No.", 0);
     end;
 
@@ -234,6 +254,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         CustomerContract: Record "Customer Subscription Contract";
         SubscriptionHeader: Record "Subscription Header";
         ContractLine: Record "Cust. Sub. Contract Line";
+        Response: JsonObject;
     begin
         // Issue #50, AC02 | Time: none | Risk: None
         // [GIVEN] A contract with one line
@@ -243,8 +264,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The call names only that line
         // [THEN] Microsoft's single-line refusal is raised and the line stays open
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", ContractLine."Line No.", ContractLine."Line No.", ContractLine."Line No."));
-        Assert.ExpectedError(ExpectedText(SingleLineEnLbl, SingleLineIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", ContractLine."Line No.", ContractLine."Line No.", ContractLine."Line No."));
+        TestLibrary.AssertRefusal(Response, 'BusinessCentralError', ExpectedText(SingleLineEnLbl, SingleLineIsLbl));
         ContractLine.Find();
         ContractLine.TestField(Closed, false);
     end;
@@ -256,6 +277,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         SubscriptionHeader: Record "Subscription Header";
         ContractLine: Record "Cust. Sub. Contract Line";
         CommentLine: Record "Cust. Sub. Contract Line";
+        Response: JsonObject;
     begin
         // Issue #50, AC02 | Time: none | Risk: None
         // [GIVEN] A contract line and a comment line
@@ -270,8 +292,8 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The call includes the comment
         // [THEN] Microsoft refuses text lines and the contract line stays open
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", ContractLine."Line No.", CommentLine."Line No.", ContractLine."Line No."));
-        Assert.ExpectedError(ExpectedText(CommentLineEnLbl, CommentLineIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", MergeRequest(CustomerContract."No.", ContractLine."Line No.", CommentLine."Line No.", ContractLine."Line No."));
+        TestLibrary.AssertRefusal(Response, 'BusinessCentralError', ExpectedText(CommentLineEnLbl, CommentLineIsLbl));
         ContractLine.Find();
         ContractLine.TestField(Closed, false);
     end;
@@ -285,6 +307,7 @@ codeunit 95720 "Sub Con Merge Tst ori"
         OtherHeader: Record "Subscription Header";
         ContractLine: Record "Cust. Sub. Contract Line";
         OtherLine: Record "Cust. Sub. Contract Line";
+        Response: JsonObject;
         RequestJson: JsonObject;
         Lines: JsonArray;
     begin
@@ -304,12 +327,65 @@ codeunit 95720 "Sub Con Merge Tst ori"
 
         // [WHEN] The call names both contracts
         // [THEN] The lines are refused and both stay open
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", RequestJson);
-        Assert.ExpectedError(ExpectedText(DifferentContractsEnLbl, DifferentContractsIsLbl));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", RequestJson);
+        TestLibrary.AssertRefusal(Response, 'ConflictingIdentifiers', ExpectedText(DifferentContractsEnLbl, DifferentContractsIsLbl));
         ContractLine.Find();
         ContractLine.TestField(Closed, false);
         OtherLine.Find();
         OtherLine.TestField(Closed, false);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        FirstLine: Record "Cust. Sub. Contract Line";
+        SecondLine: Record "Cust. Sub. Contract Line";
+        SubscriptionHeader: Record "Subscription Header";
+        TempArgument: Record "Message Argument ori" temporary;
+        ConMergeImpl: Codeunit "Sub Con Merge Impl ori";
+        HeaderCount: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // Issue #171, AC2 | Time: WorkDate() | Risk: None
+        // [GIVEN] A two-line contract and an unlicensed temporary argument asking to merge both lines
+        PreviousLanguage := GlobalLanguage();
+        CreateTwoLineContract(CustomerContract, FirstLine, SecondLine);
+        HeaderCount := SubscriptionHeader.Count();
+        GlobalLanguage(LanguageId);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Contract.MergeLines";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(MergeRequest(CustomerContract."No.", FirstLine."Line No.", SecondLine."Line No.", FirstLine."Line No."));
+
+        // A failing Codeunit.Run rolls back the open transaction, so the fixture is committed first, like the dispatcher tests do.
+        Commit();
+        AssertOpenCount(CustomerContract."No.", 2);
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub Con Merge Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingMerged(CustomerContract."No.", HeaderCount, TempArgument);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is written
+        asserterror ConMergeImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingMerged(CustomerContract."No.", HeaderCount, TempArgument);
+
+        // [WHEN] PerformWrite is called directly [THEN] the licence error is raised and nothing is written
+        asserterror ConMergeImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingMerged(CustomerContract."No.", HeaderCount, TempArgument);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNothingMerged(ContractNo: Code[20]; ExpectedHeaderCount: Integer; var TempArgument: Record "Message Argument ori" temporary)
+    var
+        SubscriptionHeader: Record "Subscription Header";
+    begin
+        AssertOpenCount(ContractNo, 2);
+        AssertClosedCount(ContractNo, 0);
+        Assert.AreEqual(ExpectedHeaderCount, SubscriptionHeader.Count(), 'An unlicensed call must create no Subscription.');
+        Assert.AreEqual(0, TempArgument.GetResponseJson().Keys().Count(), 'An unlicensed call must set no response.');
     end;
 
     local procedure CreateTwoLineContract(var CustomerContract: Record "Customer Subscription Contract"; var FirstLine: Record "Cust. Sub. Contract Line"; var SecondLine: Record "Cust. Sub. Contract Line")

@@ -151,13 +151,14 @@ codeunit 10035043 "Sub Vend CrInvoice Impl ori" implements "Msg Interface ori", 
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -185,6 +186,7 @@ codeunit 10035043 "Sub Vend CrInvoice Impl ori" implements "Msg Interface ori", 
         VendorInvoiceNo: Text[35];
         Message: Text;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         ContractNo := Helper.GetSubjectOr(RequestJson, 'contractNo', Argument, true);
         BillingDate := Helper.GetDateOrDefault(RequestJson, 'billingDate', WorkDate());
@@ -193,7 +195,7 @@ codeunit 10035043 "Sub Vend CrInvoice Impl ori" implements "Msg Interface ori", 
         PostingDate := Helper.GetDateOrDefault(RequestJson, 'postingDate', WorkDate());
         VendorInvoiceNo := CopyStr(Helper.GetText(RequestJson, 'vendorInvoiceNo', false), 1, MaxStrLen(VendorInvoiceNo));
 
-        CreateVendorInvoice(ContractNo, BillingDate, BillingToDate, DocumentDate, PostingDate, VendorInvoiceNo, BillingLineCount, DocumentsArray, Message);
+        CreateInvoiceForArgument(Argument, ContractNo, BillingDate, BillingToDate, DocumentDate, PostingDate, VendorInvoiceNo, BillingLineCount, DocumentsArray, Message);
 
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('contractNo', ContractNo);
@@ -206,11 +208,26 @@ codeunit 10035043 "Sub Vend CrInvoice Impl ori" implements "Msg Interface ori", 
     end;
 
     /// <summary>
-    /// Shared implementation for the write and preview paths: builds an ad-hoc billing proposal for the
+    /// Legacy public entry. It carries no licensed message argument, so it now always refuses with the licence
+    /// error before any read or write. Use Subscription.VendorContract.CreateInvoice through the Bifröst dispatcher.
+    /// </summary>
+    procedure CreateVendorInvoice(ContractNo: Code[20]; BillingDate: Date; BillingToDate: Date; DocumentDate: Date; PostingDate: Date; VendorInvoiceNo: Text[35]; var BillingLineCount: Integer; var DocumentsArray: JsonArray; var Message: Text)
+    var
+        TempUnlicensedArgument: Record "Message Argument ori" temporary;
+    begin
+        // Nothing is counted or returned: the out parameters are reset before the refusal.
+        BillingLineCount := 0;
+        Message := '';
+        // A fresh argument never carries the licensed flag, so this raises the same licence error as the guard.
+        TempUnlicensedArgument.AssertIsLicensed();
+    end;
+
+    /// <summary>
+    /// Shared implementation for the write path: checks the licensed caller first, builds an ad-hoc billing proposal for the
     /// contract's due vendor Subscription Lines, turns it into an unposted purchase document, and optionally
     /// stamps the caller's Vendor Invoice No. onto every document it created.
     /// </summary>
-    procedure CreateVendorInvoice(ContractNo: Code[20]; BillingDate: Date; BillingToDate: Date; DocumentDate: Date; PostingDate: Date; VendorInvoiceNo: Text[35]; var BillingLineCount: Integer; var DocumentsArray: JsonArray; var Message: Text)
+    internal procedure CreateInvoiceForArgument(var Argument: Record "Message Argument ori"; ContractNo: Code[20]; BillingDate: Date; BillingToDate: Date; DocumentDate: Date; PostingDate: Date; VendorInvoiceNo: Text[35]; var BillingLineCount: Integer; var DocumentsArray: JsonArray; var Message: Text)
     var
         VendorSubscriptionContract: Record "Vendor Subscription Contract";
         SubscriptionLine: Record "Subscription Line";
@@ -228,6 +245,7 @@ codeunit 10035043 "Sub Vend CrInvoice Impl ori" implements "Msg Interface ori", 
         DueLineCount: Integer;
         WatermarkEntryNo: Integer;
     begin
+        Argument.AssertIsLicensed();
         if not VendorSubscriptionContract.Get(ContractNo) then
             Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(ContractNotFoundErr, ContractNo), 'contractNo', Format(ContractNo, 0, 9));
 

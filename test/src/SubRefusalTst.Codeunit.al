@@ -251,8 +251,6 @@ codeunit 95723 "Sub Refusal Tst ori"
 
     local procedure AssertRecordRefusal(LanguageId: Integer)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        Implementation: Codeunit "Sub Con GetLines Impl ori";
         Request: JsonObject;
         Response: JsonObject;
         PreviousLanguage: Integer;
@@ -260,10 +258,8 @@ codeunit 95723 "Sub Refusal Tst ori"
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
         Request.Add('contractNo', 'XS62-OWN-NONEXISTENT');
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Contract.GetLines", Request);
-        asserterror Implementation.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        Response := TempArgument.GetResponseJson();
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.GetLines", Request);
+        Assert.AreEqual('Error', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
         Assert.AreEqual('RecordNotFound', TestLibrary.ReadText(Response, 'code'), TestLibrary.AsText(Response));
         Assert.AreEqual('contractNo', TestLibrary.ReadText(Response, 'parameter'), TestLibrary.AsText(Response));
         Assert.AreEqual('XS62-OWN-NONEXISTENT', TestLibrary.ReadText(Response, 'received'), TestLibrary.AsText(Response));
@@ -445,9 +441,7 @@ codeunit 95723 "Sub Refusal Tst ori"
     local procedure AssertReviewContextFields(LanguageId: Integer)
     var
         TempArgument: Record "Message Argument ori" temporary;
-        DeleteDocuments: Codeunit "Sub Bil DelDocs Impl ori";
         DeferralRelease: Codeunit "Sub Def Release Impl ori";
-        Disconnect: Codeunit "Sub Usg Disconnect Impl ori";
         Request: JsonObject;
         PreviousLanguage: Integer;
         RequestedDate: Date;
@@ -456,10 +450,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         GlobalLanguage(LanguageId);
 
         Request.Add('documentNo', 'ZZ62-OWN-MISSING');
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Billing.DeleteDocuments", Request);
-        asserterror DeleteDocuments.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'RecordNotFound', 'documentNo', 'ZZ62-OWN-MISSING');
+        AssertRefusalFields(DispatchDeleteDocuments(Request, LanguageId), 'RecordNotFound', 'documentNo', 'ZZ62-OWN-MISSING');
 
         Clear(Request);
         RequestedDate := CalcDate('<+1D>', WorkDate());
@@ -597,10 +588,11 @@ codeunit 95723 "Sub Refusal Tst ori"
         BillingLine: Record "Billing Line";
         PurchaseHeader: Record "Purchase Header";
         TestSubLib: Codeunit "Sub Test Lib ori";
-        Extend: Codeunit "Sub Ren Extend Impl ori";
-        CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         TestLib: Codeunit "Sub Test Lib ori";
         Preview: Codeunit "Sub Con PrvInvoice Impl ori";
+        AddLines: Codeunit "Sub Vend AddToInv Impl ori";
+        ExtendResponse: JsonObject;
+        CreateQuoteResponse: JsonObject;
         Request: JsonObject;
         LineNos: JsonArray;
         PreviousLanguage: Integer;
@@ -622,12 +614,11 @@ codeunit 95723 "Sub Refusal Tst ori"
         SubscriptionHeader.Insert(false);
         Clear(Request);
         Request.Add('subscriptionHeaderNo', SubscriptionHeader."No.");
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Renewal.Extend", Request);
-        asserterror Extend.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'MissingParameter', 'customerContractNo', '<missing>');
-        Assert.IsTrue(TestLibrary.ReadText(TempArgument.GetResponseJson(), 'expected').Contains('customerContractNo') and TestLibrary.ReadText(TempArgument.GetResponseJson(), 'expected').Contains('vendorContractNo'), 'Expected must explain both accepted alternatives.');
-        Assert.IsTrue(TestLibrary.ReadText(TempArgument.GetResponseJson(), 'nextStep').Contains('customerContractNo') and TestLibrary.ReadText(TempArgument.GetResponseJson(), 'nextStep').Contains('vendorContractNo'), 'Recovery must name both accepted alternatives.');
+        // Renewal.Extend refuses an unlicensed direct call (#157), so the request goes through Dispatcher ori.
+        ExtendResponse := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", Request);
+        AssertRefusalFields(ExtendResponse, 'MissingParameter', 'customerContractNo', '<missing>');
+        Assert.IsTrue(TestLibrary.ReadText(ExtendResponse, 'expected').Contains('customerContractNo') and TestLibrary.ReadText(ExtendResponse, 'expected').Contains('vendorContractNo'), 'Expected must explain both accepted alternatives.');
+        Assert.IsTrue(TestLibrary.ReadText(ExtendResponse, 'nextStep').Contains('customerContractNo') and TestLibrary.ReadText(ExtendResponse, 'nextStep').Contains('vendorContractNo'), 'Recovery must name both accepted alternatives.');
 
         Clear(Request);
         // An expected error rolls back prior SQL fixtures; seed this independent scenario again.
@@ -637,10 +628,9 @@ codeunit 95723 "Sub Refusal Tst ori"
         LineNos.Add(2147483000);
         Request.Add('contractNo', CustomerContract."No.");
         Request.Add('contractLineNos', LineNos);
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", Request);
-        asserterror CreateQuote.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'RecordNotFound', 'contractLineNos', '2147483000');
+        // Renewal.CreateQuote refuses an unlicensed direct call (#158), so the request goes through Dispatcher ori.
+        CreateQuoteResponse := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", Request);
+        AssertRefusalFields(CreateQuoteResponse, 'RecordNotFound', 'contractLineNos', '2147483000');
 
         BillingTemplate.Init();
         BillingTemplate.Code := CopyStr('X' + Format(CreateGuid(), 0, 4), 1, 20);
@@ -666,10 +656,8 @@ codeunit 95723 "Sub Refusal Tst ori"
         BillingLine.Insert(false);
         Clear(Request);
         Request.Add('contractNo', CustomerContract."No.");
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Contract.PreviewInvoice", Request);
-        asserterror Preview.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'PreconditionFailed', 'contractNo', CustomerContract."No.");
+        // The Impl is licence-guarded (#145): the refusal is reached through Dispatcher ori, in the test language.
+        AssertRefusalFields(TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.PreviewInvoice", '', Request, false, LanguageId), 'PreconditionFailed', 'contractNo', CustomerContract."No.");
 
         Clear(BillingLine);
         BillingLine.Init();
@@ -771,6 +759,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         Disconnect: Codeunit "Sub Usg Disconnect Impl ori";
         Request: JsonObject;
         DisconnectResponse: JsonObject;
+        Response: JsonObject;
         ExpectedPartner: Text;
         PreviousLanguage: Integer;
     begin
@@ -799,11 +788,9 @@ codeunit 95723 "Sub Refusal Tst ori"
         Assert.IsFalse(ClearProposal.ValidateRequest(TempArgument), 'Missing alternatives must also fail preflight.');
         AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'billingTemplateCode, subject, contractNo', LanguageId);
 
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Billing.DeleteDocuments", Request);
-        asserterror DeleteDocuments.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'MissingParameter', 'billingTemplateCode', '<missing>');
-        AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'billingTemplateCode, contractNo, documentNo', LanguageId);
+        Response := DispatchDeleteDocuments(Request, LanguageId);
+        AssertRefusalFields(Response, 'MissingParameter', 'billingTemplateCode', '<missing>');
+        AssertRecoveryAlternatives(Response, 'billingTemplateCode, subject, contractNo, documentNo', LanguageId);
         Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Billing.DeleteDocuments", Request);
         Assert.IsFalse(DeleteDocuments.ValidateRequest(TempArgument), 'Missing alternatives must also fail preflight.');
         AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'billingTemplateCode, subject, contractNo, documentNo', LanguageId);
@@ -815,6 +802,27 @@ codeunit 95723 "Sub Refusal Tst ori"
         Assert.IsFalse(Disconnect.ValidateRequest(TempArgument), 'Missing alternatives must also fail preflight.');
         AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'subscriptionLineEntryNo, usageDataSubscriptionEntryNo', LanguageId);
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Sends DeleteDocuments through Dispatcher ori in the given language (#163: the Impl refuses an unlicensed direct call).</summary>
+    local procedure DispatchDeleteDocuments(Request: JsonObject; LanguageId: Integer) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        RequestText: Text;
+        ResponseText: Text;
+        ResponseContentType: Text[100];
+        MessageId: Guid;
+        EmptyTaskId: Guid;
+        ResponseTime: Duration;
+    begin
+        Request.WriteTo(RequestText);
+        RequestContent.AddText(RequestText);
+        Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Subscription.Billing.DeleteDocuments", Enum::"Message Version ori"::"1.0", '', 'XSBA', 'application/json',
+            RequestContent, EmptyTaskId, LanguageId, MessageId, ResponseContent, ResponseContentType, ResponseTime);
+        ResponseContent.GetSubText(ResponseText, 1);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The dispatcher must answer with JSON: ' + ResponseText);
     end;
 
     local procedure AssertRecoveryAlternatives(Response: JsonObject; Alternatives: Text; LanguageId: Integer)

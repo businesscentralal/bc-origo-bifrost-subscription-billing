@@ -159,8 +159,8 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -173,7 +173,7 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Runs the requested processing stages over the Usage Data Import entry. Called directly, or by OnRun when ExecuteBifrostTask runs this codeunit in its own transaction.</summary>
+    /// <summary>Runs the requested processing stages over the Usage Data Import entry. Reached through ExecuteBifrostTask or OnRun. Stays public for AppSource compatibility (AS0022), and refuses an argument that did not come through Message Task ori.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         UsageDataImport: Record "Usage Data Import";
@@ -185,6 +185,7 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
         StepName: Text;
         EntryNo: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
 
         // The subject is free text the caller chose. Say what is wrong with it rather than letting
