@@ -603,7 +603,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         Extend: Codeunit "Sub Ren Extend Impl ori";
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
-        Preview: Codeunit "Sub Con PrvInvoice Impl ori";
+        TestLib: Codeunit "Sub Test Lib ori";
         AddLines: Codeunit "Sub Vend AddToInv Impl ori";
         Request: JsonObject;
         LineNos: JsonArray;
@@ -671,10 +671,8 @@ codeunit 95723 "Sub Refusal Tst ori"
         BillingLine.Insert(false);
         Clear(Request);
         Request.Add('contractNo', CustomerContract."No.");
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Contract.PreviewInvoice", Request);
-        asserterror Preview.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'PreconditionFailed', 'contractNo', CustomerContract."No.");
+        // The Impl is licence-guarded (#145): the refusal is reached through Dispatcher ori, in the test language.
+        AssertRefusalFields(TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.PreviewInvoice", '', Request, false, LanguageId), 'PreconditionFailed', 'contractNo', CustomerContract."No.");
 
         Clear(BillingLine);
         BillingLine.Init();
