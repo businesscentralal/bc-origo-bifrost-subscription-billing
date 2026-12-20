@@ -479,6 +479,8 @@ codeunit 95770 "Sub Test Library ori"
         case MessageType of
             MessageType::"Subscription.Contract.GetLines":
                 exit(true);
+            MessageType::"Subscription.Billing.PostDocuments":
+                exit(true);
         end;
         exit(false);
     end;
@@ -493,7 +495,6 @@ codeunit 95770 "Sub Test Library ori"
         VendPrvInvImpl: Codeunit "Sub Vend PrvInv Impl ori";
         BilCrProposalImpl: Codeunit "Sub Bil CrProposal Impl ori";
         BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
-        BilPostDocsImpl: Codeunit "Sub Bil PostDocs Impl ori";
         ConMergeImpl: Codeunit "Sub Con Merge Impl ori";
         RenExtendImpl: Codeunit "Sub Ren Extend Impl ori";
         RenCrQuoteImpl: Codeunit "Sub Ren CrQuote Impl ori";
@@ -519,8 +520,6 @@ codeunit 95770 "Sub Test Library ori"
                 BilCrProposalImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Billing.CreateDocuments":
                 BilCrDocsImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Billing.PostDocuments":
-                BilPostDocsImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Contract.MergeLines":
                 ConMergeImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Renewal.Extend":

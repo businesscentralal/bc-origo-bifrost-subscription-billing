@@ -468,10 +468,7 @@ codeunit 95723 "Sub Refusal Tst ori"
 
         Clear(Request);
         Request.Add('subscriptionLineEntryNo', 2147483000);
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription", Request);
-        asserterror Disconnect.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'RecordNotFound', 'subscriptionLineEntryNo', '2147483000');
+        AssertRefusalFields(DispatchDisconnect(Request, LanguageId), 'RecordNotFound', 'subscriptionLineEntryNo', '2147483000');
         GlobalLanguage(PreviousLanguage);
     end;
 
@@ -595,7 +592,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         BillingTemplate: Record "Billing Template";
         BillingLine: Record "Billing Line";
         PurchaseHeader: Record "Purchase Header";
-        ExchangeRates: Codeunit "Sub Con UpdFCY Impl ori";
+        TestSubLib: Codeunit "Sub Test Lib ori";
         Extend: Codeunit "Sub Ren Extend Impl ori";
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         TestLib: Codeunit "Sub Test Lib ori";
@@ -614,10 +611,8 @@ codeunit 95723 "Sub Refusal Tst ori"
         Request.Add('contractNo', CustomerContract."No.");
         Request.Add('currencyFactorDate', Helper.FormatDate(WorkDate()));
         Request.Add('currencyFactor', 0);
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Contract.UpdateExchangeRates", Request);
-        asserterror ExchangeRates.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'PreconditionFailed', 'currencyFactorDate', Helper.FormatDate(WorkDate()));
+        // The write runs through the dispatcher: the Impl refuses unlicensed direct callers (#147).
+        AssertRefusalFields(TestSubLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.UpdateExchangeRates", CustomerContract."No.", Request, false), 'PreconditionFailed', 'currencyFactorDate', Helper.FormatDate(WorkDate()));
 
         SubscriptionHeader.Init();
         SubscriptionHeader."No." := CopyStr('X' + Format(CreateGuid(), 0, 4), 1, 20);
@@ -772,6 +767,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         DeleteDocuments: Codeunit "Sub Bil DelDocs Impl ori";
         Disconnect: Codeunit "Sub Usg Disconnect Impl ori";
         Request: JsonObject;
+        DisconnectResponse: JsonObject;
         ExpectedPartner: Text;
         PreviousLanguage: Integer;
     begin
@@ -809,11 +805,9 @@ codeunit 95723 "Sub Refusal Tst ori"
         Assert.IsFalse(DeleteDocuments.ValidateRequest(TempArgument), 'Missing alternatives must also fail preflight.');
         AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'billingTemplateCode, subject, contractNo, documentNo', LanguageId);
 
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription", Request);
-        asserterror Disconnect.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'MissingParameter', 'usageDataSubscriptionEntryNo', '<missing>');
-        AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'subscriptionLineEntryNo, usageDataSubscriptionEntryNo', LanguageId);
+        DisconnectResponse := DispatchDisconnect(Request, LanguageId);
+        AssertRefusalFields(DisconnectResponse, 'MissingParameter', 'usageDataSubscriptionEntryNo', '<missing>');
+        AssertRecoveryAlternatives(DisconnectResponse, 'subscriptionLineEntryNo, usageDataSubscriptionEntryNo', LanguageId);
         Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription", Request);
         Assert.IsFalse(Disconnect.ValidateRequest(TempArgument), 'Missing alternatives must also fail preflight.');
         AssertRecoveryAlternatives(TempArgument.GetResponseJson(), 'subscriptionLineEntryNo, usageDataSubscriptionEntryNo', LanguageId);
@@ -937,6 +931,27 @@ codeunit 95723 "Sub Refusal Tst ori"
                 exit(UsageImport.ValidateRequest(TempArgument));
         end;
         exit(Helper.ValidateRequest(TempArgument));
+    end;
+
+    /// <summary>Sends DisconnectSubscription through Dispatcher ori in the given language (#165: the Impl refuses an unlicensed direct call).</summary>
+    local procedure DispatchDisconnect(Request: JsonObject; LanguageId: Integer) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        RequestText: Text;
+        ResponseText: Text;
+        ResponseContentType: Text[100];
+        MessageId: Guid;
+        EmptyTaskId: Guid;
+        ResponseTime: Duration;
+    begin
+        Request.WriteTo(RequestText);
+        RequestContent.AddText(RequestText);
+        Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription", Enum::"Message Version ori"::"1.0", '', 'XSBA', 'application/json',
+            RequestContent, EmptyTaskId, LanguageId, MessageId, ResponseContent, ResponseContentType, ResponseTime);
+        ResponseContent.GetSubText(ResponseText, 1);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The dispatcher must answer with JSON: ' + ResponseText);
     end;
 
     local procedure Prepare(var TempArgument: Record "Message Argument ori" temporary; MessageType: Enum "Message Type ori"; Request: JsonObject)
