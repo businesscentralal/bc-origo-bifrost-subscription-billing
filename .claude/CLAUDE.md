@@ -75,6 +75,8 @@ Tests:
 - 95779 `Sub Bifrost Related Tst ori` (#112; Related action TestPage tests in 1033 and 1039)
 - 95733 `Sub 115 Status Tst ori` (#115; bilingual Dispatcher setup status)
 - 95734 `Sub Never Force Tst ori` (#118; no force advice in refusals and contracts, 1033 and 1039)
+- 95767 permission set `Sub Guard Test ori` and 95768 `Sub RemoveLine Guard Tst ori` (#169; licensed-caller regression tests)
+- Free: 95735-95739, 95744-95766, 95769, 95781-95799
 - 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
 - Free: 95735-95739, 95744-95768, 95781-95799
 
