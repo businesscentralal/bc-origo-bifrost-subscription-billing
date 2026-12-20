@@ -151,13 +151,14 @@ codeunit 10035050 "Sub PU Perform Impl ori" implements "Msg Interface ori", "Msg
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -191,6 +192,7 @@ codeunit 10035050 "Sub PU Perform Impl ori" implements "Msg Interface ori", "Msg
         SkippedCount: Integer;
         FailedCount: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         PriceUpdateTemplateCode := Helper.GetSubjectOr(RequestJson, 'priceUpdateTemplateCode', Argument, false);
         if PriceUpdateTemplateCode <> '' then begin
