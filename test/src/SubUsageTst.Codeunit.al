@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.IO;
 using System.Text;
 using System.TestLibraries.Utilities;
@@ -23,6 +24,8 @@ codeunit 95777 "Sub Usage Tst ori"
         TestLib: Codeunit "Sub Test Lib ori";
         LibraryUtility: Codeunit "Library - Utility";
         SupplierEnLbl: Label 'The Usage Data Supplier ''%1'' does not exist.', Locked = true;
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
         SupplierIsLbl: Label 'Birgir notkunargagna ''%1'' er ekki til.', Locked = true;
 
     /// <summary>PR49 F1: both payload encodings persist a readable, Ok, hashed blob and real parsed rows without preseeded imports.</summary>
@@ -40,14 +43,75 @@ codeunit 95777 "Sub Usage Tst ori"
         UsageDataImport: Record "Usage Data Import";
         UsageDataSupplier: Record "Usage Data Supplier";
         RequestJson: JsonObject;
+        ResponseJson: JsonObject;
     begin
         Assert.IsFalse(UsageDataSupplier.Get('XSB49NOSUPPLIER'), 'The unknown supplier fixture must be absent.');
         RequestJson.Add('supplierNo', 'XSB49NOSUPPLIER');
         RequestJson.Add('content', 'Quantity;Price');
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.ImportData", RequestJson);
-        Assert.ExpectedError(StrSubstNo(ExpectedText(SupplierEnLbl, SupplierIsLbl), 'XSB49NOSUPPLIER'));
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.ImportData", RequestJson);
+        TestLibrary.AssertRefusal(ResponseJson, 'RecordNotFound', StrSubstNo(ExpectedText(SupplierEnLbl, SupplierIsLbl), 'XSB49NOSUPPLIER'));
         UsageDataImport.SetRange("Supplier No.", 'XSB49NOSUPPLIER');
         Assert.RecordIsEmpty(UsageDataImport);
+    end;
+
+    /// <summary>Issue #159 AC2: a valid import called directly on an unlicensed argument is refused in English and writes nothing.</summary>
+    [Test]
+    procedure Scenario_159AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertImportDataUnlicensedRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    /// <summary>Issue #159 AC2: the same refusal with the Icelandic session language.</summary>
+    [Test]
+    procedure Scenario_159AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertImportDataUnlicensedRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertImportDataUnlicensedRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        UsageDataSupplier: Record "Usage Data Supplier";
+        UsageDataBlob: Record "Usage Data Blob";
+        TempArgument: Record "Message Argument ori" temporary;
+        ImportImpl: Codeunit "Sub Usg Import Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        BlobCount: Integer;
+    begin
+        // Issue #159, AC2 | Time: none | Risk: None
+        // [GIVEN] A valid generic supplier and valid content, so the call would write without the guard
+        PreviousLanguage := GlobalLanguage();
+        CreateGenericSupplier(UsageDataSupplier);
+        RequestJson.Add('supplierNo', UsageDataSupplier."No.");
+        RequestJson.Add('fileName', 'xsb159.csv');
+        RequestJson.Add('content', 'Quantity;Price');
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.ImportData";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+        BlobCount := UsageDataBlob.Count();
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised
+        asserterror ImportImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingImported(UsageDataSupplier."No.", BlobCount);
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised
+        asserterror Codeunit.Run(Codeunit::"Sub Usg Import Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingImported(UsageDataSupplier."No.", BlobCount);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNothingImported(SupplierNo: Code[20]; ExpectedBlobCount: Integer)
+    var
+        UsageDataImport: Record "Usage Data Import";
+        UsageDataBlob: Record "Usage Data Blob";
+    begin
+        UsageDataImport.SetRange("Supplier No.", SupplierNo);
+        Assert.RecordIsEmpty(UsageDataImport);
+        Assert.AreEqual(ExpectedBlobCount, UsageDataBlob.Count(), 'No Usage Data Blob may be written.');
     end;
 
     local procedure AssertParsedImport(UseBase64: Boolean)
@@ -167,6 +231,7 @@ codeunit 95777 "Sub Usage Tst ori"
         UsageDataSupplier: Record "Usage Data Supplier";
         UsageDataImport: Record "Usage Data Import";
         RequestJson: JsonObject;
+        ResponseJson: JsonObject;
     begin
         // Issue #43, AC08 refusal | Time: none | Risk: None
         // [GIVEN] A generic supplier
@@ -174,10 +239,10 @@ codeunit 95777 "Sub Usage Tst ori"
 
         // [WHEN] ImportData sends neither content nor contentBase64
         RequestJson.Add('supplierNo', UsageDataSupplier."No.");
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.ImportData", RequestJson);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.ImportData", RequestJson);
 
         // [THEN] The call is refused and no import is created
-        Assert.ExpectedError('contentBase64');
+        TestLibrary.AssertRefusal(ResponseJson, 'MissingParameter', '"parameter":"content"');
         UsageDataImport.SetRange("Supplier No.", UsageDataSupplier."No.");
         Assert.RecordIsEmpty(UsageDataImport);
     end;
@@ -189,6 +254,7 @@ codeunit 95777 "Sub Usage Tst ori"
         RequestJson: JsonObject;
         Steps: JsonArray;
         ImportResponse: JsonObject;
+        ProcessResponse: JsonObject;
     begin
         // Issue #43, AC08 edge case | Time: none | Risk: None
         // [GIVEN] An imported usage file
@@ -202,10 +268,79 @@ codeunit 95777 "Sub Usage Tst ori"
         RequestJson.Add('usageDataImportEntryNo', TestLibrary.ReadInteger(ImportResponse, 'usageDataImportEntryNo'));
         Steps.Add('XNotAStep');
         RequestJson.Add('steps', Steps);
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.Process", RequestJson);
+        ProcessResponse := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.Process", RequestJson);
 
         // [THEN] The call is refused naming the step
-        Assert.ExpectedError('XNotAStep');
+        TestLibrary.AssertRefusal(ProcessResponse, 'InvalidParameter', 'XNotAStep');
+    end;
+
+    [Test]
+    procedure Scenario_160AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertProcessUnlicensedRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_160AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertProcessUnlicensedRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertProcessUnlicensedRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        UsageDataImport: Record "Usage Data Import";
+        UsageDataBilling: Record "Usage Data Billing";
+        TempArgument: Record "Message Argument ori" temporary;
+        ProcessImpl: Codeunit "Sub Usg Process Impl ori";
+        RequestJson: JsonObject;
+        EntryNo: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // Issue #160, AC2 | Time: none | Risk: None
+        // [GIVEN] An open usage import and an unlicensed temporary argument naming it
+        PreviousLanguage := GlobalLanguage();
+        UsageDataImport.Init();
+        UsageDataImport."Supplier No." := 'XSBA160';
+        UsageDataImport.Insert(true);
+        EntryNo := UsageDataImport."Entry No.";
+        Commit();
+        GlobalLanguage(LanguageId);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.Process";
+        TempArgument.Insert(true);
+        RequestJson.Add('usageDataImportEntryNo', EntryNo);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is processed
+        asserterror Codeunit.Run(Codeunit::"Sub Usg Process Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertImportUntouched(EntryNo);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is processed
+        asserterror ProcessImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertImportUntouched(EntryNo);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is processed
+        asserterror ProcessImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertImportUntouched(EntryNo);
+        UsageDataBilling.SetRange("Usage Data Import Entry No.", EntryNo);
+        Assert.RecordIsEmpty(UsageDataBilling);
+
+        // Cleanup: the import was committed so the refusals could not roll it back
+        UsageDataImport.Get(EntryNo);
+        UsageDataImport.Delete(false);
+        Commit();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertImportUntouched(EntryNo: Integer)
+    var
+        UsageDataImport: Record "Usage Data Import";
+    begin
+        Assert.IsTrue(UsageDataImport.Get(EntryNo), 'The usage import must remain.');
+        Assert.AreEqual(UsageDataImport."Processing Status"::None, UsageDataImport."Processing Status", 'An unlicensed call must not process the import.');
     end;
 
     /// <summary>

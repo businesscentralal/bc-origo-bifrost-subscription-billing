@@ -380,7 +380,20 @@ codeunit 95770 "Sub Test Library ori"
         TestLib: Codeunit "Sub Test Lib ori";
     begin
         if RunsThroughDispatcher(MessageType) then
-            exit(TestLib.Invoke(MessageType, '', RequestJson, false, GlobalLanguage()));
+            case MessageType of
+                // Line.Create takes no Codeunit.Run, so it runs inside the test's transaction and test isolation rolls its lines back (#142).
+                MessageType::"Subscription.Line.Create":
+                    exit(TestLib.Invoke(MessageType, '', RequestJson, true));
+                // The invoice types run after a commit inside the caller's transaction, as their direct write did (#144, #149).
+                MessageType::"Subscription.Contract.CreateInvoice",
+                MessageType::"Subscription.VendorContract.CreateInvoice":
+                    begin
+                        Commit();
+                        exit(TestLib.Invoke(MessageType, '', RequestJson, true));
+                    end;
+                else
+                    exit(TestLib.Invoke(MessageType, '', RequestJson, false, GlobalLanguage()));
+            end;
         TempArgument.Init();
         TempArgument."Type" := MessageType;
         TempArgument.Insert(true);
@@ -472,12 +485,26 @@ codeunit 95770 "Sub Test Library ori"
 
     /// <summary>
     /// The types whose Impl guards its write with AssertIsLicensed, so only Dispatcher ori can run them.
-    /// One type per line: each caller-guard issue (#142-#172) adds its own line and removes its own branch below.
+    /// The licensed-caller guard series (#86, folded in #204) moved these types out of the direct case below.
     /// </summary>
     local procedure RunsThroughDispatcher(MessageType: Enum "Message Type ori"): Boolean
     begin
         case MessageType of
-            MessageType::"Subscription.Billing.PostDocuments":
+            MessageType::"Subscription.Billing.PostDocuments",
+            MessageType::"Subscription.Line.Create",
+            MessageType::"Subscription.Contract.GetLines",
+            MessageType::"Subscription.Contract.CreateInvoice",
+            MessageType::"Subscription.Contract.PreviewInvoice",
+            MessageType::"Subscription.Contract.MergeLines",
+            MessageType::"Subscription.VendorContract.GetLines",
+            MessageType::"Subscription.VendorContract.CreateInvoice",
+            MessageType::"Subscription.VendorContract.PreviewInvoice",
+            MessageType::"Subscription.Billing.CreateProposal",
+            MessageType::"Subscription.Billing.CreateDocuments",
+            MessageType::"Subscription.Renewal.Extend",
+            MessageType::"Subscription.Renewal.CreateQuote",
+            MessageType::"Subscription.Usage.ImportData",
+            MessageType::"Subscription.Usage.Process":
                 exit(true);
         end;
         exit(false);
@@ -485,52 +512,10 @@ codeunit 95770 "Sub Test Library ori"
 
     local procedure PerformWrite(var TempArgument: Record "Message Argument ori" temporary)
     var
-        LineCreateImpl: Codeunit "Sub Line Create Impl ori";
-        ConGetLinesImpl: Codeunit "Sub Con GetLines Impl ori";
-        ConCrInvoiceImpl: Codeunit "Sub Con CrInvoice Impl ori";
-        ConPrvInvoiceImpl: Codeunit "Sub Con PrvInvoice Impl ori";
-        VendGetLinesImpl: Codeunit "Sub Vend GetLines Impl ori";
-        VendCrInvoiceImpl: Codeunit "Sub Vend CrInvoice Impl ori";
-        VendPrvInvImpl: Codeunit "Sub Vend PrvInv Impl ori";
-        BilCrProposalImpl: Codeunit "Sub Bil CrProposal Impl ori";
-        BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
-        ConMergeImpl: Codeunit "Sub Con Merge Impl ori";
-        RenExtendImpl: Codeunit "Sub Ren Extend Impl ori";
-        RenCrQuoteImpl: Codeunit "Sub Ren CrQuote Impl ori";
-        UsgImportImpl: Codeunit "Sub Usg Import Impl ori";
-        UsgProcessImpl: Codeunit "Sub Usg Process Impl ori";
         DefReleaseImpl: Codeunit "Sub Def Release Impl ori";
         AnaRecalcImpl: Codeunit "Sub Ana Recalc Impl ori";
     begin
         case TempArgument."Type" of
-            TempArgument."Type"::"Subscription.Line.Create":
-                LineCreateImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Contract.GetLines":
-                ConGetLinesImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Contract.CreateInvoice":
-                ConCrInvoiceImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Contract.PreviewInvoice":
-                ConPrvInvoiceImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.VendorContract.GetLines":
-                VendGetLinesImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.VendorContract.CreateInvoice":
-                VendCrInvoiceImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.VendorContract.PreviewInvoice":
-                VendPrvInvImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Billing.CreateProposal":
-                BilCrProposalImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Billing.CreateDocuments":
-                BilCrDocsImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Contract.MergeLines":
-                ConMergeImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Renewal.Extend":
-                RenExtendImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Renewal.CreateQuote":
-                RenCrQuoteImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Usage.ImportData":
-                UsgImportImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Usage.Process":
-                UsgProcessImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Deferral.Release":
                 DefReleaseImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Analysis.Recalculate":

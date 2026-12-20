@@ -148,13 +148,14 @@ codeunit 10035038 "Sub Con CrInvoice Impl ori" implements "Msg Interface ori", "
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -177,6 +178,7 @@ codeunit 10035038 "Sub Con CrInvoice Impl ori" implements "Msg Interface ori", "
         DocumentDate: Date;
         PostingDate: Date;
     begin
+        Argument.AssertIsLicensed();
         ContractNo := Helper.GetSubjectOr(Argument.GetRequestJson(), 'contractNo', Argument, true);
         BillingDate := Helper.GetDateOrDefault(Argument.GetRequestJson(), 'billingDate', WorkDate());
         BillingToDate := Helper.GetDate(Argument.GetRequestJson(), 'billingToDate', false);

@@ -5,6 +5,7 @@ using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -27,6 +28,8 @@ codeunit 95712 "Sub Bil Undo Tst ori"
         ContractNoTok: Label 'XSBA37CC', Locked = true;
         InvoiceNoTok: Label 'XSBA37INV', Locked = true;
         PostedNoTok: Label 'XSBA37PST', Locked = true;
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     /// <summary>AC01, AC03, AC05: clearing a proposal deletes its lines and restores the Next Billing Date.</summary>
     [Test]
@@ -169,6 +172,56 @@ codeunit 95712 "Sub Bil Undo Tst ori"
         // [THEN] Nothing is deleted
         TestLib.AssertSuccess(ResponseJson);
         Assert.AreEqual(0, TestLib.GetInteger(ResponseJson, 'documentsDeleted'), 'No document exists to delete.');
+    end;
+
+    /// <summary>#163 AC2: an unlicensed direct call to the Impl is refused on every public path and deletes nothing.</summary>
+    [Test]
+    procedure Scenario_163AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_163AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        BillingLine: Record "Billing Line";
+        SalesHeader: Record "Sales Header";
+        TempArgument: Record "Message Argument ori" temporary;
+        DelDocsImpl: Codeunit "Sub Bil DelDocs Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] An unposted invoice on a billing line, and an unlicensed temporary argument that names it
+        Initialize();
+        CreateSalesInvoice();
+        CreateProposal(DMY2Date(1, 1, Date2DMY(WorkDate(), 3)), InvoiceNoTok);
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('documentNo', InvoiceNoTok);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Billing.DeleteDocuments";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // [WHEN] OnRun, ExecuteBifrostTask and PerformWrite are each called directly [THEN] each raises the licence error
+        asserterror Codeunit.Run(Codeunit::"Sub Bil DelDocs Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        asserterror DelDocsImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        asserterror DelDocsImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+
+        // [THEN] Nothing was deleted and nothing was returned to the proposal
+        Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, InvoiceNoTok), 'An unlicensed call must leave the invoice in place.');
+        BillingLine.SetRange("Billing Template Code", TemplateTok);
+        BillingLine.FindFirst();
+        Assert.AreEqual(InvoiceNoTok, BillingLine."Document No.", 'An unlicensed call must leave the billing line on its document.');
+        GlobalLanguage(PreviousLanguage);
     end;
 
     local procedure Initialize()

@@ -142,13 +142,14 @@ codeunit 10035037 "Sub Con GetLines Impl ori" implements "Msg Interface ori", "M
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -179,6 +180,7 @@ codeunit 10035037 "Sub Con GetLines Impl ori" implements "Msg Interface ori", "M
         LinesAttached: Integer;
         LinesSkipped: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         ContractNo := Helper.GetSubjectOr(RequestJson, 'contractNo', Argument, true);
         SubscriptionHeaderNo := Helper.GetCode20(RequestJson, 'subscriptionHeaderNo', false);

@@ -244,8 +244,8 @@ codeunit 10035065 "Sub Bil DelDocs Impl ori" implements "Msg Interface ori", "Ms
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not ValidateRequest(Argument) then
             exit;
 
@@ -258,7 +258,7 @@ codeunit 10035065 "Sub Bil DelDocs Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Deletes the selected billing documents. Called directly, or through the isolated write process.</summary>
+    /// <summary>Deletes the selected billing documents. Reached through OnRun or ExecuteBifrostTask; stays public for AppSource compatibility (AS0022) and refuses an argument that did not come through Message Task ori.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         BillingLine: Record "Billing Line";
@@ -278,6 +278,7 @@ codeunit 10035065 "Sub Bil DelDocs Impl ori" implements "Msg Interface ori", "Ms
         LinesReturned: Integer;
         LinesRemoved: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         BillingTemplateCode := Helper.GetSubjectOr(RequestJson, 'billingTemplateCode', Argument, false);
         ContractNo := Helper.GetCode20(RequestJson, 'contractNo', false);

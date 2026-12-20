@@ -171,7 +171,6 @@ codeunit 10035048 "Sub PU SetFilter Impl ori" implements "Msg Interface ori", "M
     end;
 
     /// <summary>Compatibility entry point. Use ExecuteBifrostTask through the licensed dispatcher.</summary>
-    [Obsolete('Use ExecuteBifrostTask through the licensed dispatcher.', '28.0')]
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     begin
         Argument.AssertIsLicensed();
