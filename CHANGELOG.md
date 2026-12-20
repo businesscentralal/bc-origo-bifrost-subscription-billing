@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security (2026-12-20) - CreateProposal needs a licensed caller (#151)
+
+- Codeunit 10035045 `Sub Bil CrProposal Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Billing.CreateProposal` through `Dispatcher ori` (local `RunsThroughDispatcher` list; sibling caller-guard PRs add their own lines). Codeunit 95710 gets an `Invoke` overload with a processing language. `Scenario_AC05_CreateProposal_UnknownTemplate_IsRefused` asserts the error code and template on the dispatcher response. New tests in 95775: `Scenario_151AC02_UnlicensedDirectCall_IsRefused_EN/_IS`.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.

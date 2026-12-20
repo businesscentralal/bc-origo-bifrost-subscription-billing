@@ -5,6 +5,7 @@ using Microsoft.Purchases.History;
 using Microsoft.Sales.History;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -21,6 +22,8 @@ codeunit 95775 "Sub Billing Run Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure Scenario_AC05_CreateProposal_AddsLinesForTemplateContract()
@@ -52,13 +55,73 @@ codeunit 95775 "Sub Billing Run Tst ori"
 
     [Test]
     procedure Scenario_AC05_CreateProposal_UnknownTemplate_IsRefused()
+    var
+        ResponseJson: JsonObject;
     begin
         // Issue #43, AC05 refusal | Time: none | Risk: None
         // [WHEN] CreateProposal names a template that does not exist
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateProposal", TemplateRequest('XNOTEMPLATE'));
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateProposal", TemplateRequest('XNOTEMPLATE'));
 
-        // [THEN] The call is refused naming the template
-        Assert.ExpectedError('XNOTEMPLATE');
+        // [THEN] The dispatcher refuses the call with the error code, naming the template
+        TestLibrary.AssertRefusal(ResponseJson, 'RecordNotFound', 'XNOTEMPLATE');
+    end;
+
+    [Test]
+    procedure Scenario_151AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_151AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        BillingTemplate: Record "Billing Template";
+        TempArgument: Record "Message Argument ori" temporary;
+        CrProposalImpl: Codeunit "Sub Bil CrProposal Impl ori";
+        PreviousLanguage: Integer;
+    begin
+        // Issue #151, AC2 | Time: WorkDate() | Risk: None
+        // [GIVEN] A billable contract, a template that bills only it, and an unlicensed temporary argument naming the template
+        PreviousLanguage := GlobalLanguage();
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
+        TestLibrary.CreateBillingTemplate(BillingTemplate, Enum::"Service Partner"::Customer, CustomerContract."No.");
+        Commit();
+        GlobalLanguage(LanguageId);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Billing.CreateProposal";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(TemplateRequest(BillingTemplate.Code));
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and no proposal line exists
+        asserterror Codeunit.Run(Codeunit::"Sub Bil CrProposal Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNoProposalLines(BillingTemplate.Code);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and no proposal line exists
+        asserterror CrProposalImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNoProposalLines(BillingTemplate.Code);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and no proposal line exists
+        asserterror CrProposalImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNoProposalLines(BillingTemplate.Code);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNoProposalLines(TemplateCode: Code[20])
+    var
+        BillingLine: Record "Billing Line";
+    begin
+        BillingLine.SetRange("Billing Template Code", TemplateCode);
+        Assert.RecordIsEmpty(BillingLine);
     end;
 
     [Test]
