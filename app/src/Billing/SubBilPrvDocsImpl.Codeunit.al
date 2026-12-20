@@ -149,13 +149,14 @@ codeunit 10035047 "Sub Bil PrvDocs Impl ori" implements "Msg Interface ori", "Ms
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -168,7 +169,8 @@ codeunit 10035047 "Sub Bil PrvDocs Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Reads the pending proposal lines and reports how they would be grouped into documents. Never writes.</summary>
+    /// <summary>Reads the pending proposal lines and reports how they would be grouped into documents. Never writes.
+    /// Refuses a caller that did not come through Message Task ori (licence guard, #153).</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         RequestJson: JsonObject;
@@ -178,6 +180,7 @@ codeunit 10035047 "Sub Bil PrvDocs Impl ori" implements "Msg Interface ori", "Ms
         Skip: Integer;
         Take: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         BillingTemplateCode := Helper.GetSubjectOr(RequestJson, 'billingTemplateCode', Argument, true);
         GroupBy := Helper.GetText(RequestJson, 'groupBy', false);
