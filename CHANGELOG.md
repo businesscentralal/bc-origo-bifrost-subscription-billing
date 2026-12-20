@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security (2026-12-20) - PriceUpdate.Perform needs a licensed caller (#156)
+
+- Codeunit 10035050 `Sub PU Perform Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with the guard, as does `OnRun`.
+- Test only: codeunit 95743 `Sub PU Perform Tst ori` calls OnRun, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary argument in 1033 and 1039 and checks nothing is written. The positive dispatcher tests (`Perform_LineBilledUpToTheUpdate_UpdatesSubscriptionLineAndArchives`, `Perform_CommittingRun_KeepsAFailedLineAndAnswersError`) already cover the licensed path. No new object IDs.
 ### Fixed (2026-12-20) - Subscription.Usage.DisconnectSubscription requires a licensed caller (#165)
 
 - `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and the public `PerformWrite` of codeunit 10035067 "Sub Usg Disconnect Impl ori". No new objects. Tests: unlicensed direct-call refusal (EN/IS), OmitCommit positive run; refusal tests use the dispatcher.
