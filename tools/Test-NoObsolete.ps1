@@ -7,6 +7,13 @@
     "there should not be any Obsolete object, field or control in the app we are working on for appsource"). That rule is
     about OUR declarations. A thing that is no longer wanted is deleted in one step. This guard keeps it that way.
 
+    Exception: Gunnar 09.12.2026 keeps released public members Obsolete Pending. The Architect ruling of
+    20.12.2026 (#149 point 1) requires the released CreateVendorInvoice entry to stay obsolete:
+    https://github.com/businesscentralal/bc-origo-bifrost-subscription-billing/issues/149#issuecomment-7884994442
+    PR #200 CI confirmation permits exactly the File/Line/full trimmed Text in $AllowedDeclarations:
+    https://github.com/businesscentralal/bc-origo-bifrost-subscription-billing/pull/200#issuecomment-7886675483
+    A moved, changed or missing declaration fails as a stale entry; all unlisted declarations still fail.
+
     It reads every .al file under the app folder and fails on any line that
 
       - declares ObsoleteState, ObsoleteReason or ObsoleteTag (property syntax, "ObsoleteState = Pending;"),
@@ -36,8 +43,8 @@
 
 .PARAMETER SelfTest
     Runs the guard against a small synthetic app and checks that it reports every kind of declaration and pragma, accepts
-    the allowed VAT Amount Line pragma, rejects every other AL0432 pragma, reports a stale allow-list entry, and reports
-    nothing for the runtime filters. Exits 1 when it does not.
+    the allowed VAT Amount Line pragma, rejects every other AL0432 pragma, verifies exact declaration exceptions and
+    stale allow-list entries, and reports nothing for the runtime filters. Exits 1 when it does not.
 
 .EXAMPLE
     ./tools/Test-NoObsolete.ps1
@@ -53,6 +60,14 @@ $ErrorActionPreference = 'Stop'
 # around a "Record "VAT Amount Line" temporary" variable declaration. Delete the entry together with the pragma.
 $AllowedPragmas = @()
 
+$AllowedDeclarations = @(
+    @{
+        File = 'src/Vendor Contracts/SubVendCrInvoiceImpl.Codeunit.al'
+        Line = 214
+        Text = "[Obsolete('Use Subscription.VendorContract.CreateInvoice through the Bifröst dispatcher.', '28.0.5')]"
+    }
+)
+
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
 $property = [regex]::new('^\s*Obsolete(State|Reason|Tag)\s*=', 'IgnoreCase')
 $attribute = [regex]::new('\[\s*Obsolete\s*[\(\]]', 'IgnoreCase')
@@ -63,10 +78,12 @@ $allowedDisable = [regex]::new('^\s*#pragma\s+warning\s+disable\s+AL0432\s*$', '
 $allowedDeclaration = [regex]::new('^\s*\w+\s*:\s*Record\s+"VAT Amount Line"\s+temporary\s*;\s*$', 'IgnoreCase')
 $allowedRestore = [regex]::new('^\s*#pragma\s+warning\s+restore\s+AL0432\s*$', 'IgnoreCase')
 
-function Find-Obsolete([string]$Folder, [object[]]$Allowed) {
+function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarations = @()) {
     $violations = New-Object 'System.Collections.Generic.List[string]'
     $used = @{}
     foreach ($entry in $Allowed) { $used[$entry.File] = 0 }
+    $usedDeclarations = @{}
+    foreach ($entry in $Declarations) { $usedDeclarations["$($entry.File):$($entry.Line)"] = 0 }
     foreach ($file in Get-ChildItem -LiteralPath $Folder -Recurse -Filter '*.al') {
         $relative = [System.IO.Path]::GetRelativePath($Folder, $file.FullName).Replace('\', '/')
         $isListed = $used.ContainsKey($relative)
@@ -88,12 +105,26 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed) {
             }
             elseif ($property.IsMatch($code)) { $kind = 'declaration' }
             elseif ($attribute.IsMatch($code)) { $kind = 'attribute' }
+            if ($kind -in @('declaration', 'attribute')) {
+                $matches = @($Declarations | Where-Object {
+                    $_.File -ceq $relative -and $_.Line -eq $lineNo -and $_.Text -ceq $line.Trim()
+                })
+                if ($matches.Count -eq 1) {
+                    $usedDeclarations["${relative}:${lineNo}"] = 1
+                    continue
+                }
+            }
             if ($kind) { $violations.Add("${relative}:${lineNo}: [$kind] $($line.Trim())") }
         }
     }
     foreach ($entry in $Allowed) {
         if ($used[$entry.File] -eq 0) {
             $violations.Add("$($entry.File): [stale-allow-list] no allowed VAT Amount Line pragma in this file any more; remove the entry from `$AllowedPragmas in tools/Test-NoObsolete.ps1")
+        }
+    }
+    foreach ($entry in $Declarations) {
+        if ($usedDeclarations["$($entry.File):$($entry.Line)"] -eq 0) {
+            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] exact obsolete declaration missing or changed; update `$AllowedDeclarations in tools/Test-NoObsolete.ps1")
         }
     }
     return ,$violations
@@ -234,6 +265,35 @@ codeunit 5 "Vat Unlisted ori"
         if ($vatUnlisted.Count -ne 1) { Write-Host "SelfTest FAILED: a VAT pragma in a file that is not in the allow-list must fail, got $($vatUnlisted.Count)."; $failed = $true }
         # A stale allow-list entry fails.
         if ($stale.Count -ne 1 -or -not $stale[0].StartsWith('Gone.Codeunit.al')) { Write-Host "SelfTest FAILED: expected exactly one stale allow-list report for Gone.Codeunit.al, got: $($stale -join '; ')"; $failed = $true }
+
+        # The public released member exception is exact in file, line and full trimmed text.
+        $declarationFile = Join-Path $root 'Released.Codeunit.al'
+        $declarationText = "[Obsolete('Use New instead.', '28.0')]"
+        $declarations = @(@{ File = 'Released.Codeunit.al'; Line = 2; Text = $declarationText })
+        $cases = @(
+            @{ Name = 'listed'; Lines = @('// released entry', "    $declarationText"); Attributes = 0; Stale = 0 },
+            @{ Name = 'moved'; Lines = @('// released entry', '', $declarationText); Attributes = 1; Stale = 1 },
+            @{ Name = 'changed'; Lines = @('// released entry', "[Obsolete('Changed.', '28.0')]"); Attributes = 1; Stale = 1 },
+            @{ Name = 'missing'; Lines = @('// released entry'); Attributes = 0; Stale = 1 }
+        )
+        foreach ($case in $cases) {
+            $case.Lines | Set-Content -LiteralPath $declarationFile -Encoding UTF8
+            $reports = Find-Obsolete $root @() $declarations
+            $site = @($reports | Where-Object { $_.StartsWith('Released.Codeunit.al:') })
+            $attributes = @($site | Where-Object { $_.Contains('[attribute]') })
+            $staleDeclarations = @($site | Where-Object { $_.Contains('[stale-allow-list]') })
+            if ($attributes.Count -ne $case.Attributes -or $staleDeclarations.Count -ne $case.Stale -or $site.Count -ne ($case.Attributes + $case.Stale)) {
+                Write-Host "SelfTest FAILED: $($case.Name) declaration: $($site -join '; ')"
+                $failed = $true
+            }
+        }
+        Remove-Item -LiteralPath $declarationFile
+        $reports = Find-Obsolete $root @() $declarations
+        $missingFile = @($reports | Where-Object { $_.StartsWith('Released.Codeunit.al:') })
+        if ($missingFile.Count -ne 1 -or -not $missingFile[0].Contains('[stale-allow-list]')) {
+            Write-Host 'SelfTest FAILED: missing declaration file must be stale.'
+            $failed = $true
+        }
         if ($failed) { exit 1 }
         Write-Host 'SelfTest passed.'
     }
@@ -247,10 +307,10 @@ if ($SelfTest) {
     exit 0
 }
 
-$violations = Find-Obsolete $AppFolder $AllowedPragmas
+$violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations
 if ($violations.Count -gt 0) {
-    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the one allowed VAT Amount Line pragma ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
+    Write-Host "::error::Unlisted obsolete declaration, forbidden AL0432/AL0667 pragma or stale allow-list entry ($($violations.Count) line(s)). Only exact approved declarations and VAT Amount Line pragmas are allowed."
     $violations | ForEach-Object { Write-Host $_ }
     exit 1
 }
-Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the allow-listed VAT Amount Line pragmas.'
+Write-Host 'No obsolete declaration or AL0432/AL0667 pragma apart from the exact approved declarations and VAT Amount Line pragmas.'
