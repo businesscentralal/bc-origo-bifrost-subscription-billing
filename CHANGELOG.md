@@ -23,6 +23,10 @@
 
 - `Sub Bil ClrProposal Impl ori` (10035061): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, the public `PerformWrite` and `OnRun`, so another app cannot clear billing proposal lines without a licensed caller.
 - Tests: new codeunit 95786 `Sub ClrProposal Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; licensed dispatcher path). The two direct `PerformWrite` refusals in `Sub Refusal Tst ori` now run through `Dispatcher ori`.
+### Fixed (2026-12-20) - require a licensed caller for Subscription.Contract.UpdateExchangeRates (#147)
+
+- `Sub Con UpdFCY Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask (before the version check) and the released public PerformWrite procedure. PerformWrite stays public so the released API is unchanged (AppSource compatibility); direct callers now receive the licence error before anything is read or written.
+- New test objects: codeunit 95795 `Sub UpdFCY Guard Tst ori` and permission set 95796 `Sub FCY Guard ori`, covering the three unlicensed entry points, a restricted caller and licensed dispatcher recalculation in 1033 and 1039. `Sub Refusal Tst ori` now reaches the zero-factor refusal through the dispatcher instead of calling PerformWrite directly.
 ### Fixed (2026-12-20) - Subscription.Import.CreateContracts refuses callers that bypass the dispatcher (#161, bifrost-support#86)
 
 `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035057 "Sub Imp CrContr Impl ori"; `PerformWrite` stays public as in release 28.0.4 (AppSourceCop AS0022; ruling 20.12.2026 replaces clarification answer 2). New tests `Import_DirectImplWithoutLicensedCaller_IsRefusedAndChangesNothing` (now also a direct `PerformWrite` call, 1033 and 1039) and `Import_ThroughDispatcher_Succeeds`; existing scenarios now run through the dispatcher. No new objects.
