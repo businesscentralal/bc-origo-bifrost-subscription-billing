@@ -7,6 +7,11 @@
 - `Sub Usg Import Impl ori.PerformWrite` (and so OnRun) starts with `Argument.AssertIsLicensed()`; a direct call from another app is refused with the licence error and writes nothing. No new objects.
 - Tests: `Scenario_159AC02_UnlicensedDirectCall_IsRefused_EN/_IS`; ImportData tests now run through `Dispatcher ori` (`RunsThroughDispatcher` helper and `Sub Test Lib ori.Invoke` language overload, same shape as PR #174).
 
+### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
+
+- `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
+- New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
