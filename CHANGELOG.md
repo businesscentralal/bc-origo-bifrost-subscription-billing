@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - Contract.CreateInvoice refuses an unlicensed direct caller (#144, bifrost-support#86)
+
+- `Sub Con CrInvoice Impl ori` (10035038): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (before `AssertVersion1`), the public `PerformWrite` and `OnRun`, so another app cannot bill a contract without a licensed caller.
+- Tests: new codeunit 95797 `Sub CrInvoice Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; no sales document or billing line written). `Sub Test Library ori`.Run now sends CreateInvoice through `Dispatcher ori`, so the existing CreateInvoice tests are the licensed path.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.

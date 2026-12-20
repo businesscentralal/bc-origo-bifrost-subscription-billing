@@ -375,7 +375,13 @@ codeunit 95770 "Sub Test Library ori"
     procedure Run(MessageType: Enum "Message Type ori"; RequestJson: JsonObject): JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
+        TestLib: Codeunit "Sub Test Lib ori";
     begin
+        // CreateInvoice is licence-guarded (#144): it is reached through Dispatcher ori like a real caller.
+        if MessageType = MessageType::"Subscription.Contract.CreateInvoice" then begin
+            Commit();
+            exit(TestLib.Invoke(MessageType, '', RequestJson, true));
+        end;
         TempArgument.Init();
         TempArgument."Type" := MessageType;
         TempArgument.Insert(true);
@@ -458,7 +464,6 @@ codeunit 95770 "Sub Test Library ori"
     var
         LineCreateImpl: Codeunit "Sub Line Create Impl ori";
         ConGetLinesImpl: Codeunit "Sub Con GetLines Impl ori";
-        ConCrInvoiceImpl: Codeunit "Sub Con CrInvoice Impl ori";
         ConPrvInvoiceImpl: Codeunit "Sub Con PrvInvoice Impl ori";
         VendGetLinesImpl: Codeunit "Sub Vend GetLines Impl ori";
         VendCrInvoiceImpl: Codeunit "Sub Vend CrInvoice Impl ori";
@@ -479,8 +484,6 @@ codeunit 95770 "Sub Test Library ori"
                 LineCreateImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Contract.GetLines":
                 ConGetLinesImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Contract.CreateInvoice":
-                ConCrInvoiceImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Contract.PreviewInvoice":
                 ConPrvInvoiceImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.VendorContract.GetLines":
