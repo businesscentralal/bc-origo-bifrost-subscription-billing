@@ -8,7 +8,7 @@
 - New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
 ### Fixed (2026-12-20) - Subscription.Import.CreateContracts refuses callers that bypass the dispatcher (#161, bifrost-support#86)
 
-`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035057 "Sub Imp CrContr Impl ori"; `PerformWrite` is local. New tests `Import_DirectImplWithoutLicensedCaller_IsRefusedAndChangesNothing` and `Import_ThroughDispatcher_Succeeds`; existing scenarios now run through the dispatcher. No new objects.
+`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035057 "Sub Imp CrContr Impl ori"; `PerformWrite` stays public as in release 28.0.4 (AppSourceCop AS0022; ruling 20.12.2026 replaces clarification answer 2). New tests `Import_DirectImplWithoutLicensedCaller_IsRefusedAndChangesNothing` (now also a direct `PerformWrite` call, 1033 and 1039) and `Import_ThroughDispatcher_Succeeds`; existing scenarios now run through the dispatcher. No new objects.
 
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 

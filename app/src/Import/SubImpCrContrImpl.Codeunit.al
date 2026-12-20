@@ -242,8 +242,8 @@ codeunit 10035057 "Sub Imp CrContr Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Imports the requested stages. Called by ExecuteBifrostTask, or by OnRun in its own transaction; never public (audit #86).</summary>
-    local procedure PerformWrite(var Argument: Record "Message Argument ori")
+    /// <summary>Imports the requested stages. Called by ExecuteBifrostTask, or by OnRun in its own transaction. Public since release 28.0.4 and kept public for compatibility; it checks the licensed caller first so a direct call is refused (audit #86).</summary>
+    procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         RequestJson: JsonObject;
         ResponseJson: JsonObject;

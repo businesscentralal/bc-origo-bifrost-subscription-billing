@@ -213,13 +213,13 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
         Assert.IsTrue(Found, 'The parameters chapter must document allowCommentLines.');
     end;
 
-    /// <summary>#161 AC2: called directly on an argument that did not come through Message Task, both entry points refuse with the licence error; nothing is staged, imported or answered.</summary>
+    /// <summary>#161 AC2: called directly on an argument that did not come through Message Task, all three entry points (ExecuteBifrostTask, OnRun and the public PerformWrite) refuse with the licence error; nothing is staged, imported or answered.</summary>
     [Test]
     procedure Import_DirectImplWithoutLicensedCaller_IsRefusedAndChangesNothing()
     var
         ImportedSubscriptionLine: Record "Imported Subscription Line";
         TempArgument: Record "Message Argument ori" temporary;
-        Probe: Record "Message Argument ori" temporary;
+        TempProbe: Record "Message Argument ori" temporary;
         Impl: Codeunit "Sub Imp CrContr Impl ori";
         RequestJson: JsonObject;
         ExpectedLicenseError: Text;
@@ -240,8 +240,8 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
 
         foreach LanguageId in TestLanguages() do begin
             GlobalLanguage(LanguageId);
-            Probe.Init();
-            asserterror Probe.AssertIsLicensed();
+            TempProbe.Init();
+            asserterror TempProbe.AssertIsLicensed();
             ExpectedLicenseError := GetLastErrorText();
             Assert.AreNotEqual('', ExpectedLicenseError, 'Foundation must raise the licence error.');
             if LanguageId = 1033 then
@@ -260,11 +260,18 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
             // [THEN] The same licence error is raised and nothing changed
             Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'OnRun must refuse an unlicensed caller.');
             AssertNothingChanged(ImportedSubscriptionLine, TempArgument, LineCount);
+
+            // [WHEN] The released public PerformWrite is called directly
+            asserterror Impl.PerformWrite(TempArgument);
+
+            // [THEN] The same licence error is raised and nothing changed
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'PerformWrite must refuse an unlicensed caller.');
+            AssertNothingChanged(ImportedSubscriptionLine, TempArgument, LineCount);
         end;
         GlobalLanguage(PreviousLanguage);
     end;
 
-    /// <summary>#161 AC3: the dispatcher path, the only public one, succeeds for a licensed caller and imports the staged line (also asserted by every scenario above through RunImport).</summary>
+    /// <summary>#161 AC3: the dispatcher path succeeds for a licensed caller and imports the staged line (also asserted by every scenario above through RunImport).</summary>
     [Test]
     procedure Import_ThroughDispatcher_Succeeds()
     var
