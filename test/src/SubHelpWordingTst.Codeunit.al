@@ -81,16 +81,17 @@ codeunit 95727 "Sub Help Wording Tst ori"
 
     local procedure AssertCaptions(LanguageId: Integer; InvoiceCaption: Text; CreditMemoCaption: Text)
     var
+        Response: JsonObject;
         PreviousLanguage: Integer;
     begin
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", ForeignRequest('Invoice'));
-        Assert.ExpectedError(InvoiceCaption);
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", ForeignRequest('Credit Memo'));
-        Assert.ExpectedError(CreditMemoCaption);
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", ForeignRequest('Invoice'));
+        TestLibrary.AssertRefusal(Response, 'PreconditionFailed', InvoiceCaption);
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", ForeignRequest('Credit Memo'));
+        TestLibrary.AssertRefusal(Response, 'PreconditionFailed', CreditMemoCaption);
         if LanguageId = 1039 then
-            Assert.ExpectedError('áskriftarreikningagerð');
+            TestLibrary.AssertRefusal(Response, 'PreconditionFailed', 'áskriftarreikningagerð');
         GlobalLanguage(PreviousLanguage);
     end;
 

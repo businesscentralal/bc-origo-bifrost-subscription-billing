@@ -380,8 +380,10 @@ codeunit 95770 "Sub Test Library ori"
         TestLib: Codeunit "Sub Test Lib ori";
     begin
         // Line.Create takes no Codeunit.Run, so it runs inside the test's transaction (OmitCommit) and test isolation rolls its lines back.
-        if RunsThroughDispatcher(MessageType) then
+        if MessageType = MessageType::"Subscription.Line.Create" then
             exit(TestLib.Invoke(MessageType, '', RequestJson, true));
+        if RunsThroughDispatcher(MessageType) then
+            exit(TestLib.Invoke(MessageType, '', RequestJson, false, GlobalLanguage()));
         TempArgument.Init();
         TempArgument."Type" := MessageType;
         TempArgument.Insert(true);
@@ -478,7 +480,8 @@ codeunit 95770 "Sub Test Library ori"
     local procedure RunsThroughDispatcher(MessageType: Enum "Message Type ori"): Boolean
     begin
         case MessageType of
-            MessageType::"Subscription.Line.Create":
+            MessageType::"Subscription.Line.Create",
+            MessageType::"Subscription.Billing.PostDocuments":
                 exit(true);
         end;
         exit(false);
@@ -494,7 +497,6 @@ codeunit 95770 "Sub Test Library ori"
         VendPrvInvImpl: Codeunit "Sub Vend PrvInv Impl ori";
         BilCrProposalImpl: Codeunit "Sub Bil CrProposal Impl ori";
         BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
-        BilPostDocsImpl: Codeunit "Sub Bil PostDocs Impl ori";
         ConMergeImpl: Codeunit "Sub Con Merge Impl ori";
         RenExtendImpl: Codeunit "Sub Ren Extend Impl ori";
         RenCrQuoteImpl: Codeunit "Sub Ren CrQuote Impl ori";
@@ -520,8 +522,6 @@ codeunit 95770 "Sub Test Library ori"
                 BilCrProposalImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Billing.CreateDocuments":
                 BilCrDocsImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.Billing.PostDocuments":
-                BilPostDocsImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Contract.MergeLines":
                 ConMergeImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Renewal.Extend":
