@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - Subscription.Usage.ConnectSubscriptions refuses callers that bypass the dispatcher (#164, bifrost-support#86)
+
+`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035066 "Sub Usg Connect Impl ori"; `PerformWrite` is local. New test `Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing`. No new objects.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
