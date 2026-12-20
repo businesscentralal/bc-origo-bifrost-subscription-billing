@@ -11,6 +11,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
 using Microsoft.SubscriptionBilling;
 using System.Security.User;
+using System.TestLibraries.Utilities;
 using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
 
@@ -24,6 +25,7 @@ using Origo.Bifrost.SubscriptionBilling;
 codeunit 95770 "Sub Test Library ori"
 {
     var
+        Assert: Codeunit "Library Assert";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPurchase: Codeunit "Library - Purchase";
@@ -375,7 +377,11 @@ codeunit 95770 "Sub Test Library ori"
     procedure Run(MessageType: Enum "Message Type ori"; RequestJson: JsonObject): JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
+        TestLib: Codeunit "Sub Test Lib ori";
     begin
+        // Line.Create takes no Codeunit.Run, so it runs inside the test's transaction (OmitCommit) and test isolation rolls its lines back.
+        if RunsThroughDispatcher(MessageType) then
+            exit(TestLib.Invoke(MessageType, '', RequestJson, true));
         TempArgument.Init();
         TempArgument."Type" := MessageType;
         TempArgument.Insert(true);
@@ -420,6 +426,17 @@ codeunit 95770 "Sub Test Library ori"
         exit(Token.AsValue().AsInteger());
     end;
 
+    /// <summary>Asserts a dispatcher refusal: status Error, the error code and the message fragment.</summary>
+    procedure AssertRefusal(ResponseJson: JsonObject; ExpectedCode: Text; ExpectedFragment: Text)
+    var
+        ResponseText: Text;
+    begin
+        ResponseText := AsText(ResponseJson);
+        Assert.AreEqual('Error', ReadText(ResponseJson, 'status'), ResponseText);
+        Assert.IsTrue(ResponseText.Contains('"' + ExpectedCode + '"'), 'The refusal must carry code ' + ExpectedCode + ': ' + ResponseText);
+        Assert.IsTrue(ResponseText.Contains(ExpectedFragment), 'The refusal must say ''' + ExpectedFragment + ''': ' + ResponseText);
+    end;
+
     /// <summary>Reads a text property of a response.</summary>
     /// <param name="Json">The response.</param>
     /// <param name="Name">The property.</param>
@@ -454,9 +471,21 @@ codeunit 95770 "Sub Test Library ori"
         Json.WriteTo(Result);
     end;
 
+    /// <summary>
+    /// The types whose Impl guards its write with AssertIsLicensed, so only Dispatcher ori can run them.
+    /// One type per line: each caller-guard issue (#142-#172) adds its own line and removes its own branch below.
+    /// </summary>
+    local procedure RunsThroughDispatcher(MessageType: Enum "Message Type ori"): Boolean
+    begin
+        case MessageType of
+            MessageType::"Subscription.Line.Create":
+                exit(true);
+        end;
+        exit(false);
+    end;
+
     local procedure PerformWrite(var TempArgument: Record "Message Argument ori" temporary)
     var
-        LineCreateImpl: Codeunit "Sub Line Create Impl ori";
         ConGetLinesImpl: Codeunit "Sub Con GetLines Impl ori";
         ConCrInvoiceImpl: Codeunit "Sub Con CrInvoice Impl ori";
         ConPrvInvoiceImpl: Codeunit "Sub Con PrvInvoice Impl ori";
@@ -475,8 +504,6 @@ codeunit 95770 "Sub Test Library ori"
         AnaRecalcImpl: Codeunit "Sub Ana Recalc Impl ori";
     begin
         case TempArgument."Type" of
-            TempArgument."Type"::"Subscription.Line.Create":
-                LineCreateImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Contract.GetLines":
                 ConGetLinesImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Contract.CreateInvoice":

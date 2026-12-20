@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security (2026-12-20) - Line.Create needs a licensed caller (#142)
+
+- Codeunit 10035036 `Sub Line Create Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Line.Create` through `Dispatcher ori` (local `RunsThroughDispatcher` list). New tests `Scenario_142AC02_UnlicensedDirectCall_IsRefused_EN/_IS` in codeunit 95773. No new objects.
+
 ### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
 
 - `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.

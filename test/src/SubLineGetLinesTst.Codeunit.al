@@ -5,6 +5,7 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -20,6 +21,66 @@ codeunit 95773 "Sub Line GetLines Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
+
+    [Test]
+    procedure Scenario_142AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_142AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        SubscriptionPackage: Record "Subscription Package";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        TempArgument: Record "Message Argument ori" temporary;
+        LineCreateImpl: Codeunit "Sub Line Create Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+    begin
+        // Issue #142, AC2 | Time: WorkDate() | Risk: None
+        // [GIVEN] A Subscription with a package, and an unlicensed temporary argument naming both
+        PreviousLanguage := GlobalLanguage();
+        TestLibrary.CreateCustomer(Customer);
+        TestLibrary.CreateSubscriptionItem(Item);
+        TestLibrary.CreatePackage(SubscriptionPackage, true, true, false);
+        TestLibrary.CreateSubscription(SubscriptionHeader, Item."No.", Customer."No.");
+        RequestJson.Add('subscriptionHeaderNo', SubscriptionHeader."No.");
+        RequestJson.Add('subscriptionPackageCode', SubscriptionPackage.Code);
+        RequestJson.Add('subscriptionLineStartDate', Format(WorkDate(), 0, 9));
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Line.Create";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and no line is created
+        asserterror Codeunit.Run(Codeunit::"Sub Line Create Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeader."No.");
+        Assert.RecordIsEmpty(SubscriptionLine);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and no line is created
+        asserterror LineCreateImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        Assert.RecordIsEmpty(SubscriptionLine);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and no line is created
+        asserterror LineCreateImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        Assert.RecordIsEmpty(SubscriptionLine);
+        GlobalLanguage(PreviousLanguage);
+    end;
 
     [Test]
     procedure Scenario_AC01_PackageApplied_CreatesLinesWithRequestedDates()
