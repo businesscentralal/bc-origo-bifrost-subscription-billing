@@ -589,8 +589,6 @@ codeunit 95723 "Sub Refusal Tst ori"
         PurchaseHeader: Record "Purchase Header";
         TestSubLib: Codeunit "Sub Test Lib ori";
         TestLib: Codeunit "Sub Test Lib ori";
-        Preview: Codeunit "Sub Con PrvInvoice Impl ori";
-        AddLines: Codeunit "Sub Vend AddToInv Impl ori";
         ExtendResponse: JsonObject;
         CreateQuoteResponse: JsonObject;
         Request: JsonObject;

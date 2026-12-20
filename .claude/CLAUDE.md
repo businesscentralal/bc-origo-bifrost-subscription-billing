@@ -81,7 +81,7 @@ Tests:
 - #149: 95790 `Sub 149 Guard Tst ori`, 95791 permission set `Sub 149 Test ori`.
 - #150: 95750 `Sub 150 Guard Tst ori`, 95751 permission set `Sub 150 Test ori`.
 - #152: 95781 `Sub CrDocs Guard Tst ori`; #144: 95797 `Sub CrInvoice Guard Tst ori` (both folded in #204).
-- Free: 95735-95739, 95744-95749, 95752-95757, 95760-95765, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799
+- Free: 95735-95739, 95744-95749, 95752-95757, 95760-95764, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799 (also check open sibling PRs)
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**
