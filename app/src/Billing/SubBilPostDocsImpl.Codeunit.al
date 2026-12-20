@@ -240,8 +240,8 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not ValidateRequest(Argument) then
             exit;
         if not PostingGate.AssertCanPost(Argument) then
@@ -254,8 +254,9 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
     end;
 
     /// <summary>
-    /// Posts the requested billing documents. Called directly by the test library, or by OnRun
-    /// when ExecuteBifrostTask runs this codeunit in its own transaction.
+    /// Posts the requested billing documents. Reached through OnRun, when ExecuteBifrostTask runs this
+    /// codeunit in its own transaction. Stays public for AppSource compatibility (AS0022), and refuses an
+    /// argument that did not come through Message Task ori.
     /// </summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
@@ -277,6 +278,7 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
         RetryPostingTxt: Label 'Already posted documents remain posted. Fix the failed document and retry only the failed and notAttemptedDocuments entries.', Comment = 'is-IS=Þegar bókuð skjöl standa áfram bókuð. Lagfærðu skjalið sem mistókst og reyndu aðeins aftur færslurnar sem mistókust og í notAttemptedDocuments.';
         ExpectedPostingTxt: Label 'A billing document that Business Central can post.', Comment = 'is-IS=Reikningsskjal sem Business Central getur bókað.';
     begin
+        Argument.AssertIsLicensed();
         if not PostingGate.AssertCanPost(Argument) then
             exit;
 
