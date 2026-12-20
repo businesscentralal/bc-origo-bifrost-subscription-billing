@@ -172,8 +172,9 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Connects the selected supplier subscriptions. Called by ExecuteBifrostTask, or by OnRun in its own transaction; never public (audit #86).</summary>
-    local procedure PerformWrite(var Argument: Record "Message Argument ori")
+    /// <summary>Connects the selected supplier subscriptions. Called by ExecuteBifrostTask, or by OnRun in its own transaction. Public for AppSource compatibility (AS0022); refuses an unlicensed argument first (audit #86).</summary>
+    /// <param name="Argument">The message argument; it must have come through Message Task (licensed).</param>
+    procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         UsageDataSupplier: Record "Usage Data Supplier";
         UsageDataSubscription: Record "Usage Data Supp. Subscription";

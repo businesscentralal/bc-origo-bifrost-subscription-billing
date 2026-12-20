@@ -4,7 +4,7 @@
 
 ### Fixed (2026-12-20) - Subscription.Usage.ConnectSubscriptions refuses callers that bypass the dispatcher (#164, bifrost-support#86)
 
-`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035066 "Sub Usg Connect Impl ori"; `PerformWrite` is local. New test `Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing`. No new objects.
+`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035066 "Sub Usg Connect Impl ori"; `PerformWrite` stays public for AppSource compatibility (AppSourceCop AS0022) and refuses an unlicensed argument itself. New test `Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing`. No new objects.
 
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
