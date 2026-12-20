@@ -5,6 +5,7 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -20,6 +21,8 @@ codeunit 95773 "Sub Line GetLines Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure Scenario_AC01_PackageApplied_CreatesLinesWithRequestedDates()
@@ -278,5 +281,115 @@ codeunit 95773 "Sub Line GetLines Tst ori"
         Assert.RecordCount(VendSubContractLine, 1);
         VendSubContractLine.FindFirst();
         Assert.AreEqual(SubscriptionLine."Entry No.", VendSubContractLine."Subscription Line Entry No.", 'The contract line must be for the selected line.');
+    end;
+
+    [Test]
+    procedure Scenario_143AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_143AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    [Test]
+    procedure Scenario_143AC03_DispatcherGetLines_AttachesLine()
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        CustSubContractLine: Record "Cust. Sub. Contract Line";
+        TestLib: Codeunit "Sub Test Lib ori";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+    begin
+        // Issue #143, AC3 | Time: WorkDate() | Risk: None
+        // [GIVEN] A customer contract and a Subscription with one unattached customer line
+        CreateUnattachedCustomerLine(CustomerContract, SubscriptionHeader);
+        RequestJson.Add('contractNo', CustomerContract."No.");
+
+        // [WHEN] Subscription.Contract.GetLines runs through the dispatcher
+        ResponseJson := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.GetLines", '', RequestJson, false);
+
+        // [THEN] It succeeds, attaches the one line and the contract has a line for it
+        Assert.AreEqual('Success', TestLibrary.ReadText(ResponseJson, 'status'), TestLibrary.AsText(ResponseJson));
+        Assert.AreEqual(1, TestLibrary.ReadInteger(ResponseJson, 'linesAttached'), TestLibrary.AsText(ResponseJson));
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeader."No.");
+        SubscriptionLine.FindFirst();
+        Assert.AreEqual(CustomerContract."No.", SubscriptionLine."Subscription Contract No.", 'The Subscription Line must be stamped with the contract.');
+        CustSubContractLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        Assert.RecordCount(CustSubContractLine, 1);
+    end;
+
+    local procedure CreateUnattachedCustomerLine(var CustomerContract: Record "Customer Subscription Contract"; var SubscriptionHeader: Record "Subscription Header")
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        SubscriptionPackage: Record "Subscription Package";
+    begin
+        TestLibrary.CreateCustomer(Customer);
+        TestLibrary.CreateSubscriptionItem(Item);
+        TestLibrary.CreatePackage(SubscriptionPackage, true, false, true);
+        TestLibrary.AssignPackageToItem(Item."No.", SubscriptionPackage.Code, true);
+        TestLibrary.SetContractAccounts(Customer."Gen. Bus. Posting Group", Item."Gen. Prod. Posting Group");
+        TestLibrary.CreateSubscription(SubscriptionHeader, Item."No.", Customer."No.");
+        TestLibrary.RunLineCreate(SubscriptionHeader."No.", SubscriptionPackage.Code, WorkDate(), 0D);
+        TestLibrary.CreateCustomerContract(CustomerContract, Customer."No.");
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        TempArgument: Record "Message Argument ori" temporary;
+        ConGetLinesImpl: Codeunit "Sub Con GetLines Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+    begin
+        // Issue #143, AC2 | Time: WorkDate() | Risk: None
+        // [GIVEN] A customer contract, an unattached customer line and an unlicensed temporary argument asking to attach it
+        PreviousLanguage := GlobalLanguage();
+        CreateUnattachedCustomerLine(CustomerContract, SubscriptionHeader);
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('contractNo', CustomerContract."No.");
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Contract.GetLines";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // A failing Codeunit.Run rolls back the open transaction, so the fixture is committed first.
+        Commit();
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is attached
+        asserterror Codeunit.Run(Codeunit::"Sub Con GetLines Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingAttached(CustomerContract."No.", SubscriptionHeader."No.", TempArgument);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is attached
+        asserterror ConGetLinesImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingAttached(CustomerContract."No.", SubscriptionHeader."No.", TempArgument);
+
+        // [WHEN] PerformWrite is called directly [THEN] the licence error is raised and nothing is attached
+        asserterror ConGetLinesImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingAttached(CustomerContract."No.", SubscriptionHeader."No.", TempArgument);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNothingAttached(ContractNo: Code[20]; SubscriptionHeaderNo: Code[20]; var TempArgument: Record "Message Argument ori" temporary)
+    var
+        SubscriptionLine: Record "Subscription Line";
+        CustSubContractLine: Record "Cust. Sub. Contract Line";
+    begin
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
+        SubscriptionLine.FindFirst();
+        Assert.AreEqual('', SubscriptionLine."Subscription Contract No.", 'An unlicensed call must stamp no Subscription Line.');
+        CustSubContractLine.SetRange("Subscription Contract No.", ContractNo);
+        Assert.RecordIsEmpty(CustSubContractLine);
+        Assert.AreEqual(0, TempArgument.GetResponseJson().Keys().Count(), 'An unlicensed call must set no response.');
     end;
 }

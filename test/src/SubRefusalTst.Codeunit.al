@@ -251,8 +251,6 @@ codeunit 95723 "Sub Refusal Tst ori"
 
     local procedure AssertRecordRefusal(LanguageId: Integer)
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        Implementation: Codeunit "Sub Con GetLines Impl ori";
         Request: JsonObject;
         Response: JsonObject;
         PreviousLanguage: Integer;
@@ -260,10 +258,8 @@ codeunit 95723 "Sub Refusal Tst ori"
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
         Request.Add('contractNo', 'XS62-OWN-NONEXISTENT');
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Contract.GetLines", Request);
-        asserterror Implementation.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        Response := TempArgument.GetResponseJson();
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.GetLines", Request);
+        Assert.AreEqual('Error', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
         Assert.AreEqual('RecordNotFound', TestLibrary.ReadText(Response, 'code'), TestLibrary.AsText(Response));
         Assert.AreEqual('contractNo', TestLibrary.ReadText(Response, 'parameter'), TestLibrary.AsText(Response));
         Assert.AreEqual('XS62-OWN-NONEXISTENT', TestLibrary.ReadText(Response, 'received'), TestLibrary.AsText(Response));

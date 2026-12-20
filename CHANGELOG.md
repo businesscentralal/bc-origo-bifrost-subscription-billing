@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security (2026-12-20) - Contract.GetLines needs a licensed caller (#143)
+
+- Codeunit 10035037 `Sub Con GetLines Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `OnRun` and the public `PerformWrite` also start with `AssertIsLicensed()`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. `PerformWrite` stays public (backward compatible). No new object IDs.
+- Test only: `Subscription.Contract.GetLines` is added to `RunsThroughDispatcher` in codeunit 95770 `Sub Test Library ori` (all fixtures and `SubRefusalTst` now reach it through `Dispatcher ori`). New in `SubLineGetLinesTst`: `Scenario_143AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (OnRun, ExecuteBifrostTask, PerformWrite; nothing attached, no response) and `Scenario_143AC03_DispatcherGetLines_AttachesLine`. No new user-facing text or docs impact.
+
 ### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
 
 - `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
