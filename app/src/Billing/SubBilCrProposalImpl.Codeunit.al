@@ -147,8 +147,8 @@ codeunit 10035045 "Sub Bil CrProposal Impl ori" implements "Msg Interface ori", 
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -161,7 +161,7 @@ codeunit 10035045 "Sub Bil CrProposal Impl ori" implements "Msg Interface ori", 
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Runs the billing proposal. Called directly, or by OnRun when ExecuteBifrostTask runs this codeunit in its own transaction.</summary>
+    /// <summary>Runs the billing proposal. Reached through OnRun, when ExecuteBifrostTask runs this codeunit in its own transaction. Stays public for AppSource compatibility (AS0022) and refuses an argument that did not come through Message Task ori.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         BillingLine: Record "Billing Line";
@@ -178,6 +178,7 @@ codeunit 10035045 "Sub Bil CrProposal Impl ori" implements "Msg Interface ori", 
         LinesBefore: Integer;
         LinesAfter: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         BillingTemplateCode := Helper.GetSubjectOr(RequestJson, 'billingTemplateCode', Argument, true);
         BillingDate := Helper.GetDateOrDefault(RequestJson, 'billingDate', WorkDate());

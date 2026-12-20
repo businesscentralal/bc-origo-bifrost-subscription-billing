@@ -147,8 +147,8 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -163,6 +163,8 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
 
     /// <summary>Applies the package and reports the Subscription Lines created. Called directly, or by OnRun when ExecuteBifrostTask runs this codeunit in its own transaction.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
+    // PerformWrite stays public: it was public in the released 28.0.4, and making it internal would raise AS0022.
+    // The guard below is therefore its first statement, which also covers OnRun (it only calls PerformWrite).
     var
         SubscriptionHeader: Record "Subscription Header";
         SubscriptionPackage: Record "Subscription Package";
@@ -179,6 +181,7 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
         LinesBefore: Integer;
         LinesAfter: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         SubscriptionHeaderNo := Helper.GetSubjectOr(RequestJson, 'subscriptionHeaderNo', Argument, true);
         SubscriptionPackageCode := Helper.GetCode20(RequestJson, 'subscriptionPackageCode', true);

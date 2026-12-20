@@ -149,18 +149,19 @@ codeunit 10035047 "Sub Bil PrvDocs Impl ori" implements "Msg Interface ori", "Ms
 
     trigger OnRun()
     begin
-        PerformWrite(Rec);
+        Rec.AssertIsLicensed();
+        PerformPreview(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
         if Argument."Omit Commit" then begin
-            PerformWrite(Argument);
+            PerformPreview(Argument);
             exit;
         end;
 
@@ -168,8 +169,15 @@ codeunit 10035047 "Sub Bil PrvDocs Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Reads the pending proposal lines and reports how they would be grouped into documents. Never writes.</summary>
+    /// <summary>Reads the pending proposal lines and reports how they would be grouped into documents. Never writes.
+    /// Refuses a caller that did not come through Message Task ori (licence guard, #153).</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
+    begin
+        Argument.AssertIsLicensed();
+        PerformPreview(Argument);
+    end;
+
+    local procedure PerformPreview(var Argument: Record "Message Argument ori")
     var
         RequestJson: JsonObject;
         ResponseJson: JsonObject;

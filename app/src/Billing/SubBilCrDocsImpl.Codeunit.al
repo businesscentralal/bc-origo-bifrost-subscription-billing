@@ -151,13 +151,14 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -189,6 +190,7 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         ExpectedPostTxt: Label 'A document Business Central can create and post.', Comment = 'is-IS=Skjal sem Business Central getur stofnað og bókað.';
         ReviewDocumentTxt: Label 'Review the named document and the underlying Business Central error before retrying. Documents listed in the response still exist.', Comment = 'is-IS=Yfirfarðu tilgreint skjal og undirliggjandi villu Business Central áður en þú reynir aftur. Skjöl sem talin eru upp í svarinu eru enn til.';
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         BillingTemplateCode := Helper.GetSubjectOr(RequestJson, 'billingTemplateCode', Argument, true);
         DocumentDate := Helper.GetDateOrDefault(RequestJson, 'documentDate', WorkDate());
@@ -198,7 +200,7 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
 
         Argument.SetErrorContext('billingTemplateCode', ExpectedPostTxt, ReviewDocumentTxt);
         BindSubscription(PostingContext);
-        if CreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason) then begin
+        if DoCreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason) then begin
             UnbindSubscription(PostingContext);
             Argument.ClearErrorContext();
             ResponseJson.Add('status', 'Success');
@@ -253,6 +255,16 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
     /// pending to process (BillingLinesProcessed and DocumentCount are then left at 0).
     /// </summary>
     procedure CreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text) NothingPending: Boolean
+    var
+        TempUnlicensedArgument: Record "Message Argument ori" temporary;
+    begin
+        // Released public signature, kept for compatibility. It has no licensed caller, so it refuses:
+        // the supported execution path is the licensed message Subscription.Billing.CreateDocuments.
+        TempUnlicensedArgument.AssertIsLicensed();
+        exit(DoCreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason));
+    end;
+
+    local procedure DoCreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text): Boolean
     var
         BillingTemplate: Record "Billing Template";
         BillingLine: Record "Billing Line";
