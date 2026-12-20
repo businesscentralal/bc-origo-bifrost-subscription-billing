@@ -50,26 +50,32 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
 
     [Test]
     procedure Scenario_AC09_NegativeSkip()
+    var
+        ResponseJson: JsonObject;
     begin
-        // [SCENARIO] skip: -1 through the dispatcher (OmitCommit, so the refusal is raised, not answered) → Foundation error.
+        // [SCENARIO] skip: -1 through the dispatcher (committing run, so the refusal is answered) → Foundation error.
         Initialize();
         EnsureTemplate();
 
-        asserterror InvokePreview('{"skip":-1}');
+        ResponseJson := InvokePreviewWith('{"skip":-1}', false);
 
-        Assert.ExpectedError(ExpectedText(SkipEnLbl, SkipIsLbl));
+        Assert.AreEqual('Error', ReadText(ResponseJson, 'status'), 'A negative skip must be answered with status Error.');
+        Assert.IsTrue(StrPos(ReadText(ResponseJson, 'error'), ExpectedText(SkipEnLbl, SkipIsLbl)) > 0, 'The Error response must carry the localized Foundation message.');
     end;
 
     [Test]
     procedure Scenario_AC10_NegativeTake()
+    var
+        ResponseJson: JsonObject;
     begin
-        // [SCENARIO] take: -1 through the dispatcher (OmitCommit, so the refusal is raised, not answered) → Foundation error.
+        // [SCENARIO] take: -1 through the dispatcher (committing run, so the refusal is answered) → Foundation error.
         Initialize();
         EnsureTemplate();
 
-        asserterror InvokePreview('{"take":-1}');
+        ResponseJson := InvokePreviewWith('{"take":-1}', false);
 
-        Assert.ExpectedError(ExpectedText(TakeEnLbl, TakeIsLbl));
+        Assert.AreEqual('Error', ReadText(ResponseJson, 'status'), 'A negative take must be answered with status Error.');
+        Assert.IsTrue(StrPos(ReadText(ResponseJson, 'error'), ExpectedText(TakeEnLbl, TakeIsLbl)) > 0, 'The Error response must carry the localized Foundation message.');
     end;
 
     [Test]
@@ -330,6 +336,11 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
     end;
 
     local procedure InvokePreview(RequestJsonText: Text) Response: JsonObject
+    begin
+        Response := InvokePreviewWith(RequestJsonText, true);
+    end;
+
+    local procedure InvokePreviewWith(RequestJsonText: Text; OmitCommit: Boolean) Response: JsonObject
     var
         Dispatcher: Codeunit "Dispatcher ori";
         RequestContent: BigText;
@@ -345,7 +356,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
             RequestJson.Add('billingTemplateCode', TemplateCodeTok);
         RequestJson.WriteTo(RequestText);
         RequestContent.AddText(RequestText);
-        Dispatcher.Execute(Enum::"Message Type ori"::"Subscription.Billing.PreviewDocuments", "Message Version ori"::"1.0", '', 'XSB153', 'application/json', RequestContent, ResponseContent, ContentType, true);
+        Dispatcher.Execute(Enum::"Message Type ori"::"Subscription.Billing.PreviewDocuments", "Message Version ori"::"1.0", '', 'XSB153', 'application/json', RequestContent, ResponseContent, ContentType, OmitCommit);
         ResponseContent.GetSubText(ResponseText, 1);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The dispatcher must return JSON.');
     end;
