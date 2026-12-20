@@ -300,7 +300,7 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         SubscriptionLine: Record "Subscription Line";
         UsageDataSubscription: Record "Usage Data Supp. Subscription";
         TempArgument: Record "Message Argument ori" temporary;
-        ProbeArgument: Record "Message Argument ori" temporary;
+        TempProbeArgument: Record "Message Argument ori" temporary;
         DisconnectImpl: Codeunit "Sub Usg Disconnect Impl ori";
         RequestJson: JsonObject;
         ExpectedLicenceError: Text;
@@ -326,10 +326,10 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         TempArgument.SetRequestJson(RequestJson);
 
         // [GIVEN] The licence error text, as Foundation owns it in this language
-        ProbeArgument.Init();
-        ProbeArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription";
-        ProbeArgument.Insert(true);
-        asserterror ProbeArgument.AssertIsLicensed();
+        TempProbeArgument.Init();
+        TempProbeArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription";
+        TempProbeArgument.Insert(true);
+        asserterror TempProbeArgument.AssertIsLicensed();
         ExpectedLicenceError := GetLastErrorText();
         if LanguageId = 1033 then
             Assert.AreEqual(LicenceRequiredEnLbl, ExpectedLicenceError, 'Foundation must raise the English licence error.');

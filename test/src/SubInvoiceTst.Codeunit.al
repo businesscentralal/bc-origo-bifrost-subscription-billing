@@ -4,6 +4,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -19,6 +20,8 @@ codeunit 95774 "Sub Invoice Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     [HandlerFunctions('DocumentsCreatedMessageHandler')]
@@ -161,6 +164,8 @@ codeunit 95774 "Sub Invoice Tst ori"
         ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.PreviewInvoice", ContractRequest(CustomerContract."No."));
 
         // [THEN] It reports the line it would bill, and no billing line or sales header remains
+        // (#145 AC3: TestLibrary.Run sends this type through Dispatcher ori, so this is the licensed dispatcher path)
+        Assert.AreEqual('Success', TestLibrary.ReadText(ResponseJson, 'status'), TestLibrary.AsText(ResponseJson));
         Assert.AreEqual(1, TestLibrary.ReadInteger(ResponseJson, 'wouldBillLineCount'), 'The preview must report the due line.');
         Assert.AreEqual(BillingLinesBefore, BillingLine.Count(), 'The preview must delete its billing lines again.');
         Assert.AreEqual(SalesHeadersBefore, SalesHeader.Count(), 'The preview must create no sales document.');
@@ -191,6 +196,81 @@ codeunit 95774 "Sub Invoice Tst ori"
         Assert.AreEqual(1, TestLibrary.ReadInteger(ResponseJson, 'wouldBillLineCount'), 'The preview must report the due line.');
         Assert.AreEqual(BillingLinesBefore, BillingLine.Count(), 'The preview must delete its billing lines again.');
         Assert.AreEqual(PurchaseHeadersBefore, PurchaseHeader.Count(), 'The preview must create no purchase document.');
+    end;
+
+    [Test]
+    procedure Scenario_145AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_145AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        BillingLine: Record "Billing Line";
+        SalesHeader: Record "Sales Header";
+        PreviewImpl: Codeunit "Sub Con PrvInvoice Impl ori";
+        NextBillingDate: Date;
+        BillingLinesBefore: Integer;
+        SalesHeadersBefore: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // Issue #145, AC2 | Time: WorkDate() | Risk: None
+        // [GIVEN] A customer contract with one due line, and an unlicensed temporary argument naming it
+        PreviousLanguage := GlobalLanguage();
+        ClearPendingProposals();
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
+        SubscriptionLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        SubscriptionLine.FindFirst();
+        NextBillingDate := SubscriptionLine."Next Billing Date";
+        BillingLinesBefore := BillingLine.Count();
+        SalesHeadersBefore := SalesHeader.Count();
+        // asserterror rolls back to the last commit; commit the seed so the checks after each refusal still see it
+        // (the codeunit isolation of the test runner still rolls it back at the end).
+        Commit();
+        GlobalLanguage(LanguageId);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Contract.PreviewInvoice";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(ContractRequest(CustomerContract."No."));
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub Con PrvInvoice Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(CustomerContract."No.", BillingLinesBefore, SalesHeadersBefore, NextBillingDate);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is written
+        asserterror PreviewImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(CustomerContract."No.", BillingLinesBefore, SalesHeadersBefore, NextBillingDate);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is written
+        asserterror PreviewImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(CustomerContract."No.", BillingLinesBefore, SalesHeadersBefore, NextBillingDate);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertNothingWritten(ContractNo: Code[20]; BillingLinesBefore: Integer; SalesHeadersBefore: Integer; NextBillingDate: Date)
+    var
+        BillingLine: Record "Billing Line";
+        SalesHeader: Record "Sales Header";
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        Assert.AreEqual(BillingLinesBefore, BillingLine.Count(), 'An unlicensed call must create no billing line.');
+        Assert.AreEqual(SalesHeadersBefore, SalesHeader.Count(), 'An unlicensed call must create no sales document.');
+        SubscriptionLine.SetRange("Subscription Contract No.", ContractNo);
+        SubscriptionLine.FindFirst();
+        Assert.AreEqual(NextBillingDate, SubscriptionLine."Next Billing Date", 'An unlicensed call must leave the Next Billing Date unchanged.');
     end;
 
     local procedure ContractRequest(ContractNo: Text) RequestJson: JsonObject
