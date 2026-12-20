@@ -6,11 +6,17 @@
 
 - `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
 - New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
+
 ### Fixed (2026-12-20) - Subscription.Billing.CreateDocuments requires a licensed caller (#152)
 
 - `Sub Bil CrDocs Impl ori` (10035046): `OnRun`, `ExecuteBifrostTask` and `PerformWrite` start with `AssertIsLicensed()` (the guard now runs before `AssertVersion1()`). The released public `CreateDocumentsFromProposal` keeps its signature but refuses with Foundation's licence error (no licensed caller); the work moved to a local procedure that only the guarded `PerformWrite` calls.
 - Tests: new codeunit 95781 `Sub CrDocs Guard Tst ori` (all four direct entries, 1033 and 1039, proposal rows, headers, posted invoices and archive unchanged). `Subscription.Billing.CreateDocuments` tests now run through `Dispatcher ori` (`RunsThroughDispatcher`, language-aware `Sub Test Lib ori.Invoke`).
 - No new object IDs in the app; test codeunit 95781 is new.
+
+### Fixed (2026-12-20) - ClearProposal refuses an unlicensed direct caller (#162, bifrost-support#86)
+
+- `Sub Bil ClrProposal Impl ori` (10035061): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, the public `PerformWrite` and `OnRun`, so another app cannot clear billing proposal lines without a licensed caller.
+- Tests: new codeunit 95786 `Sub ClrProposal Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; licensed dispatcher path). The two direct `PerformWrite` refusals in `Sub Refusal Tst ori` now run through `Dispatcher ori`.
 
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
