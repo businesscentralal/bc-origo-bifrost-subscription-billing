@@ -76,7 +76,8 @@ Tests:
 - 95733 `Sub 115 Status Tst ori` (#115; bilingual Dispatcher setup status)
 - 95734 `Sub Never Force Tst ori` (#118; no force advice in refusals and contracts, 1033 and 1039)
 - #166: 95766 `Sub 166 Guard Tst ori`, 95765 permission set `Sub 166 Test ori` (bilingual caller guards).
-- Free: 95735-95739, 95744-95764, 95767-95769, 95781-95799 (also check open sibling PRs).
+- 95767 permission set `Sub Guard Test ori` and 95768 `Sub RemoveLine Guard Tst ori` (#169; licensed-caller regression tests)
+- Free: 95735-95739, 95744-95764, 95769, 95781-95799 (also check open sibling PRs)
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**
