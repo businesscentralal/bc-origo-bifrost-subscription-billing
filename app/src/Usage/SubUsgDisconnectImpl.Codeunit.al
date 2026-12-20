@@ -156,6 +156,7 @@ codeunit 10035067 "Sub Usg Disconnect Impl ori" implements "Msg Interface ori", 
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
@@ -177,8 +178,8 @@ codeunit 10035067 "Sub Usg Disconnect Impl ori" implements "Msg Interface ori", 
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not ValidateRequest(Argument) then
             exit;
 
@@ -205,6 +206,7 @@ codeunit 10035067 "Sub Usg Disconnect Impl ori" implements "Msg Interface ori", 
         SelectionParameter: Text;
         SelectionReceived: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         LineEntryNo := Helper.GetInteger(RequestJson, 'subscriptionLineEntryNo', false);
         SubscriptionEntryNo := Helper.GetInteger(RequestJson, 'usageDataSubscriptionEntryNo', false);
