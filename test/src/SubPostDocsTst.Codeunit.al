@@ -176,7 +176,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         Assert.ExpectedError(ExpectedLicenceError);
         AssertInvoiceStillOpen(DocumentNo);
 
-        // [WHEN] The internal PerformWrite is called directly [THEN] the licence error is raised and nothing is posted
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is posted
         asserterror PostDocsImpl.PerformWrite(TempArgument);
         Assert.ExpectedError(ExpectedLicenceError);
         AssertInvoiceStillOpen(DocumentNo);

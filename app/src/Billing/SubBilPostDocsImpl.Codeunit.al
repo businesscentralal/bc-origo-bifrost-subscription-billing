@@ -254,10 +254,11 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
     end;
 
     /// <summary>
-    /// Posts the requested billing documents. Reached only through OnRun, when ExecuteBifrostTask runs
-    /// this codeunit in its own transaction. Refuses an argument that did not come through Message Task ori.
+    /// Posts the requested billing documents. Reached through OnRun, when ExecuteBifrostTask runs this
+    /// codeunit in its own transaction. Stays public for AppSource compatibility (AS0022), and refuses an
+    /// argument that did not come through Message Task ori.
     /// </summary>
-    internal procedure PerformWrite(var Argument: Record "Message Argument ori")
+    procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
