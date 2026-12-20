@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -20,6 +21,7 @@ codeunit 95716 "Sub Usg DelData Tst ori"
         SupplierNoTok: Label 'XSBA41USUP', Locked = true;
         HeaderNoTok: Label 'XSBA41USUB', Locked = true;
         ContractNoTok: Label 'XSBA41UCC', Locked = true;
+        LicenseRequiredErr: Label 'This operation requires a valid license.', Locked = true;
 
     /// <summary>AC03: resetLines deletes the imported lines and usage billing, keeps the import and resets its status.</summary>
     [Test]
@@ -73,6 +75,55 @@ codeunit 95716 "Sub Usg DelData Tst ori"
         TestLib.AssertSuccess(ResponseJson);
         Assert.IsTrue(TestLib.GetBoolean(ResponseJson, 'importDeleted'), 'The import must be reported as deleted.');
         Assert.IsFalse(UsageDataImport.Get(EntryNo), 'The import must be deleted.');
+    end;
+
+    /// <summary>#167 AC2: PerformWrite called directly with an argument that did not come through a licensed call is refused and deletes nothing.</summary>
+    [Test]
+    procedure DeleteData_UnlicensedPerformWrite_IsRefusedAndDeletesNothing()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        Impl: Codeunit "Sub Usg DelData Impl ori";
+        EntryNo: Integer;
+        SavedLanguage: Integer;
+    begin
+        // [GIVEN] A processed import and an unflagged argument that asks to delete it
+        Initialize();
+        EntryNo := CreateProcessedImport('');
+        InitUnlicensedArgument(TempArgument, EntryNo);
+
+        // [WHEN] Another app calls PerformWrite directly
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        asserterror Impl.PerformWrite(TempArgument);
+        GlobalLanguage(SavedLanguage);
+
+        // [THEN] The licence error is raised and the import, its lines and its usage billing stay
+        Assert.AreEqual(LicenseRequiredErr, GetLastErrorText(), 'A direct PerformWrite call must be refused with the licence error.');
+        AssertImportUntouched(EntryNo);
+    end;
+
+    /// <summary>#167 AC2: Codeunit.Run on the Impl (its OnRun trigger) with an unflagged argument is refused and deletes nothing.</summary>
+    [Test]
+    procedure DeleteData_UnlicensedCodeunitRun_IsRefusedAndDeletesNothing()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        EntryNo: Integer;
+        SavedLanguage: Integer;
+    begin
+        // [GIVEN] A processed import and an unflagged argument that asks to delete it
+        Initialize();
+        EntryNo := CreateProcessedImport('');
+        InitUnlicensedArgument(TempArgument, EntryNo);
+
+        // [WHEN] Another app runs the Impl codeunit directly, which reaches OnRun
+        SavedLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        asserterror Codeunit.Run(Codeunit::"Sub Usg DelData Impl ori", TempArgument);
+        GlobalLanguage(SavedLanguage);
+
+        // [THEN] The licence error is raised and the import, its lines and its usage billing stay
+        Assert.AreEqual(LicenseRequiredErr, GetLastErrorText(), 'A direct Codeunit.Run call must be refused with the licence error.');
+        AssertImportUntouched(EntryNo);
     end;
 
     /// <summary>AC03, AC07: an import with invoiced usage billing, and an unknown entry, are refused.</summary>
@@ -172,6 +223,36 @@ codeunit 95716 "Sub Usg DelData Tst ori"
         UsageDataSupplier.Type := UsageDataSupplier.Type::Generic;
         UsageDataSupplier.Insert(false);
         Commit();
+    end;
+
+    /// <summary>Builds a temporary argument for Subscription.Usage.DeleteData in mode deleteImport that did not come through Message Task ori, so it is not flagged as licensed.</summary>
+    local procedure InitUnlicensedArgument(var TempArgument: Record "Message Argument ori" temporary; EntryNo: Integer)
+    var
+        RequestJson: JsonObject;
+    begin
+        TempArgument.Reset();
+        TempArgument.DeleteAll();
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.DeleteData";
+        TempArgument.Subject := Format(EntryNo, 0, 9);
+        TempArgument.Insert(true);
+        RequestJson.Add('mode', 'deleteImport');
+        TempArgument.SetRequestJson(RequestJson);
+    end;
+
+    /// <summary>Checks that the import still exists with its status, its two imported lines and its two usage billing rows.</summary>
+    local procedure AssertImportUntouched(EntryNo: Integer)
+    var
+        UsageDataImport: Record "Usage Data Import";
+        UsageDataBilling: Record "Usage Data Billing";
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+    begin
+        Assert.IsTrue(UsageDataImport.Get(EntryNo), 'The import must not be deleted.');
+        Assert.AreEqual(UsageDataImport."Processing Status"::Ok, UsageDataImport."Processing Status", 'The import status must not be reset.');
+        UsageDataBilling.SetRange("Usage Data Import Entry No.", EntryNo);
+        Assert.RecordCount(UsageDataBilling, 2);
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", EntryNo);
+        Assert.RecordCount(UsageDataGenericImport, 2);
     end;
 
     /// <summary>Seeds a processed import with two imported lines and two usage billing rows, optionally on a document.</summary>
