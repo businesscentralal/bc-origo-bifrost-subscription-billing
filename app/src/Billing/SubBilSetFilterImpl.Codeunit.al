@@ -149,13 +149,14 @@ codeunit 10035070 "Sub Bil SetFilter Impl ori" implements "Msg Interface ori", "
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -168,7 +169,11 @@ codeunit 10035070 "Sub Bil SetFilter Impl ori" implements "Msg Interface ori", "
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Validates and writes the template's contract filter. Called directly, or through the isolated write process.</summary>
+    /// <summary>
+    /// Validates and writes the template's contract filter. Reached through OnRun, when ExecuteBifrostTask runs this
+    /// codeunit in its own transaction. Stays public for AppSource compatibility (AS0022), and refuses an
+    /// argument that did not come through Message Task ori.
+    /// </summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         BillingTemplate: Record "Billing Template";
@@ -184,6 +189,7 @@ codeunit 10035070 "Sub Bil SetFilter Impl ori" implements "Msg Interface ori", "
         TargetCaption: Text;
         ViewApplied: Boolean;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         BillingTemplateCode := Helper.GetSubjectOr(RequestJson, 'billingTemplateCode', Argument, true);
         SuppliedFilter := Helper.GetText(RequestJson, 'filter', true);
