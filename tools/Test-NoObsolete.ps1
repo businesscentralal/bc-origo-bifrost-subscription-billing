@@ -23,8 +23,11 @@
     pragma in a listed file, a pragma that wraps more than that one declaration, and a pragma with another warning number
     in the same list.
 
-    Released public AppSource procedures may have an Architect-approved exact declaration entry below.
-    Each entry pins File, Line and full Text; missing or changed declarations fail as stale.
+    The declaration allow-list (the allow-list $AllowedDeclarations, below): released public AppSource procedures keep an
+    Architect-approved [Obsolete(...)] attribute or Obsolete* property, pinned by exact file, line number and full line
+    text. An entry pins File, Line and Text (PR #188 compares the full line text, so the indentation stays significant);
+    the same text on another line or in another file still fails, and so does a changed text. An entry whose file or line
+    is missing, or whose line no longer holds that exact text, is stale and fails.
 
     The allow-list must stay honest: an entry whose file is missing, or whose file no longer holds the allowed pragma,
     is stale and fails. Remove the entry together with the pragma, at the next application version bump in app/app.json, or
@@ -52,14 +55,19 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The allow-list. File is relative to the app folder, with forward slashes. Each entry allows exactly ONE pragma pair
+# The pragma allow-list. File is relative to the app folder, with forward slashes. Each entry allows exactly ONE pragma pair
 # around a "Record "VAT Amount Line" temporary" variable declaration. Delete the entry together with the pragma.
 $AllowedPragmas = @()
 
+# The declaration allow-list. File is relative to the app folder, with forward slashes; Line is 1-based; Text is the pinned
+# line text. Each entry allows exactly that one line. Delete the entry together with the declaration.
 # Architect CI confirmation: https://github.com/businesscentralal/bc-origo-bifrost-subscription-billing/pull/188#issuecomment-7888444719
 # Released public PerformWrite remains callable only to refuse unlicensed callers (ruling 7888444333).
 $AllowedDeclarations = @(
-    @{ File = 'src/Billing/SubBilPrvDocsImpl.Codeunit.al'; Line = 174; Text = "    [Obsolete('Use ExecuteBifrostTask through the licensed dispatcher.', '28.0')]" }
+    @{ File = 'src/Billing/SubBilPrvDocsImpl.Codeunit.al'; Line = 174; Text = "    [Obsolete('Use ExecuteBifrostTask through the licensed dispatcher.', '28.0')]" },
+    # Architect CI confirmation 7888435456 (PR #191, 20.12.2026); ruling 7886683173: released public procedure
+    # PerformWrite of codeunit 10035048 "Sub PU SetFilter Impl ori" stays callable, Obsolete Pending plus refusal.
+    @{ File = 'src/Price Update/SubPUSetFilterImpl.Codeunit.al'; Line = 174; Text = "    [Obsolete('Use ExecuteBifrostTask through the licensed dispatcher.', '28.0')]" }
 )
 
 # A property declaration starts the statement: "ObsoleteState = Pending;". A runtime filter never does.
@@ -72,11 +80,12 @@ $allowedDisable = [regex]::new('^\s*#pragma\s+warning\s+disable\s+AL0432\s*$', '
 $allowedDeclaration = [regex]::new('^\s*\w+\s*:\s*Record\s+"VAT Amount Line"\s+temporary\s*;\s*$', 'IgnoreCase')
 $allowedRestore = [regex]::new('^\s*#pragma\s+warning\s+restore\s+AL0432\s*$', 'IgnoreCase')
 
-function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarations = @()) {
+function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$AllowedDeclarations = @()) {
     $violations = New-Object 'System.Collections.Generic.List[string]'
-    $usedDeclarations = @{}
+    $declUsed = @{}
     $used = @{}
     foreach ($entry in $Allowed) { $used[$entry.File] = 0 }
+    foreach ($entry in $AllowedDeclarations) { $declUsed["$($entry.File):$($entry.Line)"] = 0 }
     foreach ($file in Get-ChildItem -LiteralPath $Folder -Recurse -Filter '*.al') {
         $relative = [System.IO.Path]::GetRelativePath($Folder, $file.FullName).Replace('\', '/')
         $isListed = $used.ContainsKey($relative)
@@ -98,10 +107,11 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarati
             }
             elseif ($property.IsMatch($code)) { $kind = 'declaration' }
             elseif ($attribute.IsMatch($code)) { $kind = 'attribute' }
-            if ($kind -in @('declaration', 'attribute')) {
-                $match = @($Declarations | Where-Object { $_.File -ceq $relative -and $_.Line -eq $lineNo -and $_.Text -ceq $line })
-                if ($match.Count -eq 1) {
-                    $usedDeclarations["${relative}:${lineNo}"] = $true
+            if ($kind -and $kind -ne 'pragma') {
+                $key = "${relative}:${lineNo}"
+                $pinned = @($AllowedDeclarations | Where-Object { $_.File -ceq $relative -and $_.Line -eq $lineNo -and $_.Text.Trim() -ceq $line.Trim() })
+                if ($pinned.Count -gt 0 -and $declUsed[$key] -eq 0) {
+                    $declUsed[$key] = 1
                     continue
                 }
             }
@@ -113,9 +123,9 @@ function Find-Obsolete([string]$Folder, [object[]]$Allowed, [object[]]$Declarati
             $violations.Add("$($entry.File): [stale-allow-list] no allowed VAT Amount Line pragma in this file any more; remove the entry from `$AllowedPragmas in tools/Test-NoObsolete.ps1")
         }
     }
-    foreach ($entry in $Declarations) {
-        if (-not $usedDeclarations.ContainsKey("$($entry.File):$($entry.Line)")) {
-            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] exact obsolete declaration missing or changed; update `$AllowedDeclarations in tools/Test-NoObsolete.ps1")
+    foreach ($entry in $AllowedDeclarations) {
+        if ($declUsed["$($entry.File):$($entry.Line)"] -eq 0) {
+            $violations.Add("$($entry.File):$($entry.Line): [stale-allow-list] the allowed declaration $($entry.Text) is missing or changed on this line; fix or remove the entry in `$AllowedDeclarations in tools/Test-NoObsolete.ps1")
         }
     }
     return ,$violations
@@ -230,19 +240,94 @@ codeunit 5 "Vat Unlisted ori"
 }
 '@ | Set-Content -LiteralPath (Join-Path $root 'VatUnlisted.Codeunit.al') -Encoding UTF8
 
+        # Declaration allow-list: the pinned attribute on line 4 passes; the same text on line 8 fails.
+        @'
+codeunit 6 "Decl Ok ori"
+{
+    /// <summary>Compatibility entry point.</summary>
+    [Obsolete('Use New through the dispatcher.', '28.0')]
+    procedure Old()
+    begin
+    end;
+    [Obsolete('Use New through the dispatcher.', '28.0')]
+    procedure Old2()
+    begin
+    end;
+}
+'@ | Set-Content -LiteralPath (Join-Path $root 'DeclOk.Codeunit.al') -Encoding UTF8
+        # The same pinned text in a file that is not in the declaration allow-list fails.
+        @'
+codeunit 7 "Decl Other ori"
+{
+    /// <summary>Compatibility entry point.</summary>
+    [Obsolete('Use New through the dispatcher.', '28.0')]
+    procedure Old()
+    begin
+    end;
+}
+'@ | Set-Content -LiteralPath (Join-Path $root 'DeclOther.Codeunit.al') -Encoding UTF8
+        # A changed text on the pinned line fails, and its entry is stale.
+        @'
+codeunit 8 "Decl Changed ori"
+{
+    /// <summary>Compatibility entry point.</summary>
+    [Obsolete('Use New through the dispatcher!', '28.0')]
+    procedure Old()
+    begin
+    end;
+}
+'@ | Set-Content -LiteralPath (Join-Path $root 'DeclChanged.Codeunit.al') -Encoding UTF8
+        $pinnedText = "[Obsolete('Use New through the dispatcher.', '28.0')]"
+        $allowedDecl = @(
+            @{ File = 'DeclOk.Codeunit.al'; Line = 4; Text = $pinnedText },
+            @{ File = 'DeclChanged.Codeunit.al'; Line = 4; Text = $pinnedText },
+            @{ File = 'DeclGone.Codeunit.al'; Line = 4; Text = $pinnedText }
+        )
+
         $allowed = @(
             @{ File = 'VatOk.Codeunit.al'; Reason = 'self-test' },
             @{ File = 'VatBad.Codeunit.al'; Reason = 'self-test' },
             @{ File = 'Gone.Codeunit.al'; Reason = 'self-test: the file does not exist, so the entry is stale' }
         )
-        $found = Find-Obsolete $root $allowed
         $failed = $false
+        # The real $AllowedDeclarations (the released PerformWrite pins) are exercised too: the pinned text at the
+        # pinned line must pass, and the same declaration one line further down must fail and leave a stale entry,
+        # so a pin that no longer matches the app is caught here and not only in the app build.
+        $realRoot = Join-Path $root 'RealPinned'
+        foreach ($variant in @('exact', 'moved')) {
+            New-Item -ItemType Directory -Path (Join-Path $realRoot $variant) -Force | Out-Null
+        }
+        $realDecl = @()
+        foreach ($entry in $AllowedDeclarations) {
+            $name = 'RealPinned_' + $entry.File.Replace('/', '_').Replace(' ', '') + '.al'
+            $realDecl += @{ File = $name; Line = $entry.Line; Text = $entry.Text }
+            $fixtureLines = @('// fixture') * ($entry.Line - 1) + @($entry.Text.Trim())
+            Set-Content -LiteralPath (Join-Path $realRoot (Join-Path 'exact' $name)) -Value $fixtureLines -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path $realRoot (Join-Path 'moved' $name)) -Value (@('// moved') + $fixtureLines) -Encoding UTF8
+        }
+        $realPinned = @(foreach ($realViolation in (Find-Obsolete (Join-Path $realRoot 'exact') @() $realDecl)) { if ($realViolation -like 'RealPinned*') { $realViolation } })
+        if ($realPinned.Count -ne 0) {
+            Write-Host ('SelfTest FAILED: the pinned declaration must pass at its exact file and line: ' + ($realPinned -join '; ')); $failed = $true
+        }
+        $realPinned = @(foreach ($realViolation in (Find-Obsolete (Join-Path $realRoot 'moved') @() $realDecl)) { if ($realViolation -like 'RealPinned*') { $realViolation } })
+        if (@($realPinned | Where-Object { $_ -like '*[[]attribute[]]*' }).Count -ne $AllowedDeclarations.Count) {
+            Write-Host ('SelfTest FAILED: the pinned declaration must fail once it moved one line down: ' + ($realPinned -join '; ')); $failed = $true
+        }
+        if (@($realPinned | Where-Object { $_ -like '*[[]stale-allow-list[]]*' }).Count -ne $AllowedDeclarations.Count) {
+            Write-Host ('SelfTest FAILED: a moved pinned declaration must leave a stale entry: ' + ($realPinned -join '; ')); $failed = $true
+        }
+
+        $found = Find-Obsolete $root $allowed $allowedDecl
         $bad = @($found | Where-Object { $_.StartsWith('Bad.Table.al:') })
         $clean = @($found | Where-Object { $_.StartsWith('Clean.Codeunit.al:') })
         $vatOk = @($found | Where-Object { $_.StartsWith('VatOk.Codeunit.al') })
         $vatBad = @($found | Where-Object { $_.StartsWith('VatBad.Codeunit.al:') })
         $vatUnlisted = @($found | Where-Object { $_.StartsWith('VatUnlisted.Codeunit.al:') })
-        $stale = @($found | Where-Object { $_.Contains('[stale-allow-list]') })
+        $stale = @($found | Where-Object { $_.Contains('[stale-allow-list]') -and $_.Contains('VAT Amount Line pragma') })
+        $declOk = @($found | Where-Object { $_.StartsWith('DeclOk.Codeunit.al:') })
+        $declOther = @($found | Where-Object { $_.StartsWith('DeclOther.Codeunit.al:') })
+        $declChanged = @($found | Where-Object { $_.StartsWith('DeclChanged.Codeunit.al:') -and -not $_.Contains('[stale-allow-list]') })
+        $declStale = @($found | Where-Object { $_.Contains('[stale-allow-list]') -and $_.Contains('allowed declaration') })
         # 3 table properties + 1 field property + 1 attribute + 3 pragma disables; the restore line is not a disable.
         if ($bad.Count -ne 8) { Write-Host "SelfTest FAILED: expected 8 reports in Bad.Table.al, got $($bad.Count): $($bad -join '; ')"; $failed = $true }
         foreach ($kind in @('[declaration]', '[attribute]', '[pragma]')) {
@@ -256,40 +341,14 @@ codeunit 5 "Vat Unlisted ori"
         if ($vatUnlisted.Count -ne 1) { Write-Host "SelfTest FAILED: a VAT pragma in a file that is not in the allow-list must fail, got $($vatUnlisted.Count)."; $failed = $true }
         # A stale allow-list entry fails.
         if ($stale.Count -ne 1 -or -not $stale[0].StartsWith('Gone.Codeunit.al')) { Write-Host "SelfTest FAILED: expected exactly one stale allow-list report for Gone.Codeunit.al, got: $($stale -join '; ')"; $failed = $true }
-        # Exercise the actual approved text at its exact path and line, then independently alter its location/text.
-        $entry = $AllowedDeclarations[0]
-        $declarationFile = Join-Path $root $entry.File
-        New-Item -ItemType Directory -Path (Split-Path $declarationFile) -Force | Out-Null
-        $declarationLines = @('// fixture') * ($entry.Line - 1) + @($entry.Text)
-        Set-Content -LiteralPath $declarationFile -Value $declarationLines -Encoding UTF8
-        $accepted = Find-Obsolete $root $allowed $AllowedDeclarations
-        if (@($accepted | Where-Object { $_.StartsWith($entry.File + ':') }).Count -ne 0) {
-            Write-Host 'SelfTest FAILED: exact allowed declaration must pass.'; $failed = $true
-        }
-        Set-Content -LiteralPath (Join-Path $root 'Unlisted.Codeunit.al') -Value $declarationLines -Encoding UTF8
-        $elsewhere = Find-Obsolete $root $allowed $AllowedDeclarations
-        if (@($elsewhere | Where-Object { $_.StartsWith('Unlisted.Codeunit.al:') -and $_.Contains('[attribute]') }).Count -ne 1) {
-            Write-Host 'SelfTest FAILED: identical text in another file must fail.'; $failed = $true
-        }
-        Set-Content -LiteralPath $declarationFile -Value (@('// moved') + $declarationLines) -Encoding UTF8
-        $found = Find-Obsolete $root $allowed $AllowedDeclarations
-        $moved = @($found | Where-Object { $_.StartsWith($entry.File + ':') })
-        if ($moved.Count -ne 2 -or -not ($moved | Where-Object { $_.Contains('[stale-allow-list]') })) {
-            Write-Host 'SelfTest FAILED: moved declaration must fail and leave a stale entry.'; $failed = $true
-        }
-        $declarationLines[$entry.Line - 1] = $entry.Text.Replace('28.0', '29.0')
-        Set-Content -LiteralPath $declarationFile -Value $declarationLines -Encoding UTF8
-        $found = Find-Obsolete $root $allowed $AllowedDeclarations
-        $changed = @($found | Where-Object { $_.StartsWith($entry.File + ':') })
-        if ($changed.Count -ne 2 -or -not ($changed | Where-Object { $_.Contains('[stale-allow-list]') })) {
-            Write-Host 'SelfTest FAILED: changed declaration must fail and leave a stale entry.'; $failed = $true
-        }
-        Remove-Item -LiteralPath $declarationFile
-        $found = Find-Obsolete $root $allowed $AllowedDeclarations
-        $missing = @($found | Where-Object { $_.StartsWith($entry.File + ':') })
-        if ($missing.Count -ne 1 -or -not $missing[0].Contains('[stale-allow-list]')) {
-            Write-Host 'SelfTest FAILED: missing declaration must leave a stale entry.'; $failed = $true
-        }
+        # The pinned declaration passes; the same text on another line of the listed file fails.
+        if ($declOk.Count -ne 1 -or -not $declOk[0].StartsWith('DeclOk.Codeunit.al:8: [attribute]')) { Write-Host "SelfTest FAILED: expected only DeclOk.Codeunit.al:8 (same text, other line) to be reported, got: $($declOk -join '; ')"; $failed = $true }
+        # The same text in another file fails.
+        if ($declOther.Count -ne 1) { Write-Host "SelfTest FAILED: the pinned text in a file that is not listed must fail, got $($declOther.Count)."; $failed = $true }
+        # A changed text on the pinned line fails.
+        if ($declChanged.Count -ne 1) { Write-Host "SelfTest FAILED: a changed text on the pinned line must fail, got $($declChanged.Count)."; $failed = $true }
+        # The changed-text entry and the missing-target entry are both stale.
+        if ($declStale.Count -ne 2 -or -not ($declStale | Where-Object { $_.StartsWith('DeclGone.Codeunit.al:4:') }) -or -not ($declStale | Where-Object { $_.StartsWith('DeclChanged.Codeunit.al:4:') })) { Write-Host "SelfTest FAILED: expected stale declaration reports for DeclChanged.Codeunit.al:4 and DeclGone.Codeunit.al:4, got: $($declStale -join '; ')"; $failed = $true }
         if ($failed) { exit 1 }
         Write-Host 'SelfTest passed.'
     }
@@ -305,8 +364,8 @@ if ($SelfTest) {
 
 $violations = Find-Obsolete $AppFolder $AllowedPragmas $AllowedDeclarations
 if ($violations.Count -gt 0) {
-    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except exact allow-listed declarations and VAT Amount Line pragmas ($($violations.Count) line(s))."
+    Write-Host "::error::The app must not declare anything obsolete or suppress AL0432/AL0667 before the AppSource publish, except the allow-listed VAT Amount Line pragma and pinned declarations ($($violations.Count) line(s)). Delete the code, or move the call to the supported replacement."
     $violations | ForEach-Object { Write-Host $_ }
     exit 1
 }
-Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from exact allow-listed declarations and VAT Amount Line pragmas.'
+Write-Host 'No obsolete declaration and no AL0432/AL0667 pragma in the app, apart from the allow-listed VAT Amount Line pragmas and pinned declarations.'
