@@ -7,6 +7,11 @@
 - Codeunit 10035039 `Sub Con PrvInvoice Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
 - Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Contract.PreviewInvoice` through `Dispatcher ori` (local `RunsThroughDispatcher` list, one type per line, shared with the sibling caller-guard issues #142-#172). Codeunit 95710 `Sub Test Lib ori` gets the `Invoke` overload with a processing language (same as #172). The PreviewInvoice refusal block in 95723 `Sub Refusal Tst ori` now goes through the dispatcher with the same code, parameter and value assertions. New tests in 95774 `Sub Invoice Tst ori`: `Scenario_145AC02_UnlicensedDirectCall_IsRefused_EN/_IS`; `Scenario_AC04_ContractPreviewInvoice_LeavesNothingBehind` also asserts status Success (AC3).
 
+### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
+
+- `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
+- New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
