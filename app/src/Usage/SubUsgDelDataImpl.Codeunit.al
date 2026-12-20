@@ -156,13 +156,14 @@ codeunit 10035069 "Sub Usg DelData Impl ori" implements "Msg Interface ori", "Ms
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -175,7 +176,7 @@ codeunit 10035069 "Sub Usg DelData Impl ori" implements "Msg Interface ori", "Ms
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Deletes the data of the usage import. Called directly, or through the isolated write process.</summary>
+    /// <summary>Deletes the data of the usage import. Called directly, or through the isolated write process. Refuses an argument that did not come through a licensed Bifrost call (#167).</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         UsageDataImport: Record "Usage Data Import";
@@ -186,6 +187,7 @@ codeunit 10035069 "Sub Usg DelData Impl ori" implements "Msg Interface ori", "Ms
         EntryNo: Integer;
         BillingRowsBefore: Integer;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         EntryNo := 0;
         if Argument.Subject <> '' then
