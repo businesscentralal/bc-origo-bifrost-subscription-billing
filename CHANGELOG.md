@@ -4,8 +4,9 @@
 
 ### Security (2026-12-20) - Subscription.Renewal.CreateQuote needs a licensed caller (#158)
 
-- Codeunit 10035052 `Sub Ren CrQuote Impl ori`: `OnRun`, `ExecuteBifrostTask` and the public `PerformWrite` now start with `Argument.AssertIsLicensed()`, so another app can no longer build renewal lines or a renewal sales quote through them without `Message Task ori`. `PerformWrite` stays public (AppSource compatibility). No new object IDs.
+- Codeunit 10035052 `Sub Ren CrQuote Impl ori`: `OnRun`, `ExecuteBifrostTask` and the public `PerformWrite` now start with `Argument.AssertIsLicensed()`, so another app can no longer build renewal lines or a renewal sales quote through them without `Message Task ori`. `PerformWrite` stays public (AppSource compatibility). No new app object IDs.
 - Tests only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Renewal.CreateQuote` through `Dispatcher ori` (new local `RunsThroughDispatcher` list and `AssertRefusal`, same shape as #157); `Sub Test Lib ori.Invoke` gains a language overload so the 1039 renewal oracles still run in Icelandic; `Sub Renewal Tst ori` gains the unlicensed direct-call test in 1033 and 1039, and the `Sub Refusal Tst ori` CreateQuote refusal runs through the dispatcher.
+- New test objects: codeunit 95758 `Sub CrQuote Guard Tst ori` (Restrictive; a caller with only `BIFROST Full ori` is refused with the licence error in 1033 and 1039) and permission set 95759 `Sub CrQuoteGd ori`.
 
 ### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
 
