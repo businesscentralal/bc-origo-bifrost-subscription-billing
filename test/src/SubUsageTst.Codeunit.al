@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.IO;
 using System.Text;
 using System.TestLibraries.Utilities;
@@ -240,6 +241,7 @@ codeunit 95777 "Sub Usage Tst ori"
         UsageDataImport."Supplier No." := 'XSBA160';
         UsageDataImport.Insert(true);
         EntryNo := UsageDataImport."Entry No.";
+        Commit();
         GlobalLanguage(LanguageId);
         TempArgument.Init();
         TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.Process";
@@ -263,6 +265,11 @@ codeunit 95777 "Sub Usage Tst ori"
         AssertImportUntouched(EntryNo);
         UsageDataBilling.SetRange("Usage Data Import Entry No.", EntryNo);
         Assert.RecordIsEmpty(UsageDataBilling);
+
+        // Cleanup: the import was committed so the refusals could not roll it back
+        UsageDataImport.Get(EntryNo);
+        UsageDataImport.Delete(false);
+        Commit();
         GlobalLanguage(PreviousLanguage);
     end;
 
