@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security (2026-12-20) - vendor PreviewInvoice caller guard (#150)
+
+- `Sub Vend PrvInv Impl ori`: `ExecuteBifrostTask` (licence check now before the version check), the public `PerformWrite` and `OnRun` call `AssertIsLicensed` first. Public API unchanged; licensed dispatcher callers behave as before.
+- Test codeunit 95750 `Sub 150 Guard Tst ori` and test-only permission set 95751 `Sub 150 Test ori` (1033/1039, empty input, restricted role; state unchanged). `Sub Test Library ori.Run` routes this type through the dispatcher, so the existing `Scenario_AC04_VendorContractPreviewInvoice_LeavesNothingBehind` is the positive dispatcher test. No new user-facing text; no docs impact.
+
 ### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
 
 - `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.

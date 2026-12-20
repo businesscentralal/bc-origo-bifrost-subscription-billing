@@ -148,6 +148,7 @@ codeunit 10035044 "Sub Vend PrvInv Impl ori" implements "Msg Interface ori", "Ms
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
@@ -157,8 +158,8 @@ codeunit 10035044 "Sub Vend PrvInv Impl ori" implements "Msg Interface ori", "Ms
         ContractNo: Code[20];
         WatermarkEntryNo: Integer;
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -190,6 +191,7 @@ codeunit 10035044 "Sub Vend PrvInv Impl ori" implements "Msg Interface ori", "Ms
         BillingDate: Date;
         BillingToDate: Date;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         ContractNo := Helper.GetSubjectOr(RequestJson, 'contractNo', Argument, true);
         BillingDate := Helper.GetDateOrDefault(RequestJson, 'billingDate', WorkDate());

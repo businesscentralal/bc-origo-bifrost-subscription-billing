@@ -375,7 +375,10 @@ codeunit 95770 "Sub Test Library ori"
     procedure Run(MessageType: Enum "Message Type ori"; RequestJson: JsonObject): JsonObject
     var
         TempArgument: Record "Message Argument ori" temporary;
+        TestLib: Codeunit "Sub Test Lib ori";
     begin
+        if RunsThroughDispatcher(MessageType) then
+            exit(TestLib.Invoke(MessageType, '', RequestJson, false));
         TempArgument.Init();
         TempArgument."Type" := MessageType;
         TempArgument.Insert(true);
@@ -454,6 +457,16 @@ codeunit 95770 "Sub Test Library ori"
         Json.WriteTo(Result);
     end;
 
+    /// <summary>The types whose Impl guards its write with AssertIsLicensed, so only Dispatcher ori can run them (one type per line).</summary>
+    local procedure RunsThroughDispatcher(MessageType: Enum "Message Type ori"): Boolean
+    begin
+        case MessageType of
+            MessageType::"Subscription.VendorContract.PreviewInvoice":
+                exit(true);
+        end;
+        exit(false);
+    end;
+
     local procedure PerformWrite(var TempArgument: Record "Message Argument ori" temporary)
     var
         LineCreateImpl: Codeunit "Sub Line Create Impl ori";
@@ -462,7 +475,6 @@ codeunit 95770 "Sub Test Library ori"
         ConPrvInvoiceImpl: Codeunit "Sub Con PrvInvoice Impl ori";
         VendGetLinesImpl: Codeunit "Sub Vend GetLines Impl ori";
         VendCrInvoiceImpl: Codeunit "Sub Vend CrInvoice Impl ori";
-        VendPrvInvImpl: Codeunit "Sub Vend PrvInv Impl ori";
         BilCrProposalImpl: Codeunit "Sub Bil CrProposal Impl ori";
         BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
         BilPostDocsImpl: Codeunit "Sub Bil PostDocs Impl ori";
@@ -487,8 +499,6 @@ codeunit 95770 "Sub Test Library ori"
                 VendGetLinesImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.VendorContract.CreateInvoice":
                 VendCrInvoiceImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.VendorContract.PreviewInvoice":
-                VendPrvInvImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Billing.CreateProposal":
                 BilCrProposalImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Billing.CreateDocuments":
