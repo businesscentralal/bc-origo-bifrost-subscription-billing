@@ -381,8 +381,32 @@ codeunit 95770 "Sub Test Library ori"
         TempArgument.Insert(true);
         TempArgument.SetRequestJson(RequestJson);
         Commit();
+        if MessageType = Enum::"Message Type ori"::"Subscription.VendorContract.CreateInvoice" then
+            exit(DispatchLicensed(MessageType, RequestJson));
         PerformWrite(TempArgument);
         exit(TempArgument.GetResponseJson());
+    end;
+
+    /// <summary>Runs a type through the public dispatcher, the only licensed route (#149), without a nested commit.</summary>
+    local procedure DispatchLicensed(MessageType: Enum "Message Type ori"; RequestJson: JsonObject) ResponseJson: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        SubjectToken: JsonToken;
+        RequestText: Text;
+        ResponseText: Text;
+        Subject: Text[250];
+        ContentType: Text[100];
+    begin
+        if RequestJson.Get('contractNo', SubjectToken) then
+            Subject := CopyStr(SubjectToken.AsValue().AsText(), 1, MaxStrLen(Subject));
+        RequestJson.WriteTo(RequestText);
+        RequestContent.AddText(RequestText);
+        Dispatcher.Execute(MessageType, "Message Version ori"::"1.0", Subject, 'XSB149', 'application/json', RequestContent, ResponseContent, ContentType, true);
+        ResponseContent.GetSubText(ResponseText, 1);
+        if not ResponseJson.ReadFrom(ResponseText) then
+            Error('The dispatcher must return JSON: %1', ResponseText);
     end;
 
     /// <summary>
@@ -461,7 +485,6 @@ codeunit 95770 "Sub Test Library ori"
         ConCrInvoiceImpl: Codeunit "Sub Con CrInvoice Impl ori";
         ConPrvInvoiceImpl: Codeunit "Sub Con PrvInvoice Impl ori";
         VendGetLinesImpl: Codeunit "Sub Vend GetLines Impl ori";
-        VendCrInvoiceImpl: Codeunit "Sub Vend CrInvoice Impl ori";
         VendPrvInvImpl: Codeunit "Sub Vend PrvInv Impl ori";
         BilCrProposalImpl: Codeunit "Sub Bil CrProposal Impl ori";
         BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
@@ -485,8 +508,6 @@ codeunit 95770 "Sub Test Library ori"
                 ConPrvInvoiceImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.VendorContract.GetLines":
                 VendGetLinesImpl.PerformWrite(TempArgument);
-            TempArgument."Type"::"Subscription.VendorContract.CreateInvoice":
-                VendCrInvoiceImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.VendorContract.PreviewInvoice":
                 VendPrvInvImpl.PerformWrite(TempArgument);
             TempArgument."Type"::"Subscription.Billing.CreateProposal":

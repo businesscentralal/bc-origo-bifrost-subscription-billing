@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Security (2026-12-20) - vendor CreateInvoice caller guard (#149)
+
+- `Sub Vend CrInvoice Impl ori`: `ExecuteBifrostTask`, `PerformWrite` and `OnRun` now call `AssertIsLicensed` first. The work moved to the internal `CreateInvoiceForArgument`, which is guarded too.
+- Obsolete: public `CreateVendorInvoice(...)` (Pending, tag 28.0.5); direct calls now refused with the licence error before any read or write. Use `Subscription.VendorContract.CreateInvoice` through the Bifröst dispatcher. Licensed dispatcher callers behave as before.
+- Test codeunit 95790 `Sub 149 Guard Tst ori` and test-only permission set 95791 `Sub 149 Test ori` (1033/1039, empty input, restricted role; state unchanged). `Sub Test Library ori.Run` routes this type through the dispatcher. AL0432 in the test app at `Sub149GuardTst.Codeunit.al` (obsolete-route test) only. No new user-facing text; no docs impact.
+
 ### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
 
 - `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
