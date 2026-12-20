@@ -604,7 +604,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
         Preview: Codeunit "Sub Con PrvInvoice Impl ori";
-        AddLines: Codeunit "Sub Vend AddToInv Impl ori";
+        TestLib: Codeunit "Sub Test Lib ori";
         Request: JsonObject;
         LineNos: JsonArray;
         PreviousLanguage: Integer;
@@ -687,7 +687,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         Clear(Request);
         Request.Add('purchaseInvoiceNo', PurchaseHeader."No.");
         Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.VendorContract.AddLinesToInvoice", Request);
-        asserterror AddLines.PerformWrite(TempArgument);
+        asserterror TestLib.Invoke(Enum::"Message Type ori"::"Subscription.VendorContract.AddLinesToInvoice", '', Request, true);
         TempArgument.RespondWithLastError();
         AssertRefusalFields(TempArgument.GetResponseJson(), 'PreconditionFailed', 'purchaseInvoiceNo', PurchaseHeader."No.");
         GlobalLanguage(PreviousLanguage);
