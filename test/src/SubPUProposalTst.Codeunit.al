@@ -28,6 +28,8 @@ codeunit 95742 "Sub PU Proposal Tst ori"
         Assert: Codeunit "Library Assert";
         LibraryRandom: Codeunit "Library - Random";
         TestLib: Codeunit "Sub PU Test Lib ori";
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure CreateProposal_CalculationBaseByPercentage()
@@ -446,6 +448,76 @@ codeunit 95742 "Sub PU Proposal Tst ori"
         // [THEN] The date parameter is named.
         Assert.AreEqual('Error', TestLib.ReadText(ResponseJson, 'status'), 'A non-ISO date must be refused.');
         Assert.IsTrue(TestLib.ReadText(ResponseJson, 'error').Contains('includeLinesUpToDate'), 'The error must name the parameter.');
+    end;
+
+    [Test]
+    procedure CreateProposal_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        // #155 AC1, AC2 | Time: WorkDate-relative | Risk: None
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    procedure CreateProposal_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        // #155 AC1, AC2 | Time: WorkDate-relative | Risk: None
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        PriceUpdateTemplate: Record "Price Update Template";
+        TempArgument: Record "Message Argument ori" temporary;
+        CreateProposalImpl: Codeunit "Sub PU CrProposal Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        LineCount: Integer;
+    begin
+        // [GIVEN] A template that matches two subscription lines, and an unlicensed temporary argument that names it
+        PreviousLanguage := GlobalLanguage();
+        TestLib.Initialize();
+        SeedContractWithLines(CustomerContract, 0D);
+        TestLib.CreatePriceUpdateTemplate(PriceUpdateTemplate, Enum::"Service Partner"::Customer, Enum::"Price Update Method"::"Price by %", 5, '<1M>', '<1Y>', '<12M>');
+        TestLib.RestrictTemplateToContract(PriceUpdateTemplate, CustomerContract."No.");
+        Commit();
+        LineCount := CountProposalLines(PriceUpdateTemplate.Code);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.PriceUpdate.CreateProposal";
+        TempArgument.Insert(true);
+        RequestJson.Add('priceUpdateTemplateCode', PriceUpdateTemplate.Code);
+        TempArgument.SetRequestJson(RequestJson);
+        GlobalLanguage(LanguageId);
+
+        // [WHEN] OnRun, ExecuteBifrostTask and the public PerformWrite are called directly
+        // [THEN] Each raises the licence error, no proposal line is created and no response is written
+        asserterror Codeunit.Run(Codeunit::"Sub PU CrProposal Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(TempArgument, PriceUpdateTemplate.Code, LineCount);
+
+        asserterror CreateProposalImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(TempArgument, PriceUpdateTemplate.Code, LineCount);
+
+        asserterror CreateProposalImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertNothingWritten(TempArgument, PriceUpdateTemplate.Code, LineCount);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure CountProposalLines(PriceUpdateTemplateCode: Code[20]): Integer
+    var
+        ContractPriceUpdateLine: Record "Sub. Contr. Price Update Line";
+    begin
+        ContractPriceUpdateLine.SetRange("Price Update Template Code", PriceUpdateTemplateCode);
+        exit(ContractPriceUpdateLine.Count());
+    end;
+
+    local procedure AssertNothingWritten(var TempArgument: Record "Message Argument ori" temporary; PriceUpdateTemplateCode: Code[20]; ExpectedLineCount: Integer)
+    begin
+        Assert.AreEqual(0, ExpectedLineCount, 'The fixture must start without proposal lines for its own template.');
+        Assert.AreEqual(ExpectedLineCount, CountProposalLines(PriceUpdateTemplateCode), 'An unlicensed call must not create a Contract Price Update Line.');
+        Assert.IsFalse(TempArgument."Response Content".HasValue(), 'An unlicensed call must produce no response content.');
     end;
 
     local procedure CreateProposalForCustomerLines(var PriceUpdateTemplate: Record "Price Update Template"; PriceUpdateMethod: Enum "Price Update Method"; UpdateValuePct: Decimal)
