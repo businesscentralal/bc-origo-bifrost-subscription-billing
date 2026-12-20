@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - require a licensed caller for Subscription.PriceUpdate.CreateProposal (#155)
+
+- `Sub PU CrProposal Impl ori` (10035049) now checks the licensed caller first in OnRun, ExecuteBifrostTask (before the version check) and the released public PerformWrite procedure. PerformWrite stays public (AppSource compatibility, AS0022).
+- Test only: codeunit 95742 `Sub PU Proposal Tst ori` gains `CreateProposal_UnlicensedDirectCall_IsRefused_EN`/`_IS`. Each calls OnRun, ExecuteBifrostTask and PerformWrite directly on an unlicensed temporary argument and checks the licence error (1033/1039), no new Contract Price Update Line and no response content. Licensed dispatcher coverage stays in `CreateProposal_Response_ReportsCreatedLinesAndDates`. No new object IDs, no new user-facing text, no docs impact.
+
 ### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
 
 - `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
