@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
+
+- `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
+- New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
 ### Fixed (2026-12-20) - Subscription.Billing.CreateDocuments requires a licensed caller (#152)
 
 - `Sub Bil CrDocs Impl ori` (10035046): `OnRun`, `ExecuteBifrostTask` and `PerformWrite` start with `AssertIsLicensed()` (the guard now runs before `AssertVersion1()`). The released public `CreateDocumentsFromProposal` keeps its signature but refuses with Foundation's licence error (no licensed caller); the work moved to a local procedure that only the guarded `PerformWrite` calls.
