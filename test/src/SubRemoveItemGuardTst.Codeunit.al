@@ -9,7 +9,7 @@ using System.TestLibraries.Utilities;
 
 /// <summary>
 /// #170 (audit bifrost-support#86): Subscription.Package.RemoveItemAssignment refuses a caller that did not come
-/// through Message Task ori. Codeunit.Run on the Impl, ExecuteBifrostTask and the internal PerformWrite each raise
+/// through Message Task ori. Codeunit.Run on the Impl, ExecuteBifrostTask and the public PerformWrite each raise
 /// Foundation's licence error on an unlicensed temporary Message Argument ori, and the assignment row stays.
 /// The licensed path through Dispatcher ori is covered by "Sub Should Have Tst ori".RemoveItemAssignment_RemovesAndRefusesUnknown.
 /// </summary>
@@ -84,7 +84,7 @@ codeunit 95769 "Sub RemoveItem Guard Tst ori"
         Assert.ExpectedError(Expected);
         AssertRowKept(Assignment, 'ExecuteBifrostTask');
 
-        // [WHEN] The internal PerformWrite is called directly / [THEN] licence error, row kept
+        // [WHEN] The public PerformWrite is called directly / [THEN] licence error, row kept
         asserterror RemoveItemImpl.PerformWrite(TempArgument);
         Assert.ExpectedError(Expected);
         AssertRowKept(Assignment, 'PerformWrite');

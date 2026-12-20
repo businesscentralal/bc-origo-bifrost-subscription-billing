@@ -140,6 +140,7 @@ codeunit 10035072 "Sub Pkg RemoveItem Impl ori" implements "Msg Interface ori", 
 
     trigger OnRun()
     begin
+        Rec.AssertIsLicensed();
         PerformWrite(Rec);
     end;
 
@@ -160,8 +161,8 @@ codeunit 10035072 "Sub Pkg RemoveItem Impl ori" implements "Msg Interface ori", 
     end;
 
     /// <summary>Deletes the package assignment. Called from ExecuteBifrostTask, or through the isolated write process (OnRun).
-    /// Internal, and refuses a caller that did not come through Message Task ori (#170).</summary>
-    internal procedure PerformWrite(var Argument: Record "Message Argument ori")
+    /// Stays public for AppSource compatibility (AS0022), and refuses a caller that did not come through Message Task ori (#170).</summary>
+    procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         ItemSubscriptionPackage: Record "Item Subscription Package";
         RequestJson: JsonObject;

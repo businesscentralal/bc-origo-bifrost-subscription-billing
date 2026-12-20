@@ -4,7 +4,7 @@
 
 ### Fixed (2026-12-20) - RemoveItemAssignment refuses unlicensed direct callers (#170, audit bifrost-support#86)
 
-- Codeunit 10035072 `Sub Pkg RemoveItem Impl ori` (`Subscription.Package.RemoveItemAssignment`): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), and `PerformWrite` is `internal` and starts with `Argument.AssertIsLicensed()`, which also guards `OnRun`. Another app can no longer delete an item's package assignment without going through `Message Task ori`. Behaviour for licensed callers (Dispatcher, MCP) is unchanged. No docs impact.
+- Codeunit 10035072 `Sub Pkg RemoveItem Impl ori` (`Subscription.Package.RemoveItemAssignment`): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), and `OnRun` and the public `PerformWrite` start with `Argument.AssertIsLicensed()`. `PerformWrite` stays public: making it `internal` breaks the AppSource baseline (AppSourceCop AS0022). Another app can no longer delete an item's package assignment without going through `Message Task ori`. Behaviour for licensed callers (Dispatcher, MCP) is unchanged. No docs impact.
 - New test codeunit 95769 `Sub RemoveItem Guard Tst ori`: Codeunit.Run, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary `Message Argument ori` raise the licence error in 1033 and 1039 (and under O365 Basic + `BIFROST Full ori`) and leave the seeded assignment in place. The licensed dispatcher path stays covered by `RemoveItemAssignment_RemovesAndRefusesUnknown` in 95715.
 
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
