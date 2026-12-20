@@ -6,10 +6,16 @@
 
 - `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
 - New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
+
 ### Security (2026-12-20) - CreateProposal needs a licensed caller (#151)
 
 - Codeunit 10035045 `Sub Bil CrProposal Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
 - Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Billing.CreateProposal` through `Dispatcher ori` (local `RunsThroughDispatcher` list; sibling caller-guard PRs add their own lines). Codeunit 95710 gets an `Invoke` overload with a processing language. `Scenario_AC05_CreateProposal_UnknownTemplate_IsRefused` asserts the error code and template on the dispatcher response. New tests in 95775: `Scenario_151AC02_UnlicensedDirectCall_IsRefused_EN/_IS`.
+
+### Fixed (2026-12-20) - ClearProposal refuses an unlicensed direct caller (#162, bifrost-support#86)
+
+- `Sub Bil ClrProposal Impl ori` (10035061): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, the public `PerformWrite` and `OnRun`, so another app cannot clear billing proposal lines without a licensed caller.
+- Tests: new codeunit 95786 `Sub ClrProposal Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; licensed dispatcher path). The two direct `PerformWrite` refusals in `Sub Refusal Tst ori` now run through `Dispatcher ori`.
 
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
