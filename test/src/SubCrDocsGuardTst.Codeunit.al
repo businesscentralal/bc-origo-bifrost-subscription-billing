@@ -45,10 +45,10 @@ codeunit 95781 "Sub CrDocs Guard Tst ori"
         SalesHeader: Record "Sales Header";
         PurchaseHeader: Record "Purchase Header";
         BillingLineArchive: Record "Billing Line Archive";
+        BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
         SalesHeaderCount: Integer;
         PurchaseHeaderCount: Integer;
         ArchiveCount: Integer;
-        BilCrDocsImpl: Codeunit "Sub Bil CrDocs Impl ori";
         RequestJson: JsonObject;
         DocumentsArray: JsonArray;
         BillingLinesProcessed: Integer;

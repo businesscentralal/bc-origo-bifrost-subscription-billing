@@ -256,15 +256,15 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
     /// </summary>
     procedure CreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text) NothingPending: Boolean
     var
-        UnlicensedArgument: Record "Message Argument ori" temporary;
+        TempUnlicensedArgument: Record "Message Argument ori" temporary;
     begin
         // Released public signature, kept for compatibility. It has no licensed caller, so it refuses:
         // the supported execution path is the licensed message Subscription.Billing.CreateDocuments.
-        UnlicensedArgument.AssertIsLicensed();
+        TempUnlicensedArgument.AssertIsLicensed();
         exit(DoCreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason));
     end;
 
-    local procedure DoCreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text) NothingPending: Boolean
+    local procedure DoCreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text): Boolean
     var
         BillingTemplate: Record "Billing Template";
         BillingLine: Record "Billing Line";
