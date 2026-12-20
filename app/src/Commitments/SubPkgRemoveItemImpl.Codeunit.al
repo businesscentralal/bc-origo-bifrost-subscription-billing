@@ -145,8 +145,8 @@ codeunit 10035072 "Sub Pkg RemoveItem Impl ori" implements "Msg Interface ori", 
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -159,8 +159,9 @@ codeunit 10035072 "Sub Pkg RemoveItem Impl ori" implements "Msg Interface ori", 
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Deletes the package assignment. Called directly, or through the isolated write process.</summary>
-    procedure PerformWrite(var Argument: Record "Message Argument ori")
+    /// <summary>Deletes the package assignment. Called from ExecuteBifrostTask, or through the isolated write process (OnRun).
+    /// Internal, and refuses a caller that did not come through Message Task ori (#170).</summary>
+    internal procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         ItemSubscriptionPackage: Record "Item Subscription Package";
         RequestJson: JsonObject;
@@ -169,6 +170,7 @@ codeunit 10035072 "Sub Pkg RemoveItem Impl ori" implements "Msg Interface ori", 
         PackageCode: Code[20];
         WasStandard: Boolean;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         ItemNo := Helper.GetSubjectOr(RequestJson, 'itemNo', Argument, true);
         PackageCode := Helper.GetCode20(RequestJson, 'subscriptionPackageCode', true);
