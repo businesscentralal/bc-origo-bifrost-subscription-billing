@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - require a licensed caller for Subscription.Contract.UpdateExchangeRates (#147)
+
+- `Sub Con UpdFCY Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask (before the version check) and the released public PerformWrite procedure. PerformWrite stays public so the released API is unchanged (AppSource compatibility); direct callers now receive the licence error before anything is read or written.
+- New test objects: codeunit 95795 `Sub UpdFCY Guard Tst ori` and permission set 95796 `Sub FCY Guard ori`, covering the three unlicensed entry points, a restricted caller and licensed dispatcher recalculation in 1033 and 1039. `Sub Refusal Tst ori` now reaches the zero-factor refusal through the dispatcher instead of calling PerformWrite directly.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.

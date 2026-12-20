@@ -599,7 +599,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         BillingTemplate: Record "Billing Template";
         BillingLine: Record "Billing Line";
         PurchaseHeader: Record "Purchase Header";
-        ExchangeRates: Codeunit "Sub Con UpdFCY Impl ori";
+        TestSubLib: Codeunit "Sub Test Lib ori";
         Extend: Codeunit "Sub Ren Extend Impl ori";
         CreateQuote: Codeunit "Sub Ren CrQuote Impl ori";
         ClearProposal: Codeunit "Sub Bil ClrProposal Impl ori";
@@ -618,10 +618,8 @@ codeunit 95723 "Sub Refusal Tst ori"
         Request.Add('contractNo', CustomerContract."No.");
         Request.Add('currencyFactorDate', Helper.FormatDate(WorkDate()));
         Request.Add('currencyFactor', 0);
-        Prepare(TempArgument, Enum::"Message Type ori"::"Subscription.Contract.UpdateExchangeRates", Request);
-        asserterror ExchangeRates.PerformWrite(TempArgument);
-        TempArgument.RespondWithLastError();
-        AssertRefusalFields(TempArgument.GetResponseJson(), 'PreconditionFailed', 'currencyFactorDate', Helper.FormatDate(WorkDate()));
+        // The write runs through the dispatcher: the Impl refuses unlicensed direct callers (#147).
+        AssertRefusalFields(TestSubLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.UpdateExchangeRates", CustomerContract."No.", Request, false), 'PreconditionFailed', 'currencyFactorDate', Helper.FormatDate(WorkDate()));
 
         SubscriptionHeader.Init();
         SubscriptionHeader."No." := CopyStr('X' + Format(CreateGuid(), 0, 4), 1, 20);
