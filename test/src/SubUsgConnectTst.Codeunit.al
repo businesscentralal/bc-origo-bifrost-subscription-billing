@@ -378,6 +378,77 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         TestLib.AssertRefused(ResponseJson, 'usageDataSubscriptionEntryNo');
     end;
 
+    /// <summary>#164 AC1, AC2: called directly on an argument that did not come through Message Task, all three entry points (ExecuteBifrostTask, OnRun, PerformWrite) refuse with the licence error and connect nothing.</summary>
+    [Test]
+    procedure Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        TempProbe: Record "Message Argument ori" temporary;
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        Impl: Codeunit "Sub Usg Connect Impl ori";
+        RequestJson: JsonObject;
+        EntryNos: JsonArray;
+        ExpectedLicenseError: Text;
+        PreviousLanguage: Integer;
+        EntryNo: Integer;
+        ReferenceEntryNo: Integer;
+        LanguageId: Integer;
+    begin
+        // [GIVEN] A supplier subscription that would connect, and an argument that is not licensed
+        Initialize();
+        CreateUsageSubscription(true);
+        EntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"Existing Service Commitments", ReferenceEntryNo);
+        EntryNos.Add(EntryNo);
+        RequestJson.Add('entryNos', EntryNos);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions";
+        TempArgument.Insert(false);
+        TempArgument.SetRequestJson(RequestJson);
+        PreviousLanguage := GlobalLanguage();
+
+        foreach LanguageId in TestLanguages() do begin
+            GlobalLanguage(LanguageId);
+            // Deliberate runtime capture: an unlicensed probe yields Foundation's licence error text in this language.
+            TempProbe.Init();
+            asserterror TempProbe.AssertIsLicensed();
+            ExpectedLicenseError := GetLastErrorText();
+            Assert.AreNotEqual('', ExpectedLicenseError, 'Foundation must raise the licence error.');
+            if LanguageId = 1033 then
+                Assert.ExpectedError('This operation requires a valid license.');
+
+            // [WHEN] The interface entry point is called directly
+            asserterror Impl.ExecuteBifrostTask(TempArgument);
+
+            // [THEN] The licence error is raised and nothing is connected
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'ExecuteBifrostTask must refuse an unlicensed caller.');
+            UsageDataSubscription.Get(EntryNo);
+            Assert.AreEqual(0, UsageDataSubscription."Subscription Line Entry No.", 'Nothing may be connected.');
+
+            // [WHEN] The isolated write path is run directly
+            Assert.IsFalse(Codeunit.Run(Codeunit::"Sub Usg Connect Impl ori", TempArgument), 'OnRun must refuse an unlicensed caller.');
+
+            // [THEN] The same licence error is raised and nothing is connected
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'OnRun must refuse an unlicensed caller.');
+            UsageDataSubscription.Get(EntryNo);
+            Assert.AreEqual(0, UsageDataSubscription."Subscription Line Entry No.", 'Nothing may be connected.');
+
+            // [WHEN] The public write procedure is called directly
+            asserterror Impl.PerformWrite(TempArgument);
+
+            // [THEN] The same licence error is raised and nothing is connected
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'PerformWrite must refuse an unlicensed caller.');
+            UsageDataSubscription.Get(EntryNo);
+            Assert.AreEqual(0, UsageDataSubscription."Subscription Line Entry No.", 'Nothing may be connected.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure TestLanguages() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
     local procedure Initialize()
     var
         UsageDataSupplier: Record "Usage Data Supplier";
