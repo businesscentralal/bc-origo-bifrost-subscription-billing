@@ -9,6 +9,7 @@ using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -31,6 +32,8 @@ codeunit 95718 "Sub PostDocs Tst ori"
         InvoiceEnLbl: Label 'Invoice', Locked = true;
         InvoiceIsLbl: Label 'Reikningur', Locked = true;
         IcelandicVendorNoTok: Label 'skjalanúmer lánardrottins', Locked = true;
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
+        LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
 
     [Test]
     procedure Scenario_65AC02_ForeignVendor_UsesRegisteredType_EN()
@@ -49,6 +52,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         PurchaseHeader: Record "Purchase Header";
         LibraryUtility: Codeunit "Library - Utility";
         MessageType: Enum "Message Type ori";
+        Response: JsonObject;
         PreviousLanguage: Integer;
     begin
         // [GIVEN] An owned empty purchase invoice not created by a subscription billing run.
@@ -62,10 +66,10 @@ codeunit 95718 "Sub PostDocs Tst ori"
         Assert.IsTrue(MessageType.Names().Contains('Purchase.Document.Post'), 'The suggested posting type must be registered.');
 
         // [WHEN] A vendor document is refused by Subscription Billing.
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", DocumentsRequest('Vendor', 'Invoice', PurchaseHeader."No."));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", DocumentsRequest('Vendor', 'Invoice', PurchaseHeader."No."));
 
         // [THEN] The localized refusal names the real posting type and leaves the invoice open.
-        Assert.ExpectedError('Purchase.Document.Post');
+        TestLibrary.AssertRefusal(Response, 'PreconditionFailed', 'Purchase.Document.Post');
         Assert.IsTrue(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, PurchaseHeader."No."), 'A foreign invoice must remain unposted.');
         GlobalLanguage(PreviousLanguage);
     end;
@@ -131,6 +135,92 @@ codeunit 95718 "Sub PostDocs Tst ori"
         GlobalLanguage(PreviousLanguage);
     end;
 
+    [Test]
+    [HandlerFunctions('BillingMessageHandler')]
+    procedure Scenario_172AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
+    end;
+
+    [Test]
+    [HandlerFunctions('BillingMessageHandler')]
+    procedure Scenario_172AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039, LicenceRequiredIsLbl);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer; ExpectedLicenceError: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        PostDocsImpl: Codeunit "Sub Bil PostDocs Impl ori";
+        DocumentNo: Code[20];
+        PreviousLanguage: Integer;
+    begin
+        // Issue #172, AC2 | Time: WorkDate() | Risk: None
+        // [GIVEN] An open sales invoice a billing run created, and an unlicensed temporary argument naming it
+        PreviousLanguage := GlobalLanguage();
+        DocumentNo := CreateCustomerBillingInvoice();
+        GlobalLanguage(LanguageId);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Billing.PostDocuments";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(DocumentsRequest('Customer', 'Invoice', DocumentNo));
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is posted
+        asserterror Codeunit.Run(Codeunit::"Sub Bil PostDocs Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertInvoiceStillOpen(DocumentNo);
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is posted
+        asserterror PostDocsImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertInvoiceStillOpen(DocumentNo);
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is posted
+        asserterror PostDocsImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertInvoiceStillOpen(DocumentNo);
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertInvoiceStillOpen(DocumentNo: Code[20])
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, DocumentNo), 'An unlicensed call must leave the sales invoice open.');
+        SalesInvoiceHeader.SetRange("Pre-Assigned No.", DocumentNo);
+        Assert.RecordIsEmpty(SalesInvoiceHeader);
+    end;
+
+    [Test]
+    [HandlerFunctions('BillingMessageHandler')]
+    procedure Scenario_172AC03_Dispatcher_PostsBillingInvoice()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TestLib: Codeunit "Sub Test Lib ori";
+        Response: JsonObject;
+        Token: JsonToken;
+        DocumentNo: Code[20];
+    begin
+        // Issue #172, AC3 | Time: WorkDate() | Risk: None
+        // [GIVEN] An open sales invoice a billing run created
+        DocumentNo := CreateCustomerBillingInvoice();
+
+        // [WHEN] Subscription.Billing.PostDocuments is sent through Dispatcher ori (preview, then confirmed expectedCount)
+        Response := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", '', DocumentsRequest('Customer', 'Invoice', DocumentNo), false);
+
+        // [THEN] The licensed call posts the invoice and lists it under the posted documents
+        Assert.AreEqual('Success', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
+        Assert.AreEqual(1, TestLibrary.ReadInteger(Response, 'postedCount'), TestLibrary.AsText(Response));
+        TestLibrary.ReadArray(Response, 'documents').Get(0, Token);
+        Assert.AreEqual(DocumentNo, TestLibrary.ReadText(Token.AsObject(), 'documentNo'), 'The posted list must name the invoice.');
+        SalesInvoiceHeader.SetRange("Pre-Assigned No.", DocumentNo);
+        Assert.RecordIsNotEmpty(SalesInvoiceHeader);
+        Assert.IsFalse(SalesHeader.Get(SalesHeader."Document Type"::Invoice, DocumentNo), 'The open sales invoice must be gone.');
+    end;
+
     local procedure CreateCustomerBillingInvoice(): Code[20]
     var
         Contract: Record "Customer Subscription Contract";
@@ -187,10 +277,10 @@ codeunit 95718 "Sub PostDocs Tst ori"
         Assert.IsFalse(SalesHeader.Get(SalesHeader."Document Type"::Invoice, DocumentNo), 'The unposted sales invoice must be gone.');
 
         // [WHEN] The same invoice is posted again
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", DocumentsRequest('Customer', 'Invoice', DocumentNo));
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", DocumentsRequest('Customer', 'Invoice', DocumentNo));
 
         // [THEN] The second call is refused because the document is already posted
-        Assert.ExpectedError(StrSubstNo(ExpectedText(AlreadyPostedEnLbl, AlreadyPostedIsLbl), ExpectedText(InvoiceEnLbl, InvoiceIsLbl), DocumentNo));
+        TestLibrary.AssertRefusal(ResponseJson, 'PreconditionFailed', StrSubstNo(ExpectedText(AlreadyPostedEnLbl, AlreadyPostedIsLbl), ExpectedText(InvoiceEnLbl, InvoiceIsLbl), DocumentNo));
     end;
 
     [Test]
@@ -198,6 +288,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
     var
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
+        Response: JsonObject;
     begin
         // Issue #52, AC03 foreign | Time: none | Risk: None
         // [GIVEN] A sales invoice that Subscription Billing did not create
@@ -205,10 +296,10 @@ codeunit 95718 "Sub PostDocs Tst ori"
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
 
         // [WHEN] Subscription.Billing.PostDocuments is asked to post it
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", DocumentsRequest('Customer', 'Invoice', SalesHeader."No."));
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", DocumentsRequest('Customer', 'Invoice', SalesHeader."No."));
 
         // [THEN] The call is refused and names Sales.Document.Post, and the invoice stays unposted
-        Assert.ExpectedError('Sales.Document.Post');
+        TestLibrary.AssertRefusal(Response, 'PreconditionFailed', 'Sales.Document.Post');
         Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, SalesHeader."No."), 'The foreign invoice must stay unposted.');
     end;
 
@@ -399,10 +490,10 @@ codeunit 95718 "Sub PostDocs Tst ori"
         // [WHEN] The customer entry carries vendorInvoiceNo
         RequestJson := DocumentsRequest('Customer', 'Invoice', DocumentNo);
         SetEntryVendorInvoiceNo(RequestJson, 'XV-NOT-FOR-SALES');
-        asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", RequestJson);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", RequestJson);
 
         // [THEN] The call is refused and the sales invoice stays unposted
-        Assert.ExpectedError(StrSubstNo(ExpectedText(VendorInvoiceOnCustomerEnLbl, VendorInvoiceOnCustomerIsLbl), DocumentNo));
+        TestLibrary.AssertRefusal(ResponseJson, 'ConflictingIdentifiers', StrSubstNo(ExpectedText(VendorInvoiceOnCustomerEnLbl, VendorInvoiceOnCustomerIsLbl), DocumentNo));
         Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, DocumentNo), 'The sales invoice must stay unposted.');
     end;
 
