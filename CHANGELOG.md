@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - require a licensed caller for Subscription.PriceUpdate.CreateProposal (#155)
+
+- `Sub PU CrProposal Impl ori` (10035049) now checks the licensed caller first in OnRun, ExecuteBifrostTask (before the version check) and the released public PerformWrite procedure. PerformWrite stays public (AppSource compatibility, AS0022).
+- Test only: codeunit 95742 `Sub PU Proposal Tst ori` gains `CreateProposal_UnlicensedDirectCall_IsRefused_EN`/`_IS`. Each calls OnRun, ExecuteBifrostTask and PerformWrite directly on an unlicensed temporary argument and checks the licence error (1033/1039), no new Contract Price Update Line and no response content. Licensed dispatcher coverage stays in `CreateProposal_Response_ReportsCreatedLinesAndDates`. No new object IDs, no new user-facing text, no docs impact.
 ### Fixed (2026-12-20) - Subscription.Contract.UpdateLineDates refuses unlicensed direct callers (#146)
 
 - `OnRun` and the public `PerformWrite` of codeunit 10035040 "Sub Con UpdDates Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. Existing tests already go through the dispatcher (AC3/AC4). Tests: `Scenario_146AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
