@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 using System.Threading;
 
@@ -21,6 +22,7 @@ codeunit 95711 "Sub Con UpdDates Tst ori"
         HeaderNoTok: Label 'XSBA36SUB', Locked = true;
         ContractNoTok: Label 'XSBA36CC', Locked = true;
         VendorContractNoTok: Label 'XSBA36VC', Locked = true;
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
 
     /// <summary>AC01, AC03, AC05: an ended, fully invoiced line and its customer and vendor contract lines are closed in a foreground run.</summary>
     [Test]
@@ -165,6 +167,70 @@ codeunit 95711 "Sub Con UpdDates Tst ori"
 
         // [THEN] The call is refused and names the parameter
         TestLib.AssertRefused(ResponseJson, 'runMode');
+    end;
+
+    /// <summary>Issue #146 AC2: an unlicensed direct call is refused on every entry path and changes nothing (1033).</summary>
+    [Test]
+    procedure Scenario_146AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033);
+    end;
+
+    /// <summary>Issue #146 AC2: an unlicensed direct call is refused on every entry path and changes nothing (1039; the Foundation owns the text).</summary>
+    [Test]
+    procedure Scenario_146AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer)
+    var
+        SubscriptionLine: Record "Subscription Line";
+        JobQueueEntry: Record "Job Queue Entry";
+        TempArgument: Record "Message Argument ori" temporary;
+        UpdDatesImpl: Codeunit "Sub Con UpdDates Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        LineEntryNo: Integer;
+    begin
+        // [GIVEN] An ended, fully invoiced line and an unlicensed temporary argument with a valid request
+        Initialize();
+        TestLib.CreateSubscriptionHeader(HeaderNoTok);
+        TestLib.CreateCustomerContract(ContractNoTok, '');
+        LineEntryNo := TestLib.CreateSubscriptionLine(HeaderNoTok, Enum::"Service Partner"::Customer, ContractNoTok, Today() - 100, Today() - 10, Today() - 9);
+        TestLib.CreateCustomerContractLine(ContractNoTok, HeaderNoTok, LineEntryNo);
+        Commit(); // asserterror rolls back to the last commit; keep the fixture
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('force', true);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Contract.UpdateLineDates";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // [WHEN] OnRun, ExecuteBifrostTask and PerformWrite are called directly [THEN] each raises the licence error and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub Con UpdDates Impl ori", TempArgument);
+        AssertLicenceError(LanguageId);
+        asserterror UpdDatesImpl.ExecuteBifrostTask(TempArgument);
+        AssertLicenceError(LanguageId);
+        asserterror UpdDatesImpl.PerformWrite(TempArgument);
+        AssertLicenceError(LanguageId);
+        GlobalLanguage(PreviousLanguage);
+
+        SubscriptionLine.Get(LineEntryNo);
+        Assert.IsFalse(SubscriptionLine.Closed, 'The line must not be closed by an unlicensed call.');
+        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+        JobQueueEntry.SetRange("Object ID to Run", 8058);
+        Assert.RecordIsEmpty(JobQueueEntry);
+        Initialize();
+    end;
+
+    local procedure AssertLicenceError(LanguageId: Integer)
+    begin
+        if LanguageId = 1033 then
+            Assert.ExpectedError(LicenceRequiredEnLbl)
+        else
+            Assert.AreNotEqual('', GetLastErrorText(), 'An error must be raised.');
     end;
 
     local procedure Initialize()

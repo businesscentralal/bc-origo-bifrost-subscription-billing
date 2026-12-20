@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-20) - Subscription.Contract.UpdateLineDates refuses unlicensed direct callers (#146)
+
+- `OnRun` and the public `PerformWrite` of codeunit 10035040 "Sub Con UpdDates Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. Existing tests already go through the dispatcher (AC3/AC4). Tests: `Scenario_146AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
 ### Security (2026-12-20) - PriceUpdate.Perform needs a licensed caller (#156)
 
 - Codeunit 10035050 `Sub PU Perform Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with the guard, as does `OnRun`.
