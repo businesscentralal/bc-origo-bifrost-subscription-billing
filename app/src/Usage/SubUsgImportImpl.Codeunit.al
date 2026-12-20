@@ -211,6 +211,7 @@ codeunit 10035053 "Sub Usg Import Impl ori" implements "Msg Interface ori", "Msg
         RunProcessing: Boolean;
         ReasonText: Text;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         SupplierNo := Helper.GetSubjectOr(RequestJson, 'supplierNo', Argument, true);
         FileName := Helper.GetText(RequestJson, 'fileName', false);
