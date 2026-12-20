@@ -9,7 +9,7 @@
 
 ### Fixed (2026-12-20) - Subscription.PriceUpdate.SetTemplateFilter refuses unlicensed direct callers (#154)
 
-- `OnRun` and the public `PerformWrite` of codeunit 10035048 "Sub PU SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. Tests: `Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
+- `OnRun` and the public `PerformWrite` of codeunit 10035048 "Sub PU SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. The released public `PerformWrite` signature is Obsolete Pending; current entry points use a private write method, and the compatibility wrapper retains the licensed-caller refusal. Tests: `Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
 
 ### Fixed (2026-12-20) - ClearProposal refuses an unlicensed direct caller (#162, bifrost-support#86)
 

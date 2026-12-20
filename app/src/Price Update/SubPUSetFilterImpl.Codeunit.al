@@ -151,7 +151,7 @@ codeunit 10035048 "Sub PU SetFilter Impl ori" implements "Msg Interface ori", "M
     trigger OnRun()
     begin
         Rec.AssertIsLicensed();
-        PerformWrite(Rec);
+        WriteFilter(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
@@ -162,7 +162,7 @@ codeunit 10035048 "Sub PU SetFilter Impl ori" implements "Msg Interface ori", "M
             exit;
 
         if Argument."Omit Commit" then begin
-            PerformWrite(Argument);
+            WriteFilter(Argument);
             exit;
         end;
 
@@ -170,8 +170,15 @@ codeunit 10035048 "Sub PU SetFilter Impl ori" implements "Msg Interface ori", "M
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Writes the requested filter Blob and reports back all three current filter values.</summary>
+    /// <summary>Compatibility entry point. Use ExecuteBifrostTask through the licensed dispatcher.</summary>
+    [Obsolete('Use ExecuteBifrostTask through the licensed dispatcher.', '28.0')]
     procedure PerformWrite(var Argument: Record "Message Argument ori")
+    begin
+        Argument.AssertIsLicensed();
+        WriteFilter(Argument);
+    end;
+
+    local procedure WriteFilter(var Argument: Record "Message Argument ori")
     var
         PriceUpdateTemplate: Record "Price Update Template";
         RRef: RecordRef;
