@@ -105,6 +105,10 @@
 ### Fixed (2026-12-20) - Subscription.Usage.DisconnectSubscription requires a licensed caller (#165)
 
 - `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and the public `PerformWrite` of codeunit 10035067 "Sub Usg Disconnect Impl ori". No new objects. Tests: unlicensed direct-call refusal (EN/IS), OmitCommit positive run; refusal tests use the dispatcher.
+### Security (2026-12-20) - vendor invoice caller guard (#166)
+
+- `Subscription.VendorContract.AddLinesToInvoice` requires a licensed dispatcher caller before version checks, request parsing or writes through `ExecuteBifrostTask`, `PerformWrite` and `OnRun`. Licensed callers retain the same public API and behaviour. The existing structured-refusal regression now invokes the public dispatcher.
+- Test codeunit 95766 `Sub 166 Guard Tst ori` checks all three direct paths in 1033/1039 with valid, empty and unsupported-version input, including the restricted Bifrost role, and verifies unchanged invoice, subscription and billing state. Test-only permission set 95765 `Sub 166 Test ori` grants execution. Existing `AddLinesToInvoice_DueVendorLine_PersistsBilling` retains dispatcher success coverage. No new product object IDs or user-facing text; no docs impact.
 ### Fixed (2026-12-20) - Subscription.Usage.ConnectSubscriptions refuses callers that bypass the dispatcher (#164, bifrost-support#86)
 
 `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035066 "Sub Usg Connect Impl ori"; `PerformWrite` stays public for AppSource compatibility (AppSourceCop AS0022) and refuses an unlicensed argument itself. New test `Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing`. No new objects.
