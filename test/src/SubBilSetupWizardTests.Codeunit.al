@@ -1,12 +1,10 @@
 namespace Origo.Bifrost.SubscriptionBilling.Test;
 
-using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
-using System.Apps;
 using System.Environment.Configuration;
 using System.TestLibraries.Utilities;
 
-/// <summary>Wizard registration, read-only HTTP, navigation and explicit completion without consent or security writes.</summary>
+/// <summary>Wizard registration, navigation and explicit completion without consent or security writes.</summary>
 codeunit 95721 "SubBil Setup Wizard Tests"
 {
     Subtype = Test;
@@ -18,7 +16,7 @@ codeunit 95721 "SubBil Setup Wizard Tests"
         InvalidStepEnLbl: Label 'The setup step is invalid. Close the wizard and open it again from Assisted Setup.', Locked = true;
         InvalidStepIsLbl: Label 'Uppsetningarskrefið er ógilt. Lokaðu leiðsögninni og opnaðu hana aftur úr Leiðsögn um uppsetningu.', Locked = true;
         OperationsOpened: Boolean;
-        FoundationSetupOpened: Boolean;
+
     [Test]
     procedure Scenario_AC01_AssistedSetup_RegistersWizard()
     var
@@ -30,56 +28,6 @@ codeunit 95721 "SubBil Setup Wizard Tests"
         AssistedSetup.Close();
         Assert.IsTrue(GuidedExperience.Exists(Enum::"Guided Experience Type"::"Assisted Setup", ObjectType::Page, Page::"SubBil Setup Wizard ori"), 'Assisted Setup must register the wizard.');
         Assert.IsTrue(GuidedExperience.AssistedSetupExistsAndIsNotComplete(ObjectType::Page, Page::"SubBil Setup Wizard ori"), 'A freshly registered wizard must not be completed.');
-    end;
-
-    [Test]
-    procedure Scenario_AC03_HttpRead_NeverCreatesASetting()
-    var
-        AppSetting: Record "NAV App Setting";
-        Expected: Boolean;
-        BeforeCount: Integer;
-    begin
-        // The setting is maintained only by Foundation; the fixture never changes it.
-        BeforeCount := AppSetting.Count();
-        Expected := AppSetting.Get('{DD7B8BD8-F93E-4AC4-A251-1A132A14EF3D}') and AppSetting."Allow HttpClient Requests";
-        Assert.AreEqual(Expected, WizardMgt.IsHttpEnabled(), 'Read must describe this app, including an absent setting.');
-        Assert.AreEqual(Expected, WizardMgt.IsHttpEnabled(), 'Repeated verification must have no side effects.');
-        Assert.AreEqual(BeforeCount, AppSetting.Count(), 'Reading must not create or remove any setting.');
-    end;
-
-    [Test]
-    procedure Scenario_AC03_Verify_StaysAvailable()
-    var
-        Wizard: TestPage "SubBil Setup Wizard ori";
-    begin
-        Wizard.OpenView();
-        Wizard.Next.Invoke();
-        Wizard.Verify.Invoke();
-        Assert.IsTrue(Wizard.Verify.Visible(), 'Verify remains available on the HTTP step.');
-        Wizard.Close();
-    end;
-
-    [Test]
-    [HandlerFunctions('FoundationSetupHandler')]
-    procedure Scenario_AC03_HttpSetup_OpensFoundationWithoutWritingSettings()
-    var
-        WasHttpEnabled: Boolean;
-    begin
-        // The test administrator may open Foundation, but never accepts consent or enables HTTP.
-        Assert.IsTrue(WizardMgt.CanEnableHttp(), 'The test administrator must be able to open Foundation setup.');
-        WasHttpEnabled := WizardMgt.IsHttpEnabled();
-        FoundationSetupOpened := false;
-        WizardMgt.OpenHttpSetup();
-        Assert.IsTrue(FoundationSetupOpened, 'HTTP setup must open Foundation rather than writing settings in this app.');
-        Assert.AreEqual(WasHttpEnabled, WizardMgt.IsHttpEnabled(), 'Closing Foundation without choosing an action must preserve the app HTTP setting.');
-    end;
-
-    [ModalPageHandler]
-    procedure FoundationSetupHandler(var FoundationSetup: TestPage "Setup Wizard ori")
-    begin
-        FoundationSetupOpened := true;
-        Assert.IsTrue(FoundationSetup.ActionNext.Visible(), 'Foundation setup must expose its guided navigation.');
-        // Returning closes the modal page without invoking any setup action.
     end;
 
     [Test]
@@ -120,9 +68,11 @@ codeunit 95721 "SubBil Setup Wizard Tests"
         AssistedSetup.OpenView();
         AssistedSetup.Close();
         Wizard.OpenView();
+        Assert.IsFalse(Wizard.FinishSetup.Visible(), 'Finish must not be offered on the first step.');
         Wizard.Next.Invoke();
+        Assert.IsTrue(Wizard.OpenUsers.Visible(), 'The access step must follow the welcome step directly.');
         Wizard.Next.Invoke();
-        Wizard.Next.Invoke();
+        Assert.IsFalse(Wizard.Next.Visible(), 'The third step is the last one.');
         Wizard.FinishSetup.Invoke();
         Assert.IsTrue(GuidedExperience.IsAssistedSetupComplete(ObjectType::Page, Page::"SubBil Setup Wizard ori"), 'Only explicit Finish completes the wizard.');
     end;
@@ -132,13 +82,15 @@ codeunit 95721 "SubBil Setup Wizard Tests"
     begin
         asserterror WizardMgt.NextStep(0, true);
         Assert.ExpectedError(ExpectedText(InvalidStepEnLbl, InvalidStepIsLbl));
+        asserterror WizardMgt.NextStep(4, true);
+        Assert.ExpectedError(ExpectedText(InvalidStepEnLbl, InvalidStepIsLbl));
     end;
 
     [Test]
     procedure Scenario_AC05_StepBoundaries_StayInRange()
     begin
         Assert.AreEqual(1, WizardMgt.NextStep(1, false), 'Back at the first step must not underflow.');
-        Assert.AreEqual(4, WizardMgt.NextStep(4, true), 'Next at the last step must not overflow.');
+        Assert.AreEqual(3, WizardMgt.NextStep(3, true), 'Next at the last step must not overflow.');
     end;
     [Test]
     [HandlerFunctions('OperationsHandler')]

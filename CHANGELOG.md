@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-22) - HTTP registered as not required (#206)
+
+- Codeunit 10035060 `Sub Registration ori` calls the five-parameter `App Registry ori.AddApp` with `HttpRequired` = false: `app/src` has no `HttpClient`, every type calls Microsoft's Subscription Billing app in-process. Foundation's setup wizard shows the app as "Not needed" ("Ekki þörf") and does not block Next.
+- Page 10035035 `SubBil Setup Wizard ori`: the HTTP step and its summary line are removed; the wizard now has three steps (welcome, access, finish). The internal procedures `IsHttpEnabled`, `CanEnableHttp` and `OpenHttpSetup` in codeunit 10035062 `SubBil Wizard Mgt ori` are deleted with their labels.
+- Bifrost Foundation dependency raised from 28.0.22.0 to 28.0.26.0 (OrigoSoftwareSolutions/bc-origo-bifrost-core#1986).
+- Tests: 95704 `Sub Registration Tst ori` checks `Http Required` = false; 95721 `SubBil Setup Wizard Tests` covers the three-step navigation. No new object IDs.
+
 ### Security (2026-12-20) - licensed-caller guards, series bifrost-support#86 (16 PRs folded, #204)
 
 - One PR lands the 16 caller-guard PRs #176 #178 #183 #185 #186 #188 #190 #193 #195 #196 #197 #198 #200 #201 #202 #203. Their entries follow.

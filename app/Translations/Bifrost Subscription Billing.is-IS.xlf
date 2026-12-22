@@ -1857,12 +1857,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Uppsetningarskrefið er ógilt. Lokaðu leiðsögninni og opnaðu hana aftur úr Leiðsögn um uppsetningu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit SubBil Wizard Mgt ori - Method NextStep - NamedType InvalidStepErr</note>
         </trans-unit>
-        <trans-unit id="Codeunit 3747124654 - Method 548845437 - NamedType 3741120694" size-unit="char" translate="yes" xml:space="preserve">
-          <source>HTTP could not be enabled here. Ask an administrator to enable it in Bifrost Setup, then choose Verify.</source>
-          <target>Ekki var hægt að virkja HTTP hér. Biddu stjórnanda um að virkja það í uppsetningu Bifröst og veldu síðan Staðfesta.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Ekki var hægt að virkja HTTP hér. Biddu stjórnanda um að virkja það í uppsetningu Bifröst og veldu síðan Staðfesta.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit SubBil Wizard Mgt ori - Method OpenHttpSetup - NamedType AskAdministratorTxt</note>
-        </trans-unit>
         <trans-unit id="Codeunit 439973510 - Method 550388558 - NamedType 3683717780" size-unit="char" translate="yes" xml:space="preserve">
           <source>Set up Bifrost Subscription Billing</source>
           <target>Setja upp Bifröst áskriftareikningagerð</target>
@@ -1898,12 +1892,6 @@
           <target>Lokið</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Lokið</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - NamedType DoneTxt</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - NamedType 3712358470" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Needs an administrator</source>
-          <target>Þarfnast stjórnanda</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þarfnast stjórnanda</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - NamedType NeedsAdministratorTxt</note>
         </trans-unit>
         <trans-unit id="Page 667072733 - Control 1850829176 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
           <source>Users also need Foundation's Bifrost permission sets. Assign permission sets to users or through an Entra security group. This wizard does not assign permissions.</source>
@@ -1965,18 +1953,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Aðgangsleiðbeiningar skoðaðar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control AccessSummary - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 667072733 - Control 3679675544 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows whether HTTP is enabled or needs an administrator.</source>
-          <target>Sýnir hvort HTTP sé virkt eða þarfnist stjórnanda.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvort HTTP sé virkt eða þarfnist stjórnanda.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control HttpSummary - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Control 3679675544 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>HTTP</source>
-          <target>HTTP</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=HTTP</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control HttpSummary - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Page 667072733 - Control 3864340406 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Shows that the introduction to subscription operations has been reviewed.</source>
           <target>Sýnir að kynning á áskriftaraðgerðum hafi verið skoðuð.</target>
@@ -1988,36 +1964,6 @@
           <target>Aðgerðir skoðaðar</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Aðgerðir skoðaðar</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control OperationsSummary - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Control 1627599036 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Bifrost needs outbound HTTP for licensing. Foundation enables HTTP for registered apps in Bifrost Setup.</source>
-          <target>Bifröst þarf HTTP út á við fyrir leyfisveitingu. Foundation virkjar HTTP fyrir skráð forrit í uppsetningu Bifröst.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Bifröst þarf HTTP út á við fyrir leyfisveitingu. Foundation virkjar HTTP fyrir skráð forrit í uppsetningu Bifröst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control Http - Property InstructionalText</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Control 1627599036 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>HTTP</source>
-          <target>HTTP</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=HTTP</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control Http - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Control 2349109274 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
-          <source>You do not have permission to change extension settings. Ask an administrator with the SUPER permission set (or write permission on table NAV App Setting) to enable Allow HttpClient Requests for the applications listed above.</source>
-          <target>Þú hefur ekki heimild til að breyta stillingum viðbóta. Biddu kerfisstjóra sem hefur SUPER heimildasamstæðuna (eða skrifheimild á töfluna NAV App Setting) um að virkja Leyfa HttpClient-beiðnir fyrir forritin hér að ofan.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Þú hefur ekki heimild til að breyta stillingum viðbóta. Biddu kerfisstjóra sem hefur SUPER heimildasamstæðuna (eða skrifheimild á töfluna NAV App Setting) um að virkja Leyfa HttpClient-beiðnir fyrir forritin hér að ofan.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control AdminHelp - Property InstructionalText</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Control 2778804623 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Shows whether Allow HttpClient Requests is enabled for this app.</source>
-          <target>Sýnir hvort Leyfa HttpClient-beiðnir sé virkt fyrir þetta forrit.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Sýnir hvort Leyfa HttpClient-beiðnir sé virkt fyrir þetta forrit.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control HttpEnabled - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Control 2778804623 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>HTTP enabled</source>
-          <target>HTTP virkt</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=HTTP virkt</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control HttpEnabled - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 667072733 - Control 3800514526 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
           <source>Bifrost Subscription Billing adds contracts and their lines, billing from proposal to posting, usage billing, price updates, renewals, deferrals, contract analysis and subscription migration to the Subscription domain in Bifrost.</source>
@@ -2066,18 +2012,6 @@
           <target>Skjölun</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Skjölun</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Action Documentation - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Action 3275419427 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Open Foundation's setup wizard, then refresh this app's HTTP status.</source>
-          <target>Opnaðu uppsetningarleiðsögn Foundation og endurnýjaðu síðan HTTP-stöðu þessa forrits.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu uppsetningarleiðsögn Foundation og endurnýjaðu síðan HTTP-stöðu þessa forrits.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Action EnableHttp - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Action 3275419427 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Enable HTTP in Bifrost Setup</source>
-          <target>Virkja HTTP í uppsetningu Bifröst</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Virkja HTTP í uppsetningu Bifröst</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Action EnableHttp - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 667072733 - Action 210777352 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Mark this assisted setup complete and close the wizard.</source>
@@ -2138,18 +2072,6 @@
           <target>Sýna aðgerðir</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Sýna aðgerðir</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Action ShowOperations - Property Caption</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Action 2156087049 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Read this app's HTTP status again without changing it.</source>
-          <target>Lestu HTTP-stöðu þessa forrits aftur án þess að breyta henni.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Lestu HTTP-stöðu þessa forrits aftur án þess að breyta henni.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Action Verify - Property ToolTip</note>
-        </trans-unit>
-        <trans-unit id="Page 667072733 - Action 2156087049 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Verify</source>
-          <target>Staðfesta</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Staðfesta</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Action Verify - Property Caption</note>
         </trans-unit>
         <trans-unit id="PageExtension 991985041 - Action 2055564288 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
           <source>Open the setup guide for Bifrost Subscription Billing.</source>

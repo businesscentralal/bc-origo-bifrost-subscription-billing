@@ -36,6 +36,7 @@ codeunit 95704 "Sub Registration Tst ori"
         Assert.IsTrue(TempApps.Get(AppUnderTestId), 'Bifrost Subscription Billing should register itself with the Bifrost application registry.');
         Assert.AreEqual(AppNameTok, TempApps."App Name", 'The registry should carry the app display name.');
         Assert.AreEqual(0, TempApps."Setup Page Id", 'This app has no setup page of its own.');
+        Assert.IsFalse(TempApps."Http Required", 'This app makes no outbound HTTP calls, so it must register HTTP as not required.');
     end;
 
     /// <summary>
