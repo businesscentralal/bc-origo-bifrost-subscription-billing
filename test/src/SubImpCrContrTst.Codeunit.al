@@ -333,7 +333,7 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
             RequestJson.Add('allowCommentLines', true);
         // The stages run Microsoft's codeunits with Codeunit.Run and use its result, which needs a committed transaction.
         Commit();
-        exit(TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Import.CreateContracts", '', RequestJson, false));
+        exit(TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Import.CreateContracts", '', RequestJson, false, GlobalLanguage()));
     end;
 
     local procedure GetStage(ResponseJson: JsonObject; Index: Integer): JsonObject

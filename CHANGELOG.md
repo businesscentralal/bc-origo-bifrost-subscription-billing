@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-22) - price update proposal from a template without filters; test fixtures on a used company (#208)
+
+- Codeunit `Sub PU Price Update Mgt ori`: a Price Update Template with no filters proposed every open Subscription Line, including lines excluded from price update, the other partner's lines and lines whose Next Price Update is later than the include date. `InitTempServiceCommitmentTable` took the filtered record by value and the filters were lost; it now takes it by var. This deviates on purpose from Microsoft's `Price Update Management`, which still has the fault. Templates with filters were not affected.
+- Test only: new codeunits 95735 `Sub Fixture Clean Tst ori` and 95736 `Sub Fixture Run ori`. 95731 removes its billing lines and restores the confirmation setting and language; 95733 restores Subscription Contract Setup and the Foundation HTTP setting; 95715 sets foreign pending billing lines aside; 95741 restricts its two Recent Item Prices templates to the seeded contract; 95705 and 95709 dispatch in the session language.
 ### Changed (2026-12-22) - HTTP registered as not required (#206)
 
 - Codeunit 10035060 `Sub Registration ori` calls the five-parameter `App Registry ori.AddApp` with `HttpRequired` = false: `app/src` has no `HttpClient`, every type calls Microsoft's Subscription Billing app in-process. Foundation's setup wizard shows the app as "Not needed" ("Ekki þörf") and does not block Next.
