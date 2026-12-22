@@ -349,6 +349,9 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
         RequestText: Text;
         ResponseText: Text;
         ContentType: Text[100];
+        EmptyTaskId: Guid;
+        MessageId: Guid;
+        ResponseTime: Duration;
     begin
         if RequestJsonText <> '' then
             RequestJson.ReadFrom(RequestJsonText);
@@ -356,7 +359,12 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
             RequestJson.Add('billingTemplateCode', TemplateCodeTok);
         RequestJson.WriteTo(RequestText);
         RequestContent.AddText(RequestText);
-        Dispatcher.Execute(Enum::"Message Type ori"::"Subscription.Billing.PreviewDocuments", "Message Version ori"::"1.0", '', 'XSB153', 'application/json', RequestContent, ResponseContent, ContentType, OmitCommit);
+        // The committing path answers in the caller's session language, so the localized assertions read their own language (#208).
+        if OmitCommit then
+            Dispatcher.Execute(Enum::"Message Type ori"::"Subscription.Billing.PreviewDocuments", "Message Version ori"::"1.0", '', 'XSB153', 'application/json', RequestContent, ResponseContent, ContentType, OmitCommit)
+        else
+            Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Subscription.Billing.PreviewDocuments", "Message Version ori"::"1.0", '', 'XSB153', 'application/json',
+                RequestContent, EmptyTaskId, GlobalLanguage(), MessageId, ResponseContent, ContentType, ResponseTime);
         ResponseContent.GetSubText(ResponseText, 1);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The dispatcher must return JSON.');
     end;

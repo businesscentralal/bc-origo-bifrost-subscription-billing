@@ -18,3 +18,14 @@ Audited all 41 AL files in `test/src` for inserts, literal primary keys, tempora
 | Other test codeunits | No persistent fixed-key Insert: contract/help/registration/permission/wizard checks either read data, delegate to the audited libraries, or use temporary Message Argument records. |
 
 The test app's installer and upgrade register its own SUBSCRIPTI suite. No consent, licence, HTTP, production behavior, assertion, warning exclusion or pipeline setting is changed.
+
+## Used company (#208)
+
+| Fixture | Change |
+| --- | --- |
+| 95731 billing lines, confirmation setting, language | Run behind the `Codeunit.Run` boundary of codeunit 95736; rows with a generated X93 contract number and no contract, template or Subscription Line are removed before and after. |
+| 95733 Subscription Contract Setup, Foundation HTTP setting | Snapshot and restore on success and failure. A leftover `BIFT-S115` series value without that No. Series is blanked first. |
+| 95715 invoice tests | Foreign billing lines without template and document are set aside and put back with their keys. |
+| 95741 Recent Item Prices | Templates are restricted to the seeded contract, so leftover lines cannot enter the proposal. |
+
+The test runner rolls each codeunit back, so rows already stored in a company stay there; the tests no longer depend on their absence.

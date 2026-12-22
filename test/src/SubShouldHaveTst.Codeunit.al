@@ -30,9 +30,29 @@ codeunit 95715 "Sub Should Have Tst ori"
         PostedNoTok: Label 'XSBA41PST', Locked = true;
         PackageTok: Label 'XSBA41PKG', Locked = true;
 
+    /// <summary>#208: runs one scenario body inside the fixture boundary of codeunit "Sub Fixture Run ori".</summary>
+    procedure RunScenario(Scenario: Text)
+    begin
+        case Scenario of
+            'FaultForeign':
+                FailWithForeignLinesTaken();
+            'AddLinesToInvoice_DueVendorLine_PersistsBilling':
+                RunAddLinesToInvoice_DueVendorLine_PersistsBilling();
+            'AddLinesToInvoice_NoDueLines_SucceedsWithZero':
+                RunAddLinesToInvoice_NoDueLines_SucceedsWithZero();
+        end;
+    end;
+
     /// <summary>AC01: real vendor contract billing adds persisted lines only to the requested existing invoice.</summary>
     [Test]
     procedure AddLinesToInvoice_DueVendorLine_PersistsBilling()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Should Have Tst ori", 'AddLinesToInvoice_DueVendorLine_PersistsBilling', true);
+    end;
+
+    local procedure RunAddLinesToInvoice_DueVendorLine_PersistsBilling()
     var
         VendorContract: Record "Vendor Subscription Contract";
         SubscriptionHeader: Record "Subscription Header";
@@ -77,6 +97,13 @@ codeunit 95715 "Sub Should Have Tst ori"
     /// <summary>AC01, edge: an invoice of a vendor without due contract lines gains nothing and the call succeeds.</summary>
     [Test]
     procedure AddLinesToInvoice_NoDueLines_SucceedsWithZero()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Should Have Tst ori", 'AddLinesToInvoice_NoDueLines_SucceedsWithZero', true);
+    end;
+
+    local procedure RunAddLinesToInvoice_NoDueLines_SucceedsWithZero()
     var
         ResponseJson: JsonObject;
         RequestJson: JsonObject;
@@ -410,4 +437,13 @@ codeunit 95715 "Sub Should Have Tst ori"
         PurchaseHeader.Modify(true);
         Commit();
     end;
+    // #208: fault injection for codeunit "Sub Fixture Clean Tst ori".
+    local procedure FailWithForeignLinesTaken()
+    var
+        InjectedErr: Label 'Injected invoice fixture failure.', Locked = true;
+    begin
+        Commit();
+        Error(InjectedErr);
+    end;
+
 }

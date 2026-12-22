@@ -16,9 +16,51 @@ codeunit 95731 "Sub Effect Count Tst ori"
         Assert: Codeunit "Library Assert";
         TestLib: Codeunit "Sub Test Lib ori";
 
+    /// <summary>#208: runs one scenario body inside the fixture boundary of codeunit "Sub Fixture Run ori".</summary>
+    procedure RunScenario(Scenario: Text)
+    begin
+        case Scenario of
+            'FaultError':
+                FailAfterSeeding(0);
+            'FaultAssert':
+                FailAfterSeeding(1);
+            'FaultFalseCount':
+                FailAfterSeeding(2);
+            'Scenario_AC02_Help_EN_NamesEveryUnit':
+                RunScenario_AC02_Help_EN_NamesEveryUnit();
+            'Scenario_AC02_Help_IS_NamesEveryUnit':
+                RunScenario_AC02_Help_IS_NamesEveryUnit();
+            'Scenario_AC02_Removal_EN_WritesWithoutConfirmation':
+                RunScenario_AC02_Removal_EN_WritesWithoutConfirmation();
+            'Scenario_AC02_Removal_IS_WritesWithoutConfirmation':
+                RunScenario_AC02_Removal_IS_WritesWithoutConfirmation();
+            'Scenario_AC02_StaleCount_IsIgnored':
+                RunScenario_AC02_StaleCount_IsIgnored();
+            'Scenario_AC02_NegativeLegacyCount_IsIgnored':
+                RunScenario_AC02_NegativeLegacyCount_IsIgnored();
+            'Scenario_AC03_ClearProposal_ContractOnlyCountsLines':
+                RunScenario_AC03_ClearProposal_ContractOnlyCountsLines();
+            'Scenario_AC03_DeleteDocuments_DeduplicatesDocumentKeys':
+                RunScenario_AC03_DeleteDocuments_DeduplicatesDocumentKeys();
+            'Scenario_AC02_EmptyWrite_DoesNotRequireConfirmation':
+                RunScenario_AC02_EmptyWrite_DoesNotRequireConfirmation();
+            'Scenario_AC03_PostDocuments_CountsRequestedEntries':
+                RunScenario_AC03_PostDocuments_CountsRequestedEntries();
+            'Scenario_AC03_Writes_HelpAndOptionalCount_BothLanguages':
+                RunScenario_AC03_Writes_HelpAndOptionalCount_BothLanguages();
+        end;
+    end;
+
     /// <summary>English help names every audited count unit and safe preview.</summary>
     [Test]
     procedure Scenario_AC02_Help_EN_NamesEveryUnit()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC02_Help_EN_NamesEveryUnit', false);
+    end;
+
+    local procedure RunScenario_AC02_Help_EN_NamesEveryUnit()
     begin
         AssertCountHelp(1033, 'Counts ', 'without expectedCount');
     end;
@@ -26,6 +68,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>Icelandic labels name every audited count unit and safe preview.</summary>
     [Test]
     procedure Scenario_AC02_Help_IS_NamesEveryUnit()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC02_Help_IS_NamesEveryUnit', false);
+    end;
+
+    local procedure RunScenario_AC02_Help_IS_NamesEveryUnit()
     begin
         AssertCountHelp(1039, 'Telur ', 'án expectedCount');
     end;
@@ -33,6 +82,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>English removal requests write without irreversible confirmation.</summary>
     [Test]
     procedure Scenario_AC02_Removal_EN_WritesWithoutConfirmation()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC02_Removal_EN_WritesWithoutConfirmation', false);
+    end;
+
+    local procedure RunScenario_AC02_Removal_EN_WritesWithoutConfirmation()
     begin
         AssertRemovalConfirmation(1033);
     end;
@@ -40,6 +96,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>Icelandic removal requests write without irreversible confirmation.</summary>
     [Test]
     procedure Scenario_AC02_Removal_IS_WritesWithoutConfirmation()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC02_Removal_IS_WritesWithoutConfirmation', false);
+    end;
+
+    local procedure RunScenario_AC02_Removal_IS_WritesWithoutConfirmation()
     begin
         AssertRemovalConfirmation(1039);
     end;
@@ -47,6 +110,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>An explicit stale count is accepted and ignored with confirmation enabled.</summary>
     [Test]
     procedure Scenario_AC02_StaleCount_IsIgnored()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC02_StaleCount_IsIgnored', false);
+    end;
+
+    local procedure RunScenario_AC02_StaleCount_IsIgnored()
     var
         Assignment: Record "Item Subscription Package";
         Request: JsonObject;
@@ -68,6 +138,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     [Test]
     procedure Scenario_AC02_NegativeLegacyCount_IsIgnored()
     var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC02_NegativeLegacyCount_IsIgnored', false);
+    end;
+
+    local procedure RunScenario_AC02_NegativeLegacyCount_IsIgnored()
+    var
         Assignment: Record "Item Subscription Package";
         Request: JsonObject;
         Response: JsonObject;
@@ -84,6 +161,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>Contract-only proposal clearing previews selected billing rows.</summary>
     [Test]
     procedure Scenario_AC03_ClearProposal_ContractOnlyCountsLines()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC03_ClearProposal_ContractOnlyCountsLines', false);
+    end;
+
+    local procedure RunScenario_AC03_ClearProposal_ContractOnlyCountsLines()
     var
         BillingLine: Record "Billing Line";
         Request: JsonObject;
@@ -105,6 +189,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>Document deletion counts distinct keys and honors document narrowing.</summary>
     [Test]
     procedure Scenario_AC03_DeleteDocuments_DeduplicatesDocumentKeys()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC03_DeleteDocuments_DeduplicatesDocumentKeys', false);
+    end;
+
+    local procedure RunScenario_AC03_DeleteDocuments_DeduplicatesDocumentKeys()
     var
         BillingLine: Record "Billing Line";
         Request: JsonObject;
@@ -130,6 +221,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     [Test]
     procedure Scenario_AC02_EmptyWrite_DoesNotRequireConfirmation()
     var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC02_EmptyWrite_DoesNotRequireConfirmation', false);
+    end;
+
+    local procedure RunScenario_AC02_EmptyWrite_DoesNotRequireConfirmation()
+    var
         Request: JsonObject;
         Response: JsonObject;
     begin
@@ -145,6 +243,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>Posting confirmation counts array entries and rejects a smaller bound.</summary>
     [Test]
     procedure Scenario_AC03_PostDocuments_CountsRequestedEntries()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC03_PostDocuments_CountsRequestedEntries', false);
+    end;
+
+    local procedure RunScenario_AC03_PostDocuments_CountsRequestedEntries()
     var
         Documents: JsonArray;
         Document: JsonObject;
@@ -289,6 +394,13 @@ codeunit 95731 "Sub Effect Count Tst ori"
     /// <summary>Every former irreversible write retains an optional ignored count and localized write help.</summary>
     [Test]
     procedure Scenario_AC03_Writes_HelpAndOptionalCount_BothLanguages()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Effect Count Tst ori", 'Scenario_AC03_Writes_HelpAndOptionalCount_BothLanguages', false);
+    end;
+
+    local procedure RunScenario_AC03_Writes_HelpAndOptionalCount_BothLanguages()
     begin
         AssertWriteHelp(1033, 'Writes', 'ignored');
         AssertWriteHelp(1039, 'Skrifar', 'hunsuð');
@@ -536,6 +648,30 @@ codeunit 95731 "Sub Effect Count Tst ori"
         Types.Add('Subscription.Billing.CreateDocuments');
         Types.Add('Subscription.Billing.PostDocuments');
         Types.Add('Subscription.Deferral.Release');
+    end;
+
+    // #208: fault injection for codeunit "Sub Fixture Clean Tst ori". The rows are committed before the failure.
+    local procedure FailAfterSeeding(Fault: Integer)
+    var
+        Request: JsonObject;
+        ContractNo: Code[20];
+        InjectedErr: Label 'Injected count fixture failure.', Locked = true;
+    begin
+        ContractNo := NewCode();
+        SeedBillingLine(ContractNo, '', '');
+        SeedBillingLine(ContractNo, '', NewCode());
+        Commit();
+        case Fault of
+            0:
+                Error(InjectedErr);
+            1:
+                Assert.Fail(InjectedErr);
+            2:
+                begin
+                    Request.Add('contractNo', ContractNo);
+                    Assert.AreEqual(99, ConfirmationCount("Message Type ori"::"Subscription.Billing.ClearProposal", '', Request), InjectedErr);
+                end;
+        end;
     end;
 
 }
