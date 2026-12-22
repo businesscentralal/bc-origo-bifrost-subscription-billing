@@ -16,9 +16,51 @@ codeunit 95733 "Sub 115 Status Tst ori"
     var
         Assert: Codeunit "Library Assert";
 
+    /// <summary>#208: runs one scenario body inside the fixture boundary of codeunit "Sub Fixture Run ori".</summary>
+    procedure RunScenario(Scenario: Text)
+    begin
+        case Scenario of
+            'FaultDispatch':
+                FailAfterDispatch(false);
+            'FaultAssert':
+                FailAfterDispatch(true);
+            'Scenario_AC06_Missing_EN':
+                RunScenario_AC06_Missing_EN();
+            'Scenario_AC06_Missing_IS':
+                RunScenario_AC06_Missing_IS();
+            'Scenario_AC06_Blank_EN':
+                RunScenario_AC06_Blank_EN();
+            'Scenario_AC06_Blank_IS':
+                RunScenario_AC06_Blank_IS();
+            'Scenario_AC06_OneSeries_EN':
+                RunScenario_AC06_OneSeries_EN();
+            'Scenario_AC06_OneSeries_IS':
+                RunScenario_AC06_OneSeries_IS();
+            'Scenario_AC02_CustomerSeries':
+                RunScenario_AC02_CustomerSeries();
+            'Scenario_AC02_VendorSeries':
+                RunScenario_AC02_VendorSeries();
+            'Scenario_AC06_Ready_EN':
+                RunScenario_AC06_Ready_EN();
+            'Scenario_AC06_Ready_IS':
+                RunScenario_AC06_Ready_IS();
+            'Scenario_AC02_NoStaleState':
+                RunScenario_AC02_NoStaleState();
+            'Scenario_AC01_OtherAppIgnored':
+                RunScenario_AC01_OtherAppIgnored();
+        end;
+    end;
+
     /// <summary>Missing setup is not ready in English.</summary>
     [Test]
     procedure Scenario_AC06_Missing_EN()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_Missing_EN', false);
+    end;
+
+    local procedure RunScenario_AC06_Missing_EN()
     begin
         Verify(1033, 0, false);
     end;
@@ -26,6 +68,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>Missing setup is not ready in Icelandic.</summary>
     [Test]
     procedure Scenario_AC06_Missing_IS()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_Missing_IS', false);
+    end;
+
+    local procedure RunScenario_AC06_Missing_IS()
     begin
         Verify(1039, 0, false);
     end;
@@ -33,6 +82,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>An install-created blank row is not ready in English.</summary>
     [Test]
     procedure Scenario_AC06_Blank_EN()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_Blank_EN', false);
+    end;
+
+    local procedure RunScenario_AC06_Blank_EN()
     begin
         Verify(1033, 1, false);
     end;
@@ -40,6 +96,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>An install-created blank row is not ready in Icelandic.</summary>
     [Test]
     procedure Scenario_AC06_Blank_IS()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_Blank_IS', false);
+    end;
+
+    local procedure RunScenario_AC06_Blank_IS()
     begin
         Verify(1039, 1, false);
     end;
@@ -47,6 +110,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>The minimum of one subscription series is sufficient in English.</summary>
     [Test]
     procedure Scenario_AC06_OneSeries_EN()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_OneSeries_EN', false);
+    end;
+
+    local procedure RunScenario_AC06_OneSeries_EN()
     begin
         Verify(1033, 2, true);
     end;
@@ -54,6 +124,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>The minimum of one subscription series is sufficient in Icelandic.</summary>
     [Test]
     procedure Scenario_AC06_OneSeries_IS()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_OneSeries_IS', false);
+    end;
+
+    local procedure RunScenario_AC06_OneSeries_IS()
     begin
         Verify(1039, 2, true);
     end;
@@ -61,6 +138,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>A customer series alone enables the app in both languages.</summary>
     [Test]
     procedure Scenario_AC02_CustomerSeries()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC02_CustomerSeries', false);
+    end;
+
+    local procedure RunScenario_AC02_CustomerSeries()
     begin
         Verify(1033, 3, true);
         Verify(1039, 3, true);
@@ -69,6 +153,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>A vendor series alone enables the app in both languages.</summary>
     [Test]
     procedure Scenario_AC02_VendorSeries()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC02_VendorSeries', false);
+    end;
+
+    local procedure RunScenario_AC02_VendorSeries()
     begin
         Verify(1033, 4, true);
         Verify(1039, 4, true);
@@ -77,6 +168,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>Fully configured setup is ready in English.</summary>
     [Test]
     procedure Scenario_AC06_Ready_EN()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_Ready_EN', false);
+    end;
+
+    local procedure RunScenario_AC06_Ready_EN()
     begin
         Verify(1033, 5, true);
     end;
@@ -84,6 +182,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>Fully configured setup is ready in Icelandic.</summary>
     [Test]
     procedure Scenario_AC06_Ready_IS()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC06_Ready_IS', false);
+    end;
+
+    local procedure RunScenario_AC06_Ready_IS()
     begin
         Verify(1039, 5, true);
     end;
@@ -91,6 +196,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>Clearing the last series changes the answer in the same session.</summary>
     [Test]
     procedure Scenario_AC02_NoStaleState()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC02_NoStaleState', false);
+    end;
+
+    local procedure RunScenario_AC02_NoStaleState()
     begin
         Verify(1033, 2, true);
         Verify(1033, 1, false);
@@ -101,6 +213,13 @@ codeunit 95733 "Sub 115 Status Tst ori"
     /// <summary>Another app never receives the Subscription Billing step or next action.</summary>
     [Test]
     procedure Scenario_AC01_OtherAppIgnored()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub 115 Status Tst ori", 'Scenario_AC01_OtherAppIgnored', false);
+    end;
+
+    local procedure RunScenario_AC01_OtherAppIgnored()
     var
         Response: JsonObject;
         ResponseText: Text;
@@ -225,4 +344,16 @@ codeunit 95733 "Sub 115 Status Tst ori"
         Value.Get(Name, Token);
         exit(Token.AsValue().AsText());
     end;
+    // #208: fault injection for codeunit "Sub Fixture Clean Tst ori". The setup is committed before the failure.
+    local procedure FailAfterDispatch(FailAssertion: Boolean)
+    var
+        InjectedErr: Label 'Injected status fixture failure.', Locked = true;
+    begin
+        Verify(1033, 5, true);
+        Commit();
+        if FailAssertion then
+            Assert.Fail(InjectedErr);
+        Error(InjectedErr);
+    end;
+
 }

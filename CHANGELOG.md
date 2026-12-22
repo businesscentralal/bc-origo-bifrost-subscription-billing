@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-22) - price update proposal from a template without filters; test fixtures on a used company (#208)
+
+- Codeunit `Sub PU Price Update Mgt ori`: a Price Update Template with no filters proposed every open Subscription Line, including lines excluded from price update, the other partner's lines and lines whose Next Price Update is later than the include date. `InitTempServiceCommitmentTable` took the filtered record by value and the filters were lost; it now takes it by var. This deviates on purpose from Microsoft's `Price Update Management`, which still has the fault. Templates with filters were not affected.
+- Test only: new codeunits 95735 `Sub Fixture Clean Tst ori` and 95736 `Sub Fixture Run ori`. 95731 removes its billing lines and restores the confirmation setting and language; 95733 restores Subscription Contract Setup and the Foundation HTTP setting; 95715 sets foreign pending billing lines aside; 95741 restricts its two Recent Item Prices templates to the seeded contract; 95705 and 95709 dispatch in the session language.
+
 ### Security (2026-12-20) - licensed-caller guards, series bifrost-support#86 (16 PRs folded, #204)
 
 - One PR lands the 16 caller-guard PRs #176 #178 #183 #185 #186 #188 #190 #193 #195 #196 #197 #198 #200 #201 #202 #203. Their entries follow.

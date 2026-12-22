@@ -81,11 +81,12 @@ Tests:
 - #149: 95790 `Sub 149 Guard Tst ori`, 95791 permission set `Sub 149 Test ori`.
 - #150: 95750 `Sub 150 Guard Tst ori`, 95751 permission set `Sub 150 Test ori`.
 - #152: 95781 `Sub CrDocs Guard Tst ori`; #144: 95797 `Sub CrInvoice Guard Tst ori` (both folded in #204).
-- Free: 95735-95739, 95744-95749, 95752-95757, 95760-95764, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799 (also check open sibling PRs)
-- Free: 95735-95739, 95744-95749, 95752-95757, 95760-95766, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799
-- Free: 95735-95739, 95744-95766, 95769, 95781-95799
+- 95735 `Sub Fixture Clean Tst ori`, 95736 `Sub Fixture Run ori` (#208; fixtures leave a used company unchanged)
+- Free: 95737-95739, 95744-95749, 95752-95757, 95760-95764, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799 (also check open sibling PRs)
+- Free: 95737-95739, 95744-95749, 95752-95757, 95760-95766, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799
+- Free: 95737-95739, 95744-95766, 95769, 95781-95799
 - 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
-- Free: 95735-95739, 95744-95768, 95781-95799
+- Free: 95737-95739, 95744-95768, 95781-95799
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**

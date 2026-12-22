@@ -199,8 +199,10 @@ codeunit 10035076 "Sub PU Price Update Mgt ori"
     /// Source: src/Apps/W1/Subscription Billing/App/Contract Price Update/Codeunits/PriceUpdateManagement.Codeunit.al,
     /// microsoft/BCApps releases/28.x, commit a674a13.
     /// Change requested from Microsoft: none of its own; it goes with GetAndApplyFiltersOnServiceCommitment.
+    /// Deviation from Microsoft (#208): the lines are passed by var. By value the default filters were lost, so a template
+    /// without filters proposed every open Subscription Line, including excluded ones and the other partner's.
     /// </summary>
-    local procedure InitTempServiceCommitmentTable(ServiceCommitment: Record "Subscription Line"; var TempServiceCommitment: Record "Subscription Line" temporary)
+    local procedure InitTempServiceCommitmentTable(var ServiceCommitment: Record "Subscription Line"; var TempServiceCommitment: Record "Subscription Line" temporary)
     begin
         TempServiceCommitment.Reset();
         TempServiceCommitment.DeleteAll(false);

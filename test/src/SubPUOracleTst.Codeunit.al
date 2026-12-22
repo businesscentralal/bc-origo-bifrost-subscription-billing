@@ -56,6 +56,8 @@ codeunit 95741 "Sub PU Oracle Tst ori"
         TestLib.Initialize();
         SeedVendorScenario(VendorContract);
         TestLib.CreatePriceUpdateTemplate(PriceUpdateTemplate, Enum::"Service Partner"::Vendor, Enum::"Price Update Method"::"Recent Item Prices", 0, '<0D>', '<1Y>', '<12M>');
+        VendorContract.SetRange("No.", VendorContract."No.");
+        TestLib.WriteTemplateFilter(PriceUpdateTemplate, PriceUpdateTemplate.FieldNo("Subscription Contract Filter"), VendorContract.GetView(false));
         // [WHEN] Microsoft's page and the copy create the proposal on the same data.
         TestLib.RunMicrosoftCreateProposal(PriceUpdateTemplate.Code, CalcDate('<1Y>', WorkDate()), WorkDate());
         TestLib.TakeProposal(PriceUpdateTemplate.Code, TempMicrosoftLine);
@@ -139,6 +141,8 @@ codeunit 95741 "Sub PU Oracle Tst ori"
         TestLib.Initialize();
         SeedCustomerScenario(CustomerContract);
         TestLib.CreatePriceUpdateTemplate(PriceUpdateTemplate, Enum::"Service Partner"::Customer, PriceUpdateMethod, UpdateValuePct, '<0D>', '<1Y>', '<12M>');
+        // Without a template filter Microsoft's action also proposes excluded lines that other tests left behind (#208).
+        TestLib.RestrictTemplateToContract(PriceUpdateTemplate, CustomerContract."No.");
         // [WHEN] Microsoft's page creates the proposal, and then the copy creates it again on the same data.
         TestLib.RunMicrosoftCreateProposal(PriceUpdateTemplate.Code, CalcDate('<1Y>', WorkDate()), WorkDate());
         TestLib.TakeProposal(PriceUpdateTemplate.Code, TempMicrosoftLine);
