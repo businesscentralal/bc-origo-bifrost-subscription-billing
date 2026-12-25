@@ -433,5 +433,67 @@ Invoke-ReleaseScenario 'Scenario_MissingArchiveDownloadUrl' {
     }
 }
 
+# #211: malformed include input is refused before any lookup. A valid Apps entry comes first where the
+# shape allows it, so a check that runs entry by entry would reach the lookups.
+$malformedText = 'Release artifacts JSON is malformed. Required shape: {"include":[{"name","url","atype","project"}]}.'
+$appsJson = New-ReleaseEntry $appsName $appsUrl 'Apps' $project | ConvertTo-Json -Compress
+$dependencyJson = $dependency | ConvertTo-Json -Compress
+$malformedIncludes = [ordered]@{
+    'AC01_IncludeNull'         = 'null'
+    'AC01_IncludeNumber'       = '42'
+    'AC01_IncludeText'         = '"Apps"'
+    'AC01_IncludeBoolean'      = 'true'
+    'AC01_IncludeObject'       = $appsJson
+    'AC02_EntryNull'           = "[$appsJson,null]"
+    'AC02_OnlyEntryNull'       = '[null]'
+    'AC02_EntryNumber'         = "[$appsJson,42]"
+    'AC02_EntryText'           = "[$appsJson,`"Apps`"]"
+    'AC02_EntryBoolean'        = "[$appsJson,true]"
+    'AC02_EntryArray'          = "[$appsJson,[$dependencyJson]]"
+    'AC02_OnlyEntryArray'      = "[[$appsJson]]"
+    'AC02_EntryEmptyObject'    = "[$appsJson,{}]"
+    'AC02_AtypeMissing'        = "[$appsJson,{`"name`":`"n`",`"url`":`"u`",`"project`":`"p`"}]"
+    'AC02_AtypeNull'           = "[$appsJson,{`"name`":`"n`",`"atype`":null}]"
+    'AC02_AtypeEmpty'          = "[$appsJson,{`"name`":`"n`",`"atype`":`"`"}]"
+    'AC02_AtypeWhitespace'     = "[$appsJson,{`"name`":`"n`",`"atype`":`" \t `"}]"
+    'AC02_AtypeNumber'         = "[$appsJson,{`"name`":`"n`",`"atype`":42}]"
+    'AC02_AtypeBoolean'        = "[$appsJson,{`"name`":`"n`",`"atype`":true}]"
+    'AC02_AtypeArray'          = "[$appsJson,{`"name`":`"n`",`"atype`":[`"Dependencies`"]}]"
+    'AC02_AtypeObject'         = "[$appsJson,{`"name`":`"n`",`"atype`":{`"value`":`"Apps`"}}]"
+}
+foreach ($case in $malformedIncludes.GetEnumerator()) {
+    Invoke-ReleaseScenario "Scenario_211$($case.Key)_IsRefused" {
+        $lookup = New-SameRunLookup '4242' $expectedName $testsUrl
+        $message = $null
+        try { Resolve-BifrostReleaseTestApps -ArtifactsJson "{`"include`":$($case.Value)}" -GetArtifact $lookup.GetArtifact -GetRunArtifacts $lookup.GetRunArtifacts | Out-Null }
+        catch { $message = $_.Exception.Message }
+        Assert-Release ($null -ne $message) 'the malformed include was accepted'
+        Assert-Release ($message -ceq $malformedText) "the refusal text was: $message"
+        Assert-Release ($lookup.ArtifactCalls.Count -eq 0 -and $lookup.RunCalls.Count -eq 0) 'a lookup was called before the refusal'
+    }
+}
+
+# #211: the expected texts are the output of the resolver at b2b2b2c, before the include check.
+$testAppsJson = New-ReleaseEntry $legacyName $testsUrl 'TestApps' $project | ConvertTo-Json -Compress
+$otherTypeJson = '{"name":"n","url":"u","atype":"PowerPlatformSolution","project":"p"}'
+$dateTypeJson = '{"name":"n","atype":"2026-12-25T00:00:00Z"}'
+$validIncludes = [ordered]@{
+    'AC04_EmptyArray'          = @('[]', '[]', 0)
+    'AC03_OneApps'             = @("[$appsJson]", "[$appsJson,$testAppsJson]", 1)
+    'AC03_AppsAndDependencies' = @("[$appsJson,$dependencyJson]", "[$appsJson,$testAppsJson,$dependencyJson]", 1)
+    'AC03_OnlyDependencies'    = @("[$dependencyJson]", "[$dependencyJson]", 0)
+    'AC03_UnknownAtype'        = @("[$otherTypeJson]", "[$otherTypeJson]", 0)
+    'AC03_DateLikeAtype'       = @("[$dateTypeJson]", "[$dateTypeJson]", 0)
+}
+foreach ($case in $validIncludes.GetEnumerator()) {
+    Invoke-ReleaseScenario "Scenario_211$($case.Key)_IsUnchanged" {
+        $inputInclude, $expectedInclude, $expectedCalls = $case.Value
+        $lookup = New-SameRunLookup '4242' $expectedName $testsUrl
+        $json = Resolve-BifrostReleaseTestApps -ArtifactsJson "{`"include`":$inputInclude}" -GetArtifact $lookup.GetArtifact -GetRunArtifacts $lookup.GetRunArtifacts
+        Assert-Release ($json -ceq "{`"include`":$expectedInclude}") "the result was: $json"
+        Assert-Release ($lookup.ArtifactCalls.Count -eq $expectedCalls -and $lookup.RunCalls.Count -eq $expectedCalls) 'the number of lookups changed'
+    }
+}
+
 if ($failures.Count) { throw ("Bifrost pipeline contract failed:`n- " + ($failures -join "`n- ")) }
 Write-Host 'Bifrost pipeline contract passed: sequential builds, shared identity, Test republish wiring, production internals stripping, cleanup, signing request, settings sync, upgrade modes and TestApps release asset.'
