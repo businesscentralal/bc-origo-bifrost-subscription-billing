@@ -10,7 +10,7 @@ operation that otherwise sits behind a page action (contracts, billing runs, usa
 
 ## In scope
 - Message types over Microsoft Subscription Billing objects and the app's registration with Foundation.
-- No setup page of its own: `Sub Registration ori` registers with setup page id `0` (test
+- No setup page of its own: `Sub Registration ori` registers with setup page id `0` and HTTP not required (test
   `Sub Registration Tst ori`). The assisted-setup wizard `SubBil Setup Wizard ori` is opened only by one
   Related action on Foundation's Bifrost page (pageextension `Bifrost SubBil Setup ori`, #112).
 
@@ -19,7 +19,7 @@ operation that otherwise sits behind a page action (contracts, billing runs, usa
   `Data.Records.*`).
 
 ## Neighbours and ownership
-- Depends on Foundation 28.0.20 and Microsoft Subscription Billing 28.2 (app.json).
+- Depends on Foundation 28.0.26 and Microsoft Subscription Billing 28.2 (app.json).
 - Setup follows Foundation's platform rules: setup notifications live only on Foundation's `Setup ori` page and
   this app raises none (this repo's CLAUDE.md "Setup Notifications").
 - No setup table, no Secret Store entry, no external service, API key or outbound HTTP: every type calls

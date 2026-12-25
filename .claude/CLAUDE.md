@@ -94,7 +94,7 @@ on Bifröst Foundation's `Setup ori` page ("Bifrost Setup"), and their single ac
 wizard". This app never raises a `Notification` of its own. It makes itself known to Foundation
 instead: codeunit `Sub Registration ori` subscribes to `App Registry ori.OnRegisterApps` and calls
 `AddApp` with this app's module id, its display name and setup page id `0` (this app has no setup
-page). If a setup page is ever added here, pass its `Page::` id in that same call.
+page) and `HttpRequired` = false (no `HttpClient` in `app/src`, #206). If a setup page is ever added here, pass its `Page::` id in that same call; if the app ever makes its own outbound HTTP calls, pass true.
 
 ## Target BC Version
 28.x (application/platform 28.0.0.0, runtime 17.0)
@@ -106,7 +106,7 @@ Repository: bc-origo-bifrost-subscription-billing
 Default branch: main
 
 ## Dependencies
-- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.22.0 minimum; includes the public `Help Apps Events ori.OnGetAppStatus` event and status builder used by #115)
+- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.26.0 minimum for the five-parameter `App Registry ori.AddApp` (#206); includes the public `Help Apps Events ori.OnGetAppStatus` event and status builder used by #115)
 - Subscription Billing (Microsoft, 28.2.0.0; application floor 28.2.0.0)
 
 ## Naming Rules
