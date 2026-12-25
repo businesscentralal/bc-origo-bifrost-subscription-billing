@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-25) - malformed release input stops Create release (#211)
+
+- `tools/Resolve-BifrostReleaseTestApps.ps1`: the release artifact list is refused with the existing "Release artifacts JSON is malformed" text when `include` is not an array, or when an entry is not an object or has no non-blank text `atype`. Before, such input was ignored and a release could be made without its test app. The whole list is checked before any GitHub lookup. Valid lists and an empty array give the same result as before.
+- Test only: `tools/Test-BifrostPipeline.ps1` has 21 refusal scenarios and 6 exact-output scenarios (`Scenario_211*`). No new objects.
+
 ### Fixed (2026-12-22) - price update proposal from a template without filters; test fixtures on a used company (#208)
 
 - Codeunit `Sub PU Price Update Mgt ori`: a Price Update Template with no filters proposed every open Subscription Line, including lines excluded from price update, the other partner's lines and lines whose Next Price Update is later than the include date. `InitTempServiceCommitmentTable` took the filtered record by value and the filters were lost; it now takes it by var. This deviates on purpose from Microsoft's `Price Update Management`, which still has the fault. Templates with filters were not affected.
