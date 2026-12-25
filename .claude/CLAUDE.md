@@ -41,7 +41,7 @@ App:
 - 10035073 codeunit `Sub Con Merge Impl ori` and enum value `Subscription.Contract.MergeLines` (#50)
 - 10035074 codeunit `Sub Con Merge Mgt ori` (Microsoft merge copy, #50)
 - 10035087 codeunit `Sub PU Perform Confirm ori` (#91; the Msg Confirm ori counter of Subscription.PriceUpdate.Perform)
-- 10035089 pageextension `Bifrost SubBil Setup ori` (#112; Related action after BifrostSetup on Foundation's `Bifrost ori` page, opens the setup wizard; Foundation floor 28.0.20.0)
+- 10035089 pageextension `Bifrost SubBil Setup ori` (#112; Related action after BifrostSetup on Foundation's `Bifrost ori` page, opens the setup wizard; Foundation floor 28.0.26.0)
 - 10035088 codeunit `Sub Configured ori` (#98; company number-series gate for the 33 Subscription.* types)
 - 10035090 codeunit `Sub App Status ori` (#115; read-only Help.Apps.Get status subscriber)
 - Free codeunit: 10035089
