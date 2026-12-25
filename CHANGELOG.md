@@ -2,13 +2,171 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-25) - malformed release input stops Create release (#211)
+
+- `tools/Resolve-BifrostReleaseTestApps.ps1`: the release artifact list is refused with the existing "Release artifacts JSON is malformed" text when `include` is not an array, or when an entry is not an object or has no non-blank text `atype`. Before, such input was ignored and a release could be made without its test app. The whole list is checked before any GitHub lookup. Valid lists and an empty array give the same result as before.
+- Test only: `tools/Test-BifrostPipeline.ps1` has 21 refusal scenarios and 6 exact-output scenarios (`Scenario_211*`). No new objects.
+
+### Fixed (2026-12-22) - price update proposal from a template without filters; test fixtures on a used company (#208)
+
+- Codeunit `Sub PU Price Update Mgt ori`: a Price Update Template with no filters proposed every open Subscription Line, including lines excluded from price update, the other partner's lines and lines whose Next Price Update is later than the include date. `InitTempServiceCommitmentTable` took the filtered record by value and the filters were lost; it now takes it by var. This deviates on purpose from Microsoft's `Price Update Management`, which still has the fault. Templates with filters were not affected.
+- Test only: new codeunits 95735 `Sub Fixture Clean Tst ori` and 95736 `Sub Fixture Run ori`. 95731 removes its billing lines and restores the confirmation setting and language; 95733 restores Subscription Contract Setup and the Foundation HTTP setting; 95715 sets foreign pending billing lines aside; 95741 restricts its two Recent Item Prices templates to the seeded contract; 95705 and 95709 dispatch in the session language.
+
+### Security (2026-12-20) - licensed-caller guards, series bifrost-support#86 (16 PRs folded, #204)
+
+- One PR lands the 16 caller-guard PRs #176 #178 #183 #185 #186 #188 #190 #193 #195 #196 #197 #198 #200 #201 #202 #203. Their entries follow.
+- No Obsolete in this series (ruling bifrost-support#86 7891453579): the `[Obsolete]` attribute is removed from `PerformWrite` in `Sub PU SetFilter Impl ori` (10035048, merged by #191), `Sub Bil PrvDocs Impl ori` (10035047) and from `CreateVendorInvoice` in `Sub Vend CrInvoice Impl ori` (10035043). Signatures are unchanged. `tools/Test-NoObsolete.ps1` is restored to its content before #191 (no allow-list), so it fails on any Obsolete again.
+- Test only: codeunit 95770 `Sub Test Library ori` runs all 14 guarded types it serves through `Dispatcher ori` (`RunsThroughDispatcher`); only Deferral.Release and Analysis.Recalculate stay in the direct case. `SubLineGetLinesTst` keeps the #142, #148 and #143 refusal tests with per-type helper names.
+
+### Security (2026-12-20) - MergeLines needs a licensed caller (#171)
+
+- Codeunit 10035073 `Sub Con Merge Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `OnRun` and the public `PerformWrite` also start with `AssertIsLicensed()`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. `PerformWrite` stays public (backward compatible). No new object IDs.
+- Test only: `Subscription.Contract.MergeLines` is added to `RunsThroughDispatcher` in codeunit 95770 `Sub Test Library ori`; codeunit 95710 `Sub Test Lib ori` gets an `Invoke` overload with a processing language (same as #172). The 8 refusal tests in 95720 assert the same text on the dispatcher response (code `BusinessCentralError`, `ConflictingIdentifiers` for different contracts). New: `Scenario_171AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (OnRun, ExecuteBifrostTask, PerformWrite; lines stay open, no new Subscription, no response). The two MergeLines happy-path tests now run through `Dispatcher ori` (AC3).
+
+### Security (2026-12-20) - DeleteDocuments needs a licensed caller (#163)
+
+- Codeunit 10035065 `Sub Bil DelDocs Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`, and the public `PerformWrite` (also reached from `OnRun`) starts with it too. `PerformWrite` stays public (AppSource compatibility, AS0022). No new objects.
+- Tests: `Sub Bil Undo Tst ori` calls OnRun, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary argument (EN and IS) and checks nothing is deleted; `DeleteDocuments_ReturnsBillingLineToProposal` is the existing positive dispatcher test. The two direct `PerformWrite` calls in `Sub Refusal Tst ori` now go through `Dispatcher ori`.
+
+### Security (2026-12-20) - Usage.Process needs a licensed caller (#160)
+
+- Codeunit 10035054 `Sub Usg Process Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Usage.Process` through `Dispatcher ori` (local `RunsThroughDispatcher` list); codeunit 95710 `Sub Test Lib ori` gets an `Invoke` overload with a processing language. The former `asserterror` unknown-step test in 95777 asserts the dispatcher refusal. New tests in 95777: `Scenario_160AC02_UnlicensedDirectCall_IsRefused_EN/_IS`. AC3 is covered by the existing `Connect_ThenProcess_CreatesUsageBilling` in 95713, which sends `Subscription.Usage.Process` through the dispatcher.
+
+### Fixed (2026-12-20) - Subscription.Usage.ImportData requires a licensed caller (#159)
+
+- `Sub Usg Import Impl ori.PerformWrite` (and so OnRun) starts with `Argument.AssertIsLicensed()`; a direct call from another app is refused with the licence error and writes nothing. No new objects.
+- Tests: `Scenario_159AC02_UnlicensedDirectCall_IsRefused_EN/_IS`; ImportData tests now run through `Dispatcher ori` (`RunsThroughDispatcher` helper and `Sub Test Lib ori.Invoke` language overload, same shape as PR #174).
+
+### Security (2026-12-20) - Subscription.Renewal.Extend needs a licensed caller (#157)
+
+- Codeunit 10035051 `Sub Ren Extend Impl ori`: `OnRun`, `ExecuteBifrostTask` and the public `PerformWrite` now start with `Argument.AssertIsLicensed()`, so another app can no longer extend a Subscription through them without `Message Task ori`. `PerformWrite` stays public (AppSource compatibility). No new object IDs.
+- Tests only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Renewal.Extend` through `Dispatcher ori` (new local `RunsThroughDispatcher` list and `AssertRefusal`); `Sub Renewal Tst ori` gains the unlicensed direct-call test in 1033 and 1039.
+
+### Fixed (2026-12-20) - PreviewDocuments refuses unlicensed direct callers (#153, audit bifrost-support#86)
+
+- Codeunit 10035047 `Sub Bil PrvDocs Impl ori` (`Subscription.Billing.PreviewDocuments`): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), of `OnRun` and of the public `PerformWrite`. `PerformWrite` stays public, not Obsolete (#204) (making it `internal` breaks the AppSource baseline, AppSourceCop AS0022). Another app can no longer read the billing proposal preview without going through `Message Task ori`. Behaviour for licensed callers (Dispatcher, MCP) is unchanged. No docs impact.
+- Test codeunit 95709 `Sub Bil PrvDocs SkipTst ori`: the five tests that called `PerformWrite` directly now go through `Dispatcher ori` (Execute, OmitCommit); new tests check that Codeunit.Run, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary argument raise the licence error in 1033 and 1039 (and under O365 Basic + `BIFROST Full ori`) with no answer and an unchanged Billing Line count, and that the type succeeds through the dispatcher. No new object IDs.
+
+### Security (2026-12-20) - CreateProposal needs a licensed caller (#151)
+
+- Codeunit 10035045 `Sub Bil CrProposal Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Billing.CreateProposal` through `Dispatcher ori` (local `RunsThroughDispatcher` list; sibling caller-guard PRs add their own lines). Codeunit 95710 gets an `Invoke` overload with a processing language. `Scenario_AC05_CreateProposal_UnknownTemplate_IsRefused` asserts the error code and template on the dispatcher response. New tests in 95775: `Scenario_151AC02_UnlicensedDirectCall_IsRefused_EN/_IS`.
+
+### Security (2026-12-20) - VendorContract.GetLines needs a licensed caller (#148)
+
+- Codeunit 10035042 `Sub Vend GetLines Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `OnRun` and the public `PerformWrite` also start with `AssertIsLicensed()`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. `PerformWrite` stays public (backward compatible). No new object IDs.
+- Test only: `Subscription.VendorContract.GetLines` is added to `RunsThroughDispatcher` in codeunit 95770 `Sub Test Library ori`; the dispatcher plumbing (`Invoke` overload with a processing language, `AssertRefusal`) is the same as #171. New: `Scenario_148AC02_UnlicensedDirectCall_IsRefused_EN/_IS` in `SubLineGetLinesTst` (OnRun, ExecuteBifrostTask, PerformWrite; no line attached, no response). The existing `Scenario_AC02_VendorContractGetLines_AttachesOnlySelectedLines` and `..._AttachesAllCandidates` now run through `Dispatcher ori` (AC3, asserts linesAttached).
+
+### Fixed (2026-12-20) - Subscription.Billing.CreateDocuments requires a licensed caller (#152)
+
+- `Sub Bil CrDocs Impl ori` (10035046): `OnRun`, `ExecuteBifrostTask` and `PerformWrite` start with `AssertIsLicensed()` (the guard now runs before `AssertVersion1()`). The released public `CreateDocumentsFromProposal` keeps its signature but refuses with Foundation's licence error (no licensed caller); the work moved to a local procedure that only the guarded `PerformWrite` calls.
+- Tests: new codeunit 95781 `Sub CrDocs Guard Tst ori` (all four direct entries, 1033 and 1039, proposal rows, headers, posted invoices and archive unchanged). `Subscription.Billing.CreateDocuments` tests now run through `Dispatcher ori` (`RunsThroughDispatcher`, language-aware `Sub Test Lib ori.Invoke`).
+- No new object IDs in the app; test codeunit 95781 is new.
+
+### Security (2026-12-20) - Subscription.Renewal.CreateQuote needs a licensed caller (#158)
+
+- Codeunit 10035052 `Sub Ren CrQuote Impl ori`: `OnRun`, `ExecuteBifrostTask` and the public `PerformWrite` now start with `Argument.AssertIsLicensed()`, so another app can no longer build renewal lines or a renewal sales quote through them without `Message Task ori`. `PerformWrite` stays public (AppSource compatibility). No new app object IDs.
+- Tests only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Renewal.CreateQuote` through `Dispatcher ori` (new local `RunsThroughDispatcher` list and `AssertRefusal`, same shape as #157); `Sub Test Lib ori.Invoke` gains a language overload so the 1039 renewal oracles still run in Icelandic; `Sub Renewal Tst ori` gains the unlicensed direct-call test in 1033 and 1039, and the `Sub Refusal Tst ori` CreateQuote refusal runs through the dispatcher.
+- New test objects: codeunit 95758 `Sub CrQuote Guard Tst ori` (Restrictive; a caller with only `BIFROST Full ori` is refused with the licence error in 1033 and 1039) and permission set 95759 `Sub CrQuoteGd ori`.
+
+### Security (2026-12-20) - Contract.PreviewInvoice needs a licensed caller (#145)
+
+- Codeunit 10035039 `Sub Con PrvInvoice Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Contract.PreviewInvoice` through `Dispatcher ori` (local `RunsThroughDispatcher` list, one type per line, shared with the sibling caller-guard issues #142-#172). Codeunit 95710 `Sub Test Lib ori` gets the `Invoke` overload with a processing language (same as #172). The PreviewInvoice refusal block in 95723 `Sub Refusal Tst ori` now goes through the dispatcher with the same code, parameter and value assertions. New tests in 95774 `Sub Invoice Tst ori`: `Scenario_145AC02_UnlicensedDirectCall_IsRefused_EN/_IS`; `Scenario_AC04_ContractPreviewInvoice_LeavesNothingBehind` also asserts status Success (AC3).
+
+### Fixed (2026-12-20) - Contract.CreateInvoice refuses an unlicensed direct caller (#144, bifrost-support#86)
+
+- `Sub Con CrInvoice Impl ori` (10035038): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (before `AssertVersion1`), the public `PerformWrite` and `OnRun`, so another app cannot bill a contract without a licensed caller.
+- Tests: new codeunit 95797 `Sub CrInvoice Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; no sales document or billing line written). `Sub Test Library ori`.Run now sends CreateInvoice through `Dispatcher ori`, so the existing CreateInvoice tests are the licensed path.
+
+### Security (2026-12-20) - vendor CreateInvoice caller guard (#149)
+
+- `Sub Vend CrInvoice Impl ori`: `ExecuteBifrostTask`, `PerformWrite` and `OnRun` now call `AssertIsLicensed` first. The work moved to the internal `CreateInvoiceForArgument`, which is guarded too.
+- Public `CreateVendorInvoice(...)` keeps its signature and is not Obsolete (#204); direct calls are now refused with the licence error before any read or write. Use `Subscription.VendorContract.CreateInvoice` through the Bifröst dispatcher. Licensed dispatcher callers behave as before.
+- Test codeunit 95790 `Sub 149 Guard Tst ori` and test-only permission set 95791 `Sub 149 Test ori` (1033/1039, empty input, restricted role; state unchanged). `Sub Test Library ori.Run` routes this type through the dispatcher. No new user-facing text; no docs impact.
+
+### Security (2026-12-20) - Line.Create needs a licensed caller (#142)
+
+- Codeunit 10035036 `Sub Line Create Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Line.Create` through `Dispatcher ori` (local `RunsThroughDispatcher` list). New tests `Scenario_142AC02_UnlicensedDirectCall_IsRefused_EN/_IS` in codeunit 95773. No new objects.
+
+### Security (2026-12-20) - vendor PreviewInvoice caller guard (#150)
+
+- `Sub Vend PrvInv Impl ori`: `ExecuteBifrostTask` (licence check now before the version check), the public `PerformWrite` and `OnRun` call `AssertIsLicensed` first. Public API unchanged; licensed dispatcher callers behave as before.
+- Test codeunit 95750 `Sub 150 Guard Tst ori` and test-only permission set 95751 `Sub 150 Test ori` (1033/1039, empty input, restricted role; state unchanged). `Sub Test Library ori.Run` routes this type through the dispatcher, so the existing `Scenario_AC04_VendorContractPreviewInvoice_LeavesNothingBehind` is the positive dispatcher test. No new user-facing text; no docs impact.
+
+### Security (2026-12-20) - Contract.GetLines needs a licensed caller (#143)
+
+- Codeunit 10035037 `Sub Con GetLines Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `OnRun` and the public `PerformWrite` also start with `AssertIsLicensed()`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. `PerformWrite` stays public (backward compatible). No new object IDs.
+- Test only: `Subscription.Contract.GetLines` is added to `RunsThroughDispatcher` in codeunit 95770 `Sub Test Library ori` (all fixtures and `SubRefusalTst` now reach it through `Dispatcher ori`). New in `SubLineGetLinesTst`: `Scenario_143AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (OnRun, ExecuteBifrostTask, PerformWrite; nothing attached, no response) and `Scenario_143AC03_DispatcherGetLines_AttachesLine`. No new user-facing text or docs impact.
+
+### Fixed (2026-12-20) - require a licensed caller for Subscription.PriceUpdate.CreateProposal (#155)
+
+- `Sub PU CrProposal Impl ori` (10035049) now checks the licensed caller first in OnRun, ExecuteBifrostTask (before the version check) and the released public PerformWrite procedure. PerformWrite stays public (AppSource compatibility, AS0022).
+- Test only: codeunit 95742 `Sub PU Proposal Tst ori` gains `CreateProposal_UnlicensedDirectCall_IsRefused_EN`/`_IS`. Each calls OnRun, ExecuteBifrostTask and PerformWrite directly on an unlicensed temporary argument and checks the licence error (1033/1039), no new Contract Price Update Line and no response content. Licensed dispatcher coverage stays in `CreateProposal_Response_ReportsCreatedLinesAndDates`. No new object IDs, no new user-facing text, no docs impact.
+### Fixed (2026-12-20) - Subscription.Contract.UpdateLineDates refuses unlicensed direct callers (#146)
+
+- `OnRun` and the public `PerformWrite` of codeunit 10035040 "Sub Con UpdDates Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. Existing tests already go through the dispatcher (AC3/AC4). Tests: `Scenario_146AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
+### Security (2026-12-20) - PriceUpdate.Perform needs a licensed caller (#156)
+
+- Codeunit 10035050 `Sub PU Perform Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with the guard, as does `OnRun`.
+- Test only: codeunit 95743 `Sub PU Perform Tst ori` calls OnRun, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary argument in 1033 and 1039 and checks nothing is written. The positive dispatcher tests (`Perform_LineBilledUpToTheUpdate_UpdatesSubscriptionLineAndArchives`, `Perform_CommittingRun_KeepsAFailedLineAndAnswersError`) already cover the licensed path. No new object IDs.
+### Fixed (2026-12-20) - Subscription.Usage.DisconnectSubscription requires a licensed caller (#165)
+
+- `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and the public `PerformWrite` of codeunit 10035067 "Sub Usg Disconnect Impl ori". No new objects. Tests: unlicensed direct-call refusal (EN/IS), OmitCommit positive run; refusal tests use the dispatcher.
+### Security (2026-12-20) - vendor invoice caller guard (#166)
+
+- `Subscription.VendorContract.AddLinesToInvoice` requires a licensed dispatcher caller before version checks, request parsing or writes through `ExecuteBifrostTask`, `PerformWrite` and `OnRun`. Licensed callers retain the same public API and behaviour. The existing structured-refusal regression now invokes the public dispatcher.
+- Test codeunit 95766 `Sub 166 Guard Tst ori` checks all three direct paths in 1033/1039 with valid, empty and unsupported-version input, including the restricted Bifrost role, and verifies unchanged invoice, subscription and billing state. Test-only permission set 95765 `Sub 166 Test ori` grants execution. Existing `AddLinesToInvoice_DueVendorLine_PersistsBilling` retains dispatcher success coverage. No new product object IDs or user-facing text; no docs impact.
+### Fixed (2026-12-20) - Subscription.Usage.ConnectSubscriptions refuses callers that bypass the dispatcher (#164, bifrost-support#86)
+
+`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035066 "Sub Usg Connect Impl ori"; `PerformWrite` stays public for AppSource compatibility (AppSourceCop AS0022) and refuses an unlicensed argument itself. New test `Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing`. No new objects.
+
+### Fixed (2026-12-20) - require a licensed caller for contract line removal (#169)
+
+- `Sub Con RemoveLine Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask and the released public PerformWrite procedure. The public API stays compatible.
+- New test objects: codeunit 95768 `Sub RemoveLine Guard Tst ori` and permission set 95767 `Sub Guard Test ori`. Tests cover all three unlicensed entry points without deleting, detaching or responding, a restricted caller, and licensed dispatcher removal with OmitCommit=true. Existing dispatcher coverage retains OmitCommit=false. No new user-facing text or docs impact.
+
+### Fixed (2026-12-20) - Subscription.PriceUpdate.SetTemplateFilter refuses unlicensed direct callers (#154)
+
+- `OnRun` and the public `PerformWrite` of codeunit 10035048 "Sub PU SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. The released public `PerformWrite` signature is Obsolete Pending; current entry points use a private write method, and the compatibility wrapper retains the licensed-caller refusal. Tests: `Scenario_154AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
+### Fixed (2026-12-20) - RemoveItemAssignment refuses unlicensed direct callers (#170, audit bifrost-support#86)
+
+- Codeunit 10035072 `Sub Pkg RemoveItem Impl ori` (`Subscription.Package.RemoveItemAssignment`): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), and `OnRun` and the public `PerformWrite` start with `Argument.AssertIsLicensed()`. `PerformWrite` stays public: making it `internal` breaks the AppSource baseline (AppSourceCop AS0022). Another app can no longer delete an item's package assignment without going through `Message Task ori`. Behaviour for licensed callers (Dispatcher, MCP) is unchanged. No docs impact.
+- New test codeunit 95769 `Sub RemoveItem Guard Tst ori`: Codeunit.Run, `ExecuteBifrostTask` and `PerformWrite` on an unlicensed temporary `Message Argument ori` raise the licence error in 1033 and 1039 (and under O365 Basic + `BIFROST Full ori`) and leave the seeded assignment in place. The licensed dispatcher path stays covered by `RemoveItemAssignment_RemovesAndRefusesUnknown` in 95715.
+
+### Fixed (2026-12-20) - ClearProposal refuses an unlicensed direct caller (#162, bifrost-support#86)
+
+- `Sub Bil ClrProposal Impl ori` (10035061): `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, the public `PerformWrite` and `OnRun`, so another app cannot clear billing proposal lines without a licensed caller.
+- Tests: new codeunit 95786 `Sub ClrProposal Guard Tst ori` (unlicensed OnRun, ExecuteBifrostTask and PerformWrite in 1033 and 1039; licensed dispatcher path). The two direct `PerformWrite` refusals in `Sub Refusal Tst ori` now run through `Dispatcher ori`.
+### Fixed (2026-12-20) - require a licensed caller for Subscription.Contract.UpdateExchangeRates (#147)
+
+- `Sub Con UpdFCY Impl ori` now checks the licensed caller first in OnRun, ExecuteBifrostTask (before the version check) and the released public PerformWrite procedure. PerformWrite stays public so the released API is unchanged (AppSource compatibility); direct callers now receive the licence error before anything is read or written.
+- New test objects: codeunit 95795 `Sub UpdFCY Guard Tst ori` and permission set 95796 `Sub FCY Guard ori`, covering the three unlicensed entry points, a restricted caller and licensed dispatcher recalculation in 1033 and 1039. `Sub Refusal Tst ori` now reaches the zero-factor refusal through the dispatcher instead of calling PerformWrite directly.
+### Fixed (2026-12-20) - Subscription.Import.CreateContracts refuses callers that bypass the dispatcher (#161, bifrost-support#86)
+
+`Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask`, `OnRun` and `PerformWrite` in codeunit 10035057 "Sub Imp CrContr Impl ori"; `PerformWrite` stays public as in release 28.0.4 (AppSourceCop AS0022; ruling 20.12.2026 replaces clarification answer 2). New tests `Import_DirectImplWithoutLicensedCaller_IsRefusedAndChangesNothing` (now also a direct `PerformWrite` call, 1033 and 1039) and `Import_ThroughDispatcher_Succeeds`; existing scenarios now run through the dispatcher. No new objects.
+### Fixed (2026-12-20) - Subscription.Usage.DeleteData needs a licensed caller (#167)
+
+- Codeunit 10035069 `Sub Usg DelData Impl ori`: `Argument.AssertIsLicensed()` is now the first statement of `ExecuteBifrostTask` (ahead of `AssertVersion1`), of `OnRun` and of the public `PerformWrite`, so another app can no longer delete usage import data by calling `PerformWrite` or `Codeunit.Run` directly. `PerformWrite` stays public (AppSource backward compatibility); calls through `Dispatcher ori` are unchanged (bifrost-support#86).
+- Tests: codeunit 95716 `Sub Usg DelData Tst ori` gets `DeleteData_UnlicensedPerformWrite_IsRefusedAndDeletesNothing` and `DeleteData_UnlicensedCodeunitRun_IsRefusedAndDeletesNothing`. The licensed dispatcher path stays covered by `DeleteData_ResetLines_DeletesProcessedDataAndKeepsImport` and `DeleteData_DeleteImport_DeletesImport`. No new object IDs.
+### Security (2026-12-20) - PostDocuments needs a licensed caller (#172)
+
+- Codeunit 10035085 `Sub Bil PostDocs Impl ori`: `ExecuteBifrostTask` now starts with `Argument.AssertIsLicensed()`, before `AssertVersion1`. `PerformWrite` stays public (AppSource compatibility, AS0022) and now also starts with `AssertIsLicensed()`, which covers `OnRun`. A direct call that did not come through `Message Task ori` is refused with "This operation requires a valid license." Licensed callers see no change. No new object IDs.
+- Test only: `Run` in codeunit 95770 `Sub Test Library ori` sends `Subscription.Billing.PostDocuments` through `Dispatcher ori`, using the new local `RunsThroughDispatcher` list (one type per line; the sibling caller-guard issues #142-#171 add their own lines). Codeunit 95710 `Sub Test Lib ori` gets an `Invoke` overload with a processing language, so 1039 tests get Icelandic answers. Former `asserterror` PostDocuments tests in 95718 and 95727 now assert the same error code and text on the dispatcher response. New tests in 95718: `Scenario_172AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (OnRun, ExecuteBifrostTask and PerformWrite on an unlicensed argument, nothing posted) and `Scenario_172AC03_Dispatcher_PostsBillingInvoice`.
+### Fixed (2026-12-20) - Subscription.Billing.SetTemplateFilter refuses unlicensed direct callers (#168)
+
+- `OnRun` and the public `PerformWrite` of codeunit 10035070 "Sub Bil SetFilter Impl ori" now start with `AssertIsLicensed`, and `ExecuteBifrostTask` checks the licence before the version. Tests: `Scenario_168AC02_UnlicensedDirectCall_IsRefused_EN/_IS` (1033 and 1039). No new objects.
+
 ### Changed (2026-12-16) - release TestApps asset is the Tests app (#139)
 
 - CI only: Create release points the TestApps asset at the same-run `TestTestApps` artifact, which is the Tests app, instead of the Test-mode product app. The run stops before Create release when that artifact is missing, expired, or the lookup fails. Asset names stay `…-TestApps-<repoVersion build>`. No AL object, message type, page or documentation change. No new object IDs. `repoVersion` stays 1.0.5.
+
 ### Changed (2026-12-15) - Setup action in the Bifröst menu bar (#135, core#1878)
 
 - Page extension 10035089 `Bifrost SubBil Setup ori` adds the promoted `actionref` `SubBilSetup_Promoted` for `SubBilSetup` to the `Category_Setup` group of the Bifröst page, so "Set up Subscription Billing" shows under **Setup** in the menu bar (is-IS: Uppsetning) as well as in the overflow menu. The action keeps its name, caption, tooltip and target page; no `Visible` or permission condition is added or removed.
-- The `Bifrost Foundation` dependency in `app/app.json` and `test/app.json` is raised from 28.0.22.0 to 28.0.26.0 (the release that groups the Bifröst page actions, core#1878). The BC, platform and runtime floors are unchanged. `.AL-Go/settings.json` moves to the released package after the release (Architect CI confirmation of 15.12.2026). No new object IDs.
+- The `Bifrost Foundation` dependency in `app/app.json` and `test/app.json` is raised from 28.0.22.0 to 28.0.26.0 (the version that groups the Bifröst page actions, core#1878). The BC, platform and runtime floors are unchanged. `.AL-Go/settings.json` takes Foundation from the latest build of core `main` (Architect CI confirmation of 25.12.2026). No new object IDs.
 
 ## [28.0.4.81] - 2026-12-14 (AppSource submission 28.0.4.81, GitHub release 28.0.4 from main 63c56849)
 

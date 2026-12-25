@@ -41,7 +41,7 @@ App:
 - 10035073 codeunit `Sub Con Merge Impl ori` and enum value `Subscription.Contract.MergeLines` (#50)
 - 10035074 codeunit `Sub Con Merge Mgt ori` (Microsoft merge copy, #50)
 - 10035087 codeunit `Sub PU Perform Confirm ori` (#91; the Msg Confirm ori counter of Subscription.PriceUpdate.Perform)
-- 10035089 pageextension `Bifrost SubBil Setup ori` (#112; Related action after BifrostSetup on Foundation's `Bifrost ori` page, opens the setup wizard; Foundation floor 28.0.20.0)
+- 10035089 pageextension `Bifrost SubBil Setup ori` (#112; Related action after BifrostSetup on Foundation's `Bifrost ori` page, opens the setup wizard; Foundation floor 28.0.26.0)
 - 10035088 codeunit `Sub Configured ori` (#98; company number-series gate for the 33 Subscription.* types)
 - 10035090 codeunit `Sub App Status ori` (#115; read-only Help.Apps.Get status subscriber)
 - Free codeunit: 10035089
@@ -75,7 +75,18 @@ Tests:
 - 95779 `Sub Bifrost Related Tst ori` (#112; Related action TestPage tests in 1033 and 1039)
 - 95733 `Sub 115 Status Tst ori` (#115; bilingual Dispatcher setup status)
 - 95734 `Sub Never Force Tst ori` (#118; no force advice in refusals and contracts, 1033 and 1039)
-- Free: 95735-95739, 95744-95769, 95781-95799
+- #166: 95766 `Sub 166 Guard Tst ori`, 95765 permission set `Sub 166 Test ori` (bilingual caller guards).
+- 95767 permission set `Sub Guard Test ori` and 95768 `Sub RemoveLine Guard Tst ori` (#169; licensed-caller regression tests)
+- 95758 `Sub CrQuote Guard Tst ori` and permission set 95759 `Sub CrQuoteGd ori` (#158; restricted-caller CreateQuote regression, 1033 and 1039)
+- #149: 95790 `Sub 149 Guard Tst ori`, 95791 permission set `Sub 149 Test ori`.
+- #150: 95750 `Sub 150 Guard Tst ori`, 95751 permission set `Sub 150 Test ori`.
+- #152: 95781 `Sub CrDocs Guard Tst ori`; #144: 95797 `Sub CrInvoice Guard Tst ori` (both folded in #204).
+- 95735 `Sub Fixture Clean Tst ori`, 95736 `Sub Fixture Run ori` (#208; fixtures leave a used company unchanged)
+- Free: 95737-95739, 95744-95749, 95752-95757, 95760-95764, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799 (also check open sibling PRs)
+- Free: 95737-95739, 95744-95749, 95752-95757, 95760-95766, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799
+- Free: 95737-95739, 95744-95766, 95769, 95781-95799
+- 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
+- Free: 95737-95739, 95744-95768, 95781-95799
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**
@@ -95,7 +106,7 @@ Repository: bc-origo-bifrost-subscription-billing
 Default branch: main
 
 ## Dependencies
-- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.22.0 minimum; includes the public `Help Apps Events ori.OnGetAppStatus` event and status builder used by #115)
+- Bifrost Foundation (`7505e808-6e52-4b96-a328-82573391297a`, 28.0.26.0 minimum; includes the public `Help Apps Events ori.OnGetAppStatus` event and status builder used by #115)
 - Subscription Billing (Microsoft, 28.2.0.0; application floor 28.2.0.0)
 
 ## Naming Rules

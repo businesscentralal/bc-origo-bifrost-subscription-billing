@@ -45,6 +45,23 @@ function Get-BifrostRunArtifactList($Value) {
     return @()
 }
 
+# Reads the raw parsed values: Get-BifrostField returns through the pipeline, which unwraps
+# one-element arrays, and ConvertTo-BifrostObjectList removes nulls.
+function Test-BifrostReleaseInclude($Root) {
+    if ($null -eq $Root) { return $false }
+    $property = $Root.PSObject.Properties['include']
+    if ($null -eq $property -or $property.Value -isnot [System.Array]) { return $false }
+    foreach ($entry in $property.Value) {
+        if ($entry -isnot [System.Management.Automation.PSCustomObject]) { return $false }
+        $atype = $entry.PSObject.Properties['atype']
+        if ($null -eq $atype) { return $false }
+        # ConvertFrom-Json turns a JSON text that looks like a date into a DateTime.
+        if ($atype.Value -isnot [string] -and $atype.Value -isnot [datetime]) { return $false }
+        if ([string]::IsNullOrWhiteSpace([string]$atype.Value)) { return $false }
+    }
+    return $true
+}
+
 function Resolve-BifrostReleaseTestApps {
     param(
         [Parameter(Mandatory = $true)][string] $ArtifactsJson,
@@ -59,7 +76,7 @@ function Resolve-BifrostReleaseTestApps {
     catch {
         throw $malformed
     }
-    if ($null -eq $root -or $null -eq $root.PSObject.Properties['include']) { throw $malformed }
+    if (-not (Test-BifrostReleaseInclude $root)) { throw $malformed }
     $include = ConvertTo-BifrostObjectList (Get-BifrostField $root 'include')
 
     $apps = @($include | Where-Object { (Get-BifrostField $_ 'atype') -eq 'Apps' })

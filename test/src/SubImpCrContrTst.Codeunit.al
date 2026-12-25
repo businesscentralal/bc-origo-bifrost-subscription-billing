@@ -21,6 +21,7 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
     var
         Assert: Codeunit "Library Assert";
         TestLibrary: Codeunit "Sub Test Library ori";
+        TestLib: Codeunit "Sub Test Lib ori";
         LineTypeEnLbl: Label 'Sub_ContractLineType is required: set it to Item or G/L Account, or to Comment and send allowCommentLines = true.', Locked = true;
         LineTypeIsLbl: Label 'Sub_ContractLineType er nauðsynlegt: veldu Vara eða Fjárhagsreikningur, eða Athugasemd og sendu allowCommentLines = true.', Locked = true;
 
@@ -212,6 +213,95 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
         Assert.IsTrue(Found, 'The parameters chapter must document allowCommentLines.');
     end;
 
+    /// <summary>#161 AC2: called directly on an argument that did not come through Message Task, all three entry points (ExecuteBifrostTask, OnRun and the public PerformWrite) refuse with the licence error; nothing is staged, imported or answered.</summary>
+    [Test]
+    procedure Import_DirectImplWithoutLicensedCaller_IsRefusedAndChangesNothing()
+    var
+        ImportedSubscriptionLine: Record "Imported Subscription Line";
+        TempArgument: Record "Message Argument ori" temporary;
+        TempProbe: Record "Message Argument ori" temporary;
+        Impl: Codeunit "Sub Imp CrContr Impl ori";
+        RequestJson: JsonObject;
+        ExpectedLicenseError: Text;
+        PreviousLanguage: Integer;
+        LanguageId: Integer;
+        LineCount: Integer;
+    begin
+        // [GIVEN] A staged line that would import, and an argument that is not licensed
+        Initialize();
+        StageCommentLine(ImportedSubscriptionLine, '');
+        LineCount := ImportedSubscriptionLine.Count();
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Import.CreateContracts";
+        TempArgument.Insert(false);
+        TempArgument.SetRequestJson(RequestJson);
+        Commit();
+        PreviousLanguage := GlobalLanguage();
+
+        foreach LanguageId in TestLanguages() do begin
+            GlobalLanguage(LanguageId);
+            TempProbe.Init();
+            asserterror TempProbe.AssertIsLicensed();
+            ExpectedLicenseError := GetLastErrorText();
+            Assert.AreNotEqual('', ExpectedLicenseError, 'Foundation must raise the licence error.');
+            if LanguageId = 1033 then
+                Assert.ExpectedError('This operation requires a valid license.');
+
+            // [WHEN] The interface entry point is called directly
+            asserterror Impl.ExecuteBifrostTask(TempArgument);
+
+            // [THEN] The licence error is raised, nothing is imported and no response is set
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'ExecuteBifrostTask must refuse an unlicensed caller.');
+            AssertNothingChanged(ImportedSubscriptionLine, TempArgument, LineCount);
+
+            // [WHEN] The isolated write path is run directly
+            Assert.IsFalse(Codeunit.Run(Codeunit::"Sub Imp CrContr Impl ori", TempArgument), 'OnRun must refuse an unlicensed caller.');
+
+            // [THEN] The same licence error is raised and nothing changed
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'OnRun must refuse an unlicensed caller.');
+            AssertNothingChanged(ImportedSubscriptionLine, TempArgument, LineCount);
+
+            // [WHEN] The released public PerformWrite is called directly
+            asserterror Impl.PerformWrite(TempArgument);
+
+            // [THEN] The same licence error is raised and nothing changed
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'PerformWrite must refuse an unlicensed caller.');
+            AssertNothingChanged(ImportedSubscriptionLine, TempArgument, LineCount);
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>#161 AC3: the dispatcher path succeeds for a licensed caller and imports the staged line (also asserted by every scenario above through RunImport).</summary>
+    [Test]
+    procedure Import_ThroughDispatcher_Succeeds()
+    var
+        ImportedSubscriptionLine: Record "Imported Subscription Line";
+        ResponseJson: JsonObject;
+    begin
+        // [GIVEN] A staged comment line
+        Initialize();
+        StageCommentLine(ImportedSubscriptionLine, '');
+
+        // [WHEN] The type is dispatched with allowCommentLines
+        ResponseJson := RunImport('["SubscriptionLines"]', true);
+
+        // [THEN] The dispatcher answers Success and the stage reports its result
+        Assert.AreEqual('Success', ReadText(ResponseJson, 'status'), 'The dispatcher call must succeed.');
+        Assert.AreEqual('SubscriptionLines', ReadText(GetStage(ResponseJson, 0), 'stage'), 'The requested stage must run.');
+    end;
+
+    local procedure AssertNothingChanged(var ImportedSubscriptionLine: Record "Imported Subscription Line"; var TempArgument: Record "Message Argument ori" temporary; LineCount: Integer)
+    begin
+        Assert.AreEqual(LineCount, ImportedSubscriptionLine.Count(), 'The staged rows must be unchanged.');
+        Assert.AreEqual(0, TempArgument.GetResponseJson().Keys().Count(), 'No response may be set.');
+    end;
+
+    local procedure TestLanguages() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
+    end;
+
     local procedure Initialize()
     var
         ImportedSubscriptionLine: Record "Imported Subscription Line";
@@ -232,8 +322,6 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
 
     local procedure RunImport(StagesJson: Text; AllowCommentLines: Boolean): JsonObject
     var
-        TempArgument: Record "Message Argument ori" temporary;
-        Impl: Codeunit "Sub Imp CrContr Impl ori";
         RequestJson: JsonObject;
         StagesToken: JsonToken;
     begin
@@ -243,14 +331,9 @@ codeunit 95705 "Sub Imp CrContr Tst ori"
         end;
         if AllowCommentLines then
             RequestJson.Add('allowCommentLines', true);
-        TempArgument.Init();
-        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Import.CreateContracts";
-        TempArgument.Insert(true);
-        TempArgument.SetRequestJson(RequestJson);
         // The stages run Microsoft's codeunits with Codeunit.Run and use its result, which needs a committed transaction.
         Commit();
-        Impl.PerformWrite(TempArgument);
-        exit(TempArgument.GetResponseJson());
+        exit(TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Import.CreateContracts", '', RequestJson, false, GlobalLanguage()));
     end;
 
     local procedure GetStage(ResponseJson: JsonObject; Index: Integer): JsonObject

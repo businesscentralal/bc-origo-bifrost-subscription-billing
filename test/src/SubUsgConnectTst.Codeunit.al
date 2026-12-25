@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -20,6 +21,7 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         SupplierNoTok: Label 'XSBA38SUP', Locked = true;
         HeaderNoTok: Label 'XSBA38SUB', Locked = true;
         ContractNoTok: Label 'XSBA38CC', Locked = true;
+        LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
 
     /// <summary>AC01, AC04: an entry set to Existing Subscription Lines is connected to the usage based line.</summary>
     [Test]
@@ -249,6 +251,106 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         Assert.AreEqual('', UsageDataSubscription."Subscription Header No.", 'The supplier subscription must no longer name the Subscription.');
     end;
 
+    /// <summary>#165 AC3: the dispatcher path with OmitCommit true reaches PerformWrite directly with a licensed argument.</summary>
+    [Test]
+    procedure Disconnect_OmitCommit_RemovesLink()
+    var
+        SubscriptionLine: Record "Subscription Line";
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        ResponseJson: JsonObject;
+        RequestJson: JsonObject;
+        LineEntryNo: Integer;
+        EntryNo: Integer;
+        ReferenceEntryNo: Integer;
+    begin
+        // [GIVEN] A connected usage based line
+        Initialize();
+        LineEntryNo := CreateUsageSubscription(true);
+        EntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"Existing Service Commitments", ReferenceEntryNo);
+        ConnectRaw(EntryNo, LineEntryNo, ReferenceEntryNo);
+
+        // [WHEN] The line is disconnected through the dispatcher without a commit
+        RequestJson.Add('subscriptionLineEntryNo', LineEntryNo);
+        ResponseJson := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription", '', RequestJson, true);
+
+        // [THEN] Both sides lost the link
+        TestLib.AssertSuccess(ResponseJson);
+        SubscriptionLine.Get(LineEntryNo);
+        Assert.AreEqual(0, SubscriptionLine."Supplier Reference Entry No.", 'The line must no longer carry the supplier reference.');
+        UsageDataSubscription.Get(EntryNo);
+        Assert.AreEqual(0, UsageDataSubscription."Subscription Line Entry No.", 'The supplier subscription must no longer point at the line.');
+        Assert.AreEqual('', UsageDataSubscription."Subscription Header No.", 'The supplier subscription must no longer name the Subscription.');
+    end;
+
+    /// <summary>#165 AC2: an unlicensed direct call to the Impl is refused on every public path and changes nothing (the type makes no outbound call).</summary>
+    [Test]
+    procedure Scenario_165AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033);
+    end;
+
+    [Test]
+    procedure Scenario_165AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer)
+    var
+        SubscriptionLine: Record "Subscription Line";
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        TempArgument: Record "Message Argument ori" temporary;
+        TempProbeArgument: Record "Message Argument ori" temporary;
+        DisconnectImpl: Codeunit "Sub Usg Disconnect Impl ori";
+        RequestJson: JsonObject;
+        ExpectedLicenceError: Text;
+        PreviousLanguage: Integer;
+        LineEntryNo: Integer;
+        EntryNo: Integer;
+        ReferenceEntryNo: Integer;
+        SupplierReferenceBefore: Integer;
+    begin
+        // [GIVEN] A connected line, and an unlicensed temporary argument that names it
+        Initialize();
+        LineEntryNo := CreateUsageSubscription(true);
+        EntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"Existing Service Commitments", ReferenceEntryNo);
+        ConnectRaw(EntryNo, LineEntryNo, ReferenceEntryNo);
+        SubscriptionLine.Get(LineEntryNo);
+        SupplierReferenceBefore := SubscriptionLine."Supplier Reference Entry No.";
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('subscriptionLineEntryNo', LineEntryNo);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+
+        // [GIVEN] The licence error text, as Foundation owns it in this language
+        TempProbeArgument.Init();
+        TempProbeArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.DisconnectSubscription";
+        TempProbeArgument.Insert(true);
+        asserterror TempProbeArgument.AssertIsLicensed();
+        ExpectedLicenceError := GetLastErrorText();
+        if LanguageId = 1033 then
+            Assert.AreEqual(LicenceRequiredEnLbl, ExpectedLicenceError, 'Foundation must raise the English licence error.');
+
+        // [WHEN] OnRun, ExecuteBifrostTask and PerformWrite are each called directly [THEN] each raises the licence error
+        asserterror Codeunit.Run(Codeunit::"Sub Usg Disconnect Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        asserterror DisconnectImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        asserterror DisconnectImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+
+        // [THEN] The link is unchanged on both sides
+        SubscriptionLine.Get(LineEntryNo);
+        Assert.AreEqual(SupplierReferenceBefore, SubscriptionLine."Supplier Reference Entry No.", 'An unlicensed call must leave the supplier reference on the line.');
+        UsageDataSubscription.Get(EntryNo);
+        Assert.AreEqual(LineEntryNo, UsageDataSubscription."Subscription Line Entry No.", 'An unlicensed call must leave the supplier subscription linked.');
+        Assert.AreEqual(HeaderNoTok, UsageDataSubscription."Subscription Header No.", 'An unlicensed call must leave the Subscription on the supplier subscription.');
+        GlobalLanguage(PreviousLanguage);
+    end;
+
     /// <summary>AC03, AC06, edge: a line that is not connected, and a call without either entry number, are refused.</summary>
     [Test]
     procedure Disconnect_NotConnectedOrNoParameter_IsRefused()
@@ -274,6 +376,77 @@ codeunit 95713 "Sub Usg Connect Tst ori"
 
         // [THEN] The call names both parameters
         TestLib.AssertRefused(ResponseJson, 'usageDataSubscriptionEntryNo');
+    end;
+
+    /// <summary>#164 AC1, AC2: called directly on an argument that did not come through Message Task, all three entry points (ExecuteBifrostTask, OnRun, PerformWrite) refuse with the licence error and connect nothing.</summary>
+    [Test]
+    procedure Connect_DirectImplWithoutLicensedCaller_IsRefusedAndConnectsNothing()
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        TempProbe: Record "Message Argument ori" temporary;
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        Impl: Codeunit "Sub Usg Connect Impl ori";
+        RequestJson: JsonObject;
+        EntryNos: JsonArray;
+        ExpectedLicenseError: Text;
+        PreviousLanguage: Integer;
+        EntryNo: Integer;
+        ReferenceEntryNo: Integer;
+        LanguageId: Integer;
+    begin
+        // [GIVEN] A supplier subscription that would connect, and an argument that is not licensed
+        Initialize();
+        CreateUsageSubscription(true);
+        EntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"Existing Service Commitments", ReferenceEntryNo);
+        EntryNos.Add(EntryNo);
+        RequestJson.Add('entryNos', EntryNos);
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions";
+        TempArgument.Insert(false);
+        TempArgument.SetRequestJson(RequestJson);
+        PreviousLanguage := GlobalLanguage();
+
+        foreach LanguageId in TestLanguages() do begin
+            GlobalLanguage(LanguageId);
+            // Deliberate runtime capture: an unlicensed probe yields Foundation's licence error text in this language.
+            TempProbe.Init();
+            asserterror TempProbe.AssertIsLicensed();
+            ExpectedLicenseError := GetLastErrorText();
+            Assert.AreNotEqual('', ExpectedLicenseError, 'Foundation must raise the licence error.');
+            if LanguageId = 1033 then
+                Assert.ExpectedError('This operation requires a valid license.');
+
+            // [WHEN] The interface entry point is called directly
+            asserterror Impl.ExecuteBifrostTask(TempArgument);
+
+            // [THEN] The licence error is raised and nothing is connected
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'ExecuteBifrostTask must refuse an unlicensed caller.');
+            UsageDataSubscription.Get(EntryNo);
+            Assert.AreEqual(0, UsageDataSubscription."Subscription Line Entry No.", 'Nothing may be connected.');
+
+            // [WHEN] The isolated write path is run directly
+            Assert.IsFalse(Codeunit.Run(Codeunit::"Sub Usg Connect Impl ori", TempArgument), 'OnRun must refuse an unlicensed caller.');
+
+            // [THEN] The same licence error is raised and nothing is connected
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'OnRun must refuse an unlicensed caller.');
+            UsageDataSubscription.Get(EntryNo);
+            Assert.AreEqual(0, UsageDataSubscription."Subscription Line Entry No.", 'Nothing may be connected.');
+
+            // [WHEN] The public write procedure is called directly
+            asserterror Impl.PerformWrite(TempArgument);
+
+            // [THEN] The same licence error is raised and nothing is connected
+            Assert.AreEqual(ExpectedLicenseError, GetLastErrorText(), 'PerformWrite must refuse an unlicensed caller.');
+            UsageDataSubscription.Get(EntryNo);
+            Assert.AreEqual(0, UsageDataSubscription."Subscription Line Entry No.", 'Nothing may be connected.');
+        end;
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure TestLanguages() Languages: List of [Integer]
+    begin
+        Languages.Add(1033);
+        Languages.Add(1039);
     end;
 
     local procedure Initialize()

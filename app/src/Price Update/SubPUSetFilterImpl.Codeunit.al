@@ -150,18 +150,19 @@ codeunit 10035048 "Sub PU SetFilter Impl ori" implements "Msg Interface ori", "M
 
     trigger OnRun()
     begin
-        PerformWrite(Rec);
+        Rec.AssertIsLicensed();
+        WriteFilter(Rec);
     end;
 
     procedure ExecuteBifrostTask(var Argument: Record "Message Argument ori")
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
         if Argument."Omit Commit" then begin
-            PerformWrite(Argument);
+            WriteFilter(Argument);
             exit;
         end;
 
@@ -169,8 +170,14 @@ codeunit 10035048 "Sub PU SetFilter Impl ori" implements "Msg Interface ori", "M
             Argument.RespondWithLastError();
     end;
 
-    /// <summary>Writes the requested filter Blob and reports back all three current filter values.</summary>
+    /// <summary>Compatibility entry point. Use ExecuteBifrostTask through the licensed dispatcher.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
+    begin
+        Argument.AssertIsLicensed();
+        WriteFilter(Argument);
+    end;
+
+    local procedure WriteFilter(var Argument: Record "Message Argument ori")
     var
         PriceUpdateTemplate: Record "Price Update Template";
         RRef: RecordRef;
@@ -187,6 +194,7 @@ codeunit 10035048 "Sub PU SetFilter Impl ori" implements "Msg Interface ori", "M
         TargetTableNo: Integer;
         ViewApplied: Boolean;
     begin
+        Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
         PriceUpdateTemplateCode := Helper.GetSubjectOr(RequestJson, 'priceUpdateTemplateCode', Argument, true);
         SuppliedFilter := Helper.GetText(RequestJson, 'filter', true);

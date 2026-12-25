@@ -158,8 +158,8 @@ codeunit 10035039 "Sub Con PrvInvoice Impl ori" implements "Msg Interface ori", 
         ContractNo: Code[20];
         WatermarkEntryNo: Integer;
     begin
-        Argument.AssertVersion1();
         Argument.AssertIsLicensed();
+        Argument.AssertVersion1();
         if not Helper.ValidateRequest(Argument) then
             exit;
 
@@ -182,7 +182,11 @@ codeunit 10035039 "Sub Con PrvInvoice Impl ori" implements "Msg Interface ori", 
         end;
     end;
 
-    /// <summary>Builds and reports the preview, then cleans up after itself. Called directly, or by OnRun when ExecuteBifrostTask runs this codeunit in its own transaction.</summary>
+    /// <summary>
+    /// Builds and reports the preview, then cleans up after itself. Reached through OnRun, when ExecuteBifrostTask runs this
+    /// codeunit in its own transaction, or from ExecuteBifrostTask itself under Omit Commit. Stays public for AppSource
+    /// compatibility (AS0022), and refuses an argument that did not come through Message Task ori.
+    /// </summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         ResponseJson: JsonObject;
@@ -190,6 +194,7 @@ codeunit 10035039 "Sub Con PrvInvoice Impl ori" implements "Msg Interface ori", 
         BillingDate: Date;
         BillingToDate: Date;
     begin
+        Argument.AssertIsLicensed();
         ContractNo := Helper.GetSubjectOr(Argument.GetRequestJson(), 'contractNo', Argument, true);
         BillingDate := Helper.GetDateOrDefault(Argument.GetRequestJson(), 'billingDate', WorkDate());
         BillingToDate := Helper.GetDate(Argument.GetRequestJson(), 'billingToDate', false);

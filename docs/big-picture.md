@@ -19,7 +19,7 @@ operation that otherwise sits behind a page action (contracts, billing runs, usa
   `Data.Records.*`).
 
 ## Neighbours and ownership
-- Depends on Foundation 28.0.20 and Microsoft Subscription Billing 28.2 (app.json).
+- Depends on Foundation 28.0.26 and Microsoft Subscription Billing 28.2 (app.json).
 - Setup follows Foundation's platform rules: setup notifications live only on Foundation's `Setup ori` page and
   this app raises none (this repo's CLAUDE.md "Setup Notifications").
 - No setup table, no Secret Store entry, no external service, API key or outbound HTTP: every type calls

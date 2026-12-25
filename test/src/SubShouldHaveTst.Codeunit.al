@@ -6,6 +6,7 @@ using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -29,9 +30,29 @@ codeunit 95715 "Sub Should Have Tst ori"
         PostedNoTok: Label 'XSBA41PST', Locked = true;
         PackageTok: Label 'XSBA41PKG', Locked = true;
 
+    /// <summary>#208: runs one scenario body inside the fixture boundary of codeunit "Sub Fixture Run ori".</summary>
+    procedure RunScenario(Scenario: Text)
+    begin
+        case Scenario of
+            'FaultForeign':
+                FailWithForeignLinesTaken();
+            'AddLinesToInvoice_DueVendorLine_PersistsBilling':
+                RunAddLinesToInvoice_DueVendorLine_PersistsBilling();
+            'AddLinesToInvoice_NoDueLines_SucceedsWithZero':
+                RunAddLinesToInvoice_NoDueLines_SucceedsWithZero();
+        end;
+    end;
+
     /// <summary>AC01: real vendor contract billing adds persisted lines only to the requested existing invoice.</summary>
     [Test]
     procedure AddLinesToInvoice_DueVendorLine_PersistsBilling()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Should Have Tst ori", 'AddLinesToInvoice_DueVendorLine_PersistsBilling', true);
+    end;
+
+    local procedure RunAddLinesToInvoice_DueVendorLine_PersistsBilling()
     var
         VendorContract: Record "Vendor Subscription Contract";
         SubscriptionHeader: Record "Subscription Header";
@@ -76,6 +97,13 @@ codeunit 95715 "Sub Should Have Tst ori"
     /// <summary>AC01, edge: an invoice of a vendor without due contract lines gains nothing and the call succeeds.</summary>
     [Test]
     procedure AddLinesToInvoice_NoDueLines_SucceedsWithZero()
+    var
+        FixtureRun: Codeunit "Sub Fixture Run ori";
+    begin
+        FixtureRun.Execute(Codeunit::"Sub Should Have Tst ori", 'AddLinesToInvoice_NoDueLines_SucceedsWithZero', true);
+    end;
+
+    local procedure RunAddLinesToInvoice_NoDueLines_SucceedsWithZero()
     var
         ResponseJson: JsonObject;
         RequestJson: JsonObject;
@@ -186,6 +214,69 @@ codeunit 95715 "Sub Should Have Tst ori"
         BillingTemplate.Get(TemplateTok);
         BillingTemplate.CalcFields(Filter);
         Assert.IsFalse(BillingTemplate.Filter.HasValue(), 'Nothing may be written.');
+    end;
+
+    /// <summary>Issue #168 AC2: an unlicensed direct call is refused on every entry path and writes nothing (1033).</summary>
+    [Test]
+    procedure Scenario_168AC02_UnlicensedDirectCall_IsRefused_EN()
+    begin
+        AssertUnlicensedDirectCallRefused(1033);
+    end;
+
+    /// <summary>Issue #168 AC2: an unlicensed direct call is refused on every entry path and writes nothing (1039).</summary>
+    [Test]
+    procedure Scenario_168AC02_UnlicensedDirectCall_IsRefused_IS()
+    begin
+        AssertUnlicensedDirectCallRefused(1039);
+    end;
+
+    local procedure AssertUnlicensedDirectCallRefused(LanguageId: Integer)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        SetFilterImpl: Codeunit "Sub Bil SetFilter Impl ori";
+        RequestJson: JsonObject;
+        PreviousLanguage: Integer;
+        ExpectedLicenceError: Text;
+    begin
+        // [GIVEN] A template without a filter and an unlicensed temporary argument with a valid request
+        Initialize();
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        RequestJson.Add('billingTemplateCode', TemplateTok);
+        RequestJson.Add('filter', 'WHERE("No."=FILTER(XSBA41CC))');
+        TempArgument.Init();
+        TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Billing.SetTemplateFilter";
+        TempArgument.Insert(true);
+        TempArgument.SetRequestJson(RequestJson);
+        // The expected text comes from Foundation's own guard (no copied licence strings)
+        asserterror TempArgument.AssertIsLicensed();
+        ExpectedLicenceError := GetLastErrorText();
+        Assert.AreNotEqual('', ExpectedLicenceError, 'Foundation must raise a licence error for an unlicensed argument.');
+
+        // [WHEN] OnRun is called directly [THEN] the licence error is raised and nothing is written
+        asserterror Codeunit.Run(Codeunit::"Sub Bil SetFilter Impl ori", TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertTemplateFilterEmpty();
+
+        // [WHEN] ExecuteBifrostTask is called directly [THEN] the licence error is raised and nothing is written
+        asserterror SetFilterImpl.ExecuteBifrostTask(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertTemplateFilterEmpty();
+
+        // [WHEN] The public PerformWrite is called directly [THEN] the licence error is raised and nothing is written
+        asserterror SetFilterImpl.PerformWrite(TempArgument);
+        Assert.ExpectedError(ExpectedLicenceError);
+        AssertTemplateFilterEmpty();
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertTemplateFilterEmpty()
+    var
+        BillingTemplate: Record "Billing Template";
+    begin
+        BillingTemplate.Get(TemplateTok);
+        BillingTemplate.CalcFields(Filter);
+        Assert.IsFalse(BillingTemplate.Filter.HasValue(), 'An unlicensed call must not write the template filter.');
     end;
 
     /// <summary>AC05: an unbilled contract line is removed and its Subscription Line detached.</summary>
@@ -346,4 +437,13 @@ codeunit 95715 "Sub Should Have Tst ori"
         PurchaseHeader.Modify(true);
         Commit();
     end;
+    // #208: fault injection for codeunit "Sub Fixture Clean Tst ori".
+    local procedure FailWithForeignLinesTaken()
+    var
+        InjectedErr: Label 'Injected invoice fixture failure.', Locked = true;
+    begin
+        Commit();
+        Error(InjectedErr);
+    end;
+
 }
