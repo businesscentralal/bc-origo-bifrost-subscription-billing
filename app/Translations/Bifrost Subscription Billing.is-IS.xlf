@@ -1870,9 +1870,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit SubBil Wizard Reg. ori - Method RegisterWizard - NamedType ShortTitleTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 439973510 - Method 550388558 - NamedType 1427565258" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Learn about subscription operations, enable HTTP through Bifrost Setup, and review the access users need.</source>
-          <target>Kynntu þér áskriftaraðgerðir, virkjaðu HTTP í uppsetningu Bifröst og farðu yfir aðgang sem notendur þurfa.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Kynntu þér áskriftaraðgerðir, virkjaðu HTTP í uppsetningu Bifröst og farðu yfir aðgang sem notendur þurfa.</note>
+          <source>Learn about subscription operations and review the access users need.</source>
+          <target>Kynntu þér áskriftaraðgerðir og farðu yfir aðgang sem notendur þurfa.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kynntu þér áskriftaraðgerðir og farðu yfir aðgang sem notendur þurfa.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit SubBil Wizard Reg. ori - Method RegisterWizard - NamedType DescriptionTxt</note>
         </trans-unit>
         <trans-unit id="Page 3775162715 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">

@@ -15,6 +15,10 @@ codeunit 95721 "SubBil Setup Wizard Tests"
         WizardMgt: Codeunit "SubBil Wizard Mgt ori";
         InvalidStepEnLbl: Label 'The setup step is invalid. Close the wizard and open it again from Assisted Setup.', Locked = true;
         InvalidStepIsLbl: Label 'Uppsetningarskrefið er ógilt. Lokaðu leiðsögninni og opnaðu hana aftur úr Leiðsögn um uppsetningu.', Locked = true;
+        SetupTitleEnLbl: Label 'Set up Bifrost Subscription Billing', Locked = true;
+        SetupTitleIsLbl: Label 'Setja upp Bifröst áskriftareikningagerð', Locked = true;
+        SetupDescriptionEnLbl: Label 'Learn about subscription operations and review the access users need.', Locked = true;
+        SetupDescriptionIsLbl: Label 'Kynntu þér áskriftaraðgerðir og farðu yfir aðgang sem notendur þurfa.', Locked = true;
         OperationsOpened: Boolean;
 
     [Test]
@@ -28,6 +32,22 @@ codeunit 95721 "SubBil Setup Wizard Tests"
         AssistedSetup.Close();
         Assert.IsTrue(GuidedExperience.Exists(Enum::"Guided Experience Type"::"Assisted Setup", ObjectType::Page, Page::"SubBil Setup Wizard ori"), 'Assisted Setup must register the wizard.');
         Assert.IsTrue(GuidedExperience.AssistedSetupExistsAndIsNotComplete(ObjectType::Page, Page::"SubBil Setup Wizard ori"), 'A freshly registered wizard must not be completed.');
+    end;
+
+    [Test]
+    procedure Scenario_AC04_AssistedSetup_DescriptionHasNoHttpStep()
+    var
+        GuidedExperience: Codeunit "Guided Experience";
+        AssistedSetup: TestPage "Assisted Setup";
+    begin
+        // [SCENARIO] The Assisted Setup list describes the wizard without the removed HTTP step.
+        GuidedExperience.Remove(Enum::"Guided Experience Type"::"Assisted Setup", ObjectType::Page, Page::"SubBil Setup Wizard ori");
+
+        AssistedSetup.OpenView();
+
+        Assert.IsTrue(FindSetup(AssistedSetup, ExpectedText(SetupTitleEnLbl, SetupTitleIsLbl)), 'Assisted Setup must list the wizard.');
+        AssistedSetup.Description.AssertEquals(ExpectedText(SetupDescriptionEnLbl, SetupDescriptionIsLbl));
+        AssistedSetup.Close();
     end;
 
     [Test]
@@ -127,5 +147,17 @@ codeunit 95721 "SubBil Setup Wizard Tests"
             else
                 Error(UnsupportedLanguageErr, GlobalLanguage());
         end;
+    end;
+
+    local procedure FindSetup(var AssistedSetup: TestPage "Assisted Setup"; ExpectedTitle: Text): Boolean
+    begin
+        if not AssistedSetup.First() then
+            exit(false);
+        repeat
+            if AssistedSetup.Name.Value() = ExpectedTitle then
+                exit(true);
+            AssistedSetup.Expand(true);
+        until not AssistedSetup.Next();
+        exit(false);
     end;
 }
