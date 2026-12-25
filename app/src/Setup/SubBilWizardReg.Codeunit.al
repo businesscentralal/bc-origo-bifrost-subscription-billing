@@ -14,7 +14,7 @@ codeunit 10035035 "SubBil Wizard Reg. ori"
         GuidedExperience: Codeunit "Guided Experience";
         TitleTxt: Label 'Set up Bifrost Subscription Billing', Comment = 'is-IS=Setja upp Bifröst áskriftareikningagerð';
         ShortTitleTxt: Label 'Bifrost Subscription Billing', Comment = 'is-IS=Bifröst áskriftareikningagerð';
-        DescriptionTxt: Label 'Learn about subscription operations, enable HTTP through Bifrost Setup, and review the access users need.', Comment = 'is-IS=Kynntu þér áskriftaraðgerðir, virkjaðu HTTP í uppsetningu Bifröst og farðu yfir aðgang sem notendur þurfa.';
+        DescriptionTxt: Label 'Learn about subscription operations and review the access users need.', Comment = 'is-IS=Kynntu þér áskriftaraðgerðir og farðu yfir aðgang sem notendur þurfa.';
     begin
         GuidedExperience.InsertAssistedSetup(TitleTxt, ShortTitleTxt, DescriptionTxt, 5,
             ObjectType::Page, Page::"SubBil Setup Wizard ori", Enum::"Assisted Setup Group"::Extensions,

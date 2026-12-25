@@ -10,7 +10,7 @@ operation that otherwise sits behind a page action (contracts, billing runs, usa
 
 ## In scope
 - Message types over Microsoft Subscription Billing objects and the app's registration with Foundation.
-- No setup page of its own: `Sub Registration ori` registers with setup page id `0` (test
+- No setup page of its own: `Sub Registration ori` registers with setup page id `0` and HTTP not required (test
   `Sub Registration Tst ori`). The assisted-setup wizard `SubBil Setup Wizard ori` is opened only by one
   Related action on Foundation's Bifrost page (pageextension `Bifrost SubBil Setup ori`, #112).
 
