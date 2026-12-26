@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-26) - refuse subscription line end dates before the start (#213)
+
+- `Subscription.Line.Create` validates all included package lines before inserting any line. An end date before the supplied start, or before any default start resolved from the package line formula and work date, returns `PreconditionFailed` for `subscriptionLineEndDate` with translated recovery text. Usage-only filtering is respected; equal dates and omitted end dates remain valid.
+- The error is documented in the message contract. Dispatcher regressions cover explicit and default dates, mixed formulas, boundaries and usage-only packages in English and Icelandic. No new object IDs.
+
 ### Fixed (2026-12-25) - malformed release input stops Create release (#211)
 
 - `tools/Resolve-BifrostReleaseTestApps.ps1`: the release artifact list is refused with the existing "Release artifacts JSON is malformed" text when `include` is not an array, or when an entry is not an object or has no non-blank text `atype`. Before, such input was ignored and a release could be made without its test app. The whole list is checked before any GitHub lookup. Valid lists and an empty array give the same result as before.

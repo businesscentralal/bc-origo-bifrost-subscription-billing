@@ -6,6 +6,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
+using System.Globalization;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -23,6 +24,224 @@ codeunit 95773 "Sub Line GetLines Tst ori"
         TestLibrary: Codeunit "Sub Test Library ori";
         LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
         LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
+
+    // Cross-story regressions: #213 date refusals preserve #43 package application behaviour.
+    [Test]
+    procedure Scenario_213AC01_ExplicitEndBeforeStart_EN()
+    begin
+        AssertPackageDates(1033, 'explicit refusal');
+    end;
+
+    [Test]
+    procedure Scenario_213AC01_ExplicitEndBeforeStart_IS()
+    begin
+        AssertPackageDates(1039, 'explicit refusal');
+    end;
+
+    [Test]
+    procedure Scenario_213AC02_DefaultEndBeforeStart_EN()
+    begin
+        AssertPackageDates(1033, 'default refusal');
+    end;
+
+    [Test]
+    procedure Scenario_213AC02_DefaultEndBeforeStart_IS()
+    begin
+        AssertPackageDates(1039, 'default refusal');
+    end;
+
+    [Test]
+    procedure Scenario_213AC02_MixedFormulaAtomicRefusal_EN()
+    begin
+        AssertPackageDates(1033, 'mixed formula refusal');
+        AssertPackageDates(1033, 'included usage formula refusal');
+    end;
+
+    [Test]
+    procedure Scenario_213AC02_MixedFormulaAtomicRefusal_IS()
+    begin
+        AssertPackageDates(1039, 'mixed formula refusal');
+        AssertPackageDates(1039, 'included usage formula refusal');
+    end;
+
+    [Test]
+    procedure Scenario_213_EqualDatesAndOpenEnd_EN()
+    begin
+        AssertPackageDates(1033, 'explicit equal');
+        AssertPackageDates(1033, 'default equal');
+        AssertPackageDates(1033, 'explicit open end');
+        AssertPackageDates(1033, 'default open end');
+    end;
+
+    [Test]
+    procedure Scenario_213_EqualDatesAndOpenEnd_IS()
+    begin
+        AssertPackageDates(1039, 'explicit equal');
+        AssertPackageDates(1039, 'default equal');
+        AssertPackageDates(1039, 'explicit open end');
+        AssertPackageDates(1039, 'default open end');
+    end;
+
+    [Test]
+    procedure Scenario_213_UsageFilterAndExplicitOverride_EN()
+    begin
+        AssertPackageDates(1033, 'excluded formula');
+        AssertPackageDates(1033, 'explicit override');
+        AssertPackageDates(1033, 'empty selection');
+    end;
+
+    [Test]
+    procedure Scenario_213_UsageFilterAndExplicitOverride_IS()
+    begin
+        AssertPackageDates(1039, 'excluded formula');
+        AssertPackageDates(1039, 'explicit override');
+        AssertPackageDates(1039, 'empty selection');
+    end;
+
+    local procedure AssertPackageDates(LanguageId: Integer; Scenario: Text)
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        Package: Record "Subscription Package";
+        PackageLine: Record "Subscription Package Line";
+        Header: Record "Subscription Header";
+        Line: Record "Subscription Line";
+        UserSetup: Record "User Setup ori";
+        Language: Record Language;
+        TempArgument: Record "Message Argument ori" temporary;
+        Request: JsonObject;
+        Response: JsonObject;
+        StartDate: Date;
+        EndDate: Date;
+        RefusedStartDate: Date;
+        ExpectedStartDate: Date;
+        ExpectedCount: Integer;
+        PreviousLanguage: Integer;
+        PreviousLanguageCode: Code[10];
+        HadUserSetup: Boolean;
+        UsageOnly: Boolean;
+        ExpectedMessage: Text;
+        ExpectedNextStep: Text;
+    begin
+        // [GIVEN] An isolated subscription and two package lines, one ordinary and one usage-based.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        Language.SetRange("Windows Language ID", LanguageId);
+        Language.FindFirst();
+        HadUserSetup := UserSetup.Get(UserSecurityId());
+        if not HadUserSetup then begin
+            UserSetup.Init();
+            UserSetup."User Security ID" := UserSecurityId();
+            UserSetup.Insert(false);
+        end;
+        PreviousLanguageCode := UserSetup."Language Code";
+        UserSetup."Language Code" := Language.Code;
+        UserSetup.Modify(false);
+        TestLibrary.CreateCustomer(Customer);
+        TestLibrary.CreateSubscriptionItem(Item);
+        TestLibrary.CreatePackage(Package, true, false, false);
+        if Scenario <> 'empty selection' then
+            TestLibrary.AddUsageBasedCustomerLine(Package.Code);
+        TestLibrary.CreateSubscription(Header, Item."No.", Customer."No.");
+        EndDate := WorkDate();
+        ExpectedCount := 2;
+        UsageOnly := Scenario in ['excluded formula', 'included usage formula refusal', 'empty selection'];
+        if UsageOnly then
+            ExpectedCount := 1;
+        case Scenario of
+            'explicit refusal':
+                begin
+                    StartDate := CalcDate('<1D>', WorkDate());
+                    RefusedStartDate := StartDate;
+                end;
+            'default refusal':
+                begin
+                    EndDate := CalcDate('<-1D>', WorkDate());
+                    RefusedStartDate := WorkDate();
+                end;
+            'mixed formula refusal', 'included usage formula refusal':
+                RefusedStartDate := CalcDate('<1M>', WorkDate());
+            'explicit equal', 'explicit override':
+                StartDate := WorkDate();
+            'explicit open end':
+                begin
+                    StartDate := CalcDate('<1D>', WorkDate());
+                    EndDate := 0D;
+                end;
+            'default open end':
+                EndDate := 0D;
+            'empty selection':
+                begin
+                    StartDate := CalcDate('<1D>', WorkDate());
+                    ExpectedCount := 0;
+                end;
+        end;
+        if Scenario in ['mixed formula refusal', 'included usage formula refusal', 'excluded formula', 'explicit override', 'default open end'] then begin
+            PackageLine.SetRange("Subscription Package Code", Package.Code);
+            PackageLine.SetRange("Usage Based Billing", Scenario <> 'excluded formula');
+            PackageLine.FindFirst();
+            Evaluate(PackageLine."Sub. Line Start Formula", '<1M>');
+            PackageLine.Modify(false);
+        end;
+        Request.Add('subscriptionHeaderNo', Header."No.");
+        Request.Add('subscriptionPackageCode', Package.Code);
+        if StartDate <> 0D then
+            Request.Add('subscriptionLineStartDate', Format(StartDate, 0, 9));
+        if EndDate <> 0D then
+            Request.Add('subscriptionLineEndDate', Format(EndDate, 0, 9));
+        Request.Add('usageBasedBillingPackageLinesOnly', UsageOnly);
+        Line.SetRange("Subscription Header No.", Header."No.");
+
+        // [WHEN] The public dispatcher applies the package inside the test transaction.
+        if RefusedStartDate <> 0D then begin
+            TempArgument.Init();
+            TempArgument."Type" := Enum::"Message Type ori"::"Subscription.Line.Create";
+            TempArgument.Insert(true);
+            asserterror TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Line.Create", Request);
+            TempArgument.RespondWithLastError();
+            Response := TempArgument.GetResponseJson();
+            // [THEN] Every refusal is structured, translated and atomic, even if the first line was valid.
+            Assert.AreEqual('PreconditionFailed', TestLibrary.ReadText(Response, 'code'), Scenario + TestLibrary.AsText(Response));
+            Assert.AreEqual('subscriptionLineEndDate', TestLibrary.ReadText(Response, 'parameter'), Scenario);
+            Assert.AreEqual(Format(EndDate, 0, 9), TestLibrary.ReadText(Response, 'received'), Scenario);
+            if LanguageId = 1039 then begin
+                ExpectedMessage := 'Færibreytan ''subscriptionLineEndDate'' (%1) má ekki vera á undan reiknaðri upphafsdagsetningu áskriftarlínu (%2).';
+                ExpectedNextStep := 'Leiðréttu';
+            end else begin
+                ExpectedMessage := 'The parameter ''subscriptionLineEndDate'' (%1) must not be before the resolved subscription line start date (%2).';
+                ExpectedNextStep := 'Correct';
+            end;
+            Assert.AreEqual(StrSubstNo(ExpectedMessage, Format(EndDate, 0, 9), Format(RefusedStartDate, 0, 9)), TestLibrary.ReadText(Response, 'error'), Scenario);
+            Assert.IsTrue(TestLibrary.ReadText(Response, 'nextStep').Contains(ExpectedNextStep), Scenario + TestLibrary.AsText(Response));
+            Assert.IsTrue(TestLibrary.ReadText(Response, 'nextStep').Contains('subscriptionLineEndDate'), Scenario);
+            Assert.RecordIsEmpty(Line);
+        end else begin
+            Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Line.Create", Request);
+            // [THEN] Boundaries and excluded lines retain Microsoft's date calculation.
+            Assert.AreEqual(ExpectedCount, TestLibrary.ReadInteger(Response, 'linesCreated'), Scenario + TestLibrary.AsText(Response));
+            Assert.RecordCount(Line, ExpectedCount);
+            if Line.FindSet() then
+                repeat
+                    ExpectedStartDate := StartDate;
+                    if ExpectedStartDate = 0D then
+                        if (Scenario = 'default open end') and Line."Usage Based Billing" then
+                            ExpectedStartDate := CalcDate('<1M>', WorkDate())
+                        else
+                            ExpectedStartDate := WorkDate();
+                    Assert.AreEqual(ExpectedStartDate, Line."Subscription Line Start Date", Scenario);
+                    Assert.AreEqual(EndDate, Line."Subscription Line End Date", Scenario);
+                until Line.Next() = 0;
+        end;
+        // All fixtures roll back with the test; restore session and user language between cases too.
+        // A refusal can already have rolled back the newly inserted user setup row.
+        if UserSetup.Get(UserSecurityId()) then
+            if HadUserSetup then begin
+                UserSetup."Language Code" := PreviousLanguageCode;
+                UserSetup.Modify(false);
+            end else
+                UserSetup.Delete(false);
+        GlobalLanguage(PreviousLanguage);
+    end;
 
     [Test]
     procedure Scenario_142AC02_UnlicensedDirectCall_IsRefused_EN()
