@@ -100,4 +100,27 @@ codeunit 95771 "Sub Perm Full Tst ori"
         Assert.IsTrue(HasContract, 'The contract must be built.');
         Assert.IsTrue(Contract.Contains('effect'), 'The contract must carry the effect chapter.');
     end;
+
+    /// <summary>#216 AC5: a restricted full-role caller can read every audited help contract in both languages.</summary>
+    [Test]
+    procedure Scenario_216_FullSetOnly_AllContracts_BothLanguages()
+    var
+        MessageType: Enum "Message Type ori";
+        Names: List of [Text];
+        Ordinals: List of [Integer];
+        Index: Integer;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        Names := MessageType.Names();
+        Ordinals := MessageType.Ordinals();
+        for Index := 1 to Names.Count() do
+            if Names.Get(Index).StartsWith('Subscription.') then begin
+                GlobalLanguage(1033);
+                AssertContract(Enum::"Message Type ori".FromInteger(Ordinals.Get(Index)));
+                GlobalLanguage(1039);
+                AssertContract(Enum::"Message Type ori".FromInteger(Ordinals.Get(Index)));
+            end;
+        GlobalLanguage(PreviousLanguage);
+    end;
 }

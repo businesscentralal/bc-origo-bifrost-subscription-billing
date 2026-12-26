@@ -148,4 +148,201 @@ codeunit 95772 "Sub Help Accuracy Tst ori"
         MessageType := Enum::"Message Type ori".FromInteger(Ordinals.Get(Names.IndexOf(TypeName)));
         Assert.IsTrue(ContractMgt.GetContract(MessageType, Contract), TypeName + ' must declare a contract.');
     end;
+
+    /// <summary>#216 AC1/2/4/5: every published type has accurate English-only chapters in English sessions.</summary>
+    [Test]
+    procedure Scenario_216_AllContracts_EN()
+    begin
+        Assert216Contracts(1033);
+    end;
+
+    /// <summary>#216 AC1/2/4/5: the same chapters remain English in Icelandic sessions.</summary>
+    [Test]
+    procedure Scenario_216_AllContracts_IS()
+    begin
+        Assert216Contracts(1039);
+    end;
+
+    local procedure Assert216Contracts(LanguageId: Integer)
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        MessageType: Enum "Message Type ori";
+        Contract: JsonObject;
+        ErrorToken: JsonToken;
+        ErrorsToken: JsonToken;
+        CodeToken: JsonToken;
+        ResponseToken: JsonToken;
+        FieldToken: JsonToken;
+        NameToken: JsonToken;
+        DescriptionToken: JsonToken;
+        UnknownText: Text;
+        WarningsText: Text;
+        ContractText: Text;
+        Name: Text;
+        Names: List of [Text];
+        Ordinals: List of [Integer];
+        Index: Integer;
+        Found: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] Both session languages and all registered Subscription.* types, including the sole read type.
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        Names := MessageType.Names();
+        Ordinals := MessageType.Ordinals();
+        for Index := 1 to Names.Count() do begin
+            Name := Names.Get(Index);
+            if Name.StartsWith('Subscription.') then begin
+                Found += 1;
+                MessageType := Enum::"Message Type ori".FromInteger(Ordinals.Get(Index));
+                Clear(Contract);
+                Assert.IsTrue(ContractMgt.GetContract(MessageType, Contract), Name);
+                Contract.Get('errors', ErrorsToken);
+                Clear(UnknownText);
+                foreach ErrorToken in ErrorsToken.AsArray() do begin
+                    Assert.IsTrue(ErrorToken.AsObject().Get('code', CodeToken), Name + ': every error needs a code.');
+                    Assert.AreNotEqual('', CodeToken.AsValue().AsText(), Name + ': no empty error codes.');
+                    if CodeToken.AsValue().AsText() = 'UnknownParameter' then
+                        ErrorToken.WriteTo(UnknownText);
+                end;
+                Assert.AreNotEqual('', UnknownText, Name + ': unknown-key behavior is documented.');
+                if MessageType = MessageType::"Subscription.Billing.PreviewDocuments" then
+                    Assert.IsTrue(UnknownText.Contains('warned about, or refused'), Name + ': read exception.')
+                else begin
+                    Assert.IsTrue(UnknownText.Contains('with or without strict'), Name + ': writes always refuse.');
+                    Assert.IsTrue(UnknownText.Contains('Nothing was executed'), Name);
+                    Assert.IsFalse(UnknownText.Contains('warned about, or refused'), Name);
+                end;
+                Contract.Get('response', ResponseToken);
+                ResponseToken.AsObject().Get('fields', ResponseToken);
+                Clear(WarningsText);
+                foreach FieldToken in ResponseToken.AsArray() do begin
+                    FieldToken.AsObject().Get('name', NameToken);
+                    if NameToken.AsValue().AsText() = 'warnings' then begin
+                        FieldToken.AsObject().Get('description', DescriptionToken);
+                        WarningsText := DescriptionToken.AsValue().AsText();
+                    end;
+                end;
+                if MessageType = MessageType::"Subscription.Billing.PreviewDocuments" then
+                    Assert.IsTrue(WarningsText.Contains('Conditions that would stop or complicate'), Name + ': preserve preview conditions.')
+                else begin
+                    Assert.IsTrue(WarningsText.Contains('unused subject'), Name);
+                    Assert.IsTrue(WarningsText.Contains('unknown data key is refused'), Name);
+                    Assert.IsTrue(WarningsText.Contains('with or without strict'), Name);
+                end;
+                ErrorsToken.WriteTo(ContractText);
+                if Name in ['Subscription.Billing.CreateDocuments', 'Subscription.Billing.PostDocuments', 'Subscription.Deferral.Release'] then begin
+                    Assert.IsTrue(ContractText.Contains('ConfirmationRequired'), Name);
+                    Assert.IsTrue(ContractText.Contains('ConfirmationMismatch'), Name);
+                end;
+                if Name = 'Subscription.Renewal.Extend' then
+                    foreach ErrorToken in ErrorsToken.AsArray() do begin
+                        ErrorToken.WriteTo(ContractText);
+                        if ContractText.Contains('Neither contract number was given.') then begin
+                            ErrorToken.AsObject().Get('code', CodeToken);
+                            Assert.AreEqual('MissingParameter', CodeToken.AsValue().AsText(), Name);
+                        end;
+                    end;
+            end;
+        end;
+        GlobalLanguage(PreviousLanguage);
+        Assert.AreEqual(33, Found, 'Audit every published Subscription type.');
+    end;
+
+    /// <summary>#216 AC1/5: every non-read type refuses the same extra key regardless of root strict.</summary>
+    [Test]
+    procedure Scenario_216_AllWriteTypes_UnknownKey_BothStrictModes()
+    var
+        MessageType: Enum "Message Type ori";
+        Names: List of [Text];
+        Ordinals: List of [Integer];
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+        Index: Integer;
+        Found: Integer;
+    begin
+        // [WHEN] The public dispatcher validates each write contract before its business operation.
+        Names := MessageType.Names();
+        Ordinals := MessageType.Ordinals();
+        Request.Add('x216Unknown', true);
+        for Index := 1 to Names.Count() do
+            if Names.Get(Index).StartsWith('Subscription.') and (Names.Get(Index) <> 'Subscription.Billing.PreviewDocuments') then begin
+                MessageType := Enum::"Message Type ori".FromInteger(Ordinals.Get(Index));
+                Response := Dispatch216(MessageType, Request, false);
+                Response.Get('code', Token);
+                Assert.AreEqual('UnknownParameter', Token.AsValue().AsText(), Names.Get(Index) + ': strict omitted.');
+                Response := Dispatch216(MessageType, Request, true);
+                Response.Get('code', Token);
+                Assert.AreEqual('UnknownParameter', Token.AsValue().AsText(), Names.Get(Index) + ': strict true.');
+                Found += 1;
+            end;
+        Assert.AreEqual(32, Found, 'All non-read types must refuse.');
+    end;
+
+    /// <summary>#216 AC1: PreviewDocuments warns without strict and refuses with strict.</summary>
+    [Test]
+    procedure Scenario_216_Preview_UnknownKey_BothStrictModes()
+    var
+        BillingTemplate: Record Microsoft.SubscriptionBilling."Billing Template";
+        TestLibrary: Codeunit "Sub Test Library ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+    begin
+        // [GIVEN] An empty owned template; no business data can be created by preview.
+        TestLibrary.InitSubscriptionBilling();
+        BillingTemplate.Init();
+        BillingTemplate.Code := 'X216PREVIEW';
+        BillingTemplate.Insert(false);
+        Request.Add('billingTemplateCode', BillingTemplate.Code);
+        Request.Add('x216Unknown', true);
+        Response := Dispatch216(Enum::"Message Type ori"::"Subscription.Billing.PreviewDocuments", Request, false);
+        Response.Get('status', Token);
+        Assert.AreEqual('Success', Token.AsValue().AsText(), 'The read type accepts an extra key without strict.');
+        Assert.IsTrue(Response.Get('warnings', Token), 'The unknown key must produce a warning.');
+        Assert.IsTrue(Token.AsArray().Count() > 0, 'The warning list must not be empty.');
+        Response := Dispatch216(Enum::"Message Type ori"::"Subscription.Billing.PreviewDocuments", Request, true);
+        Response.Get('code', Token);
+        Assert.AreEqual('UnknownParameter', Token.AsValue().AsText(), 'Strict read refuses the same extra key.');
+        BillingTemplate.Delete(false);
+    end;
+
+    local procedure Dispatch216(MessageType: Enum "Message Type ori"; Request: JsonObject; Strict: Boolean) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        RequestText: Text;
+        ResponseText: Text;
+        ContentType: Text[100];
+    begin
+        Request.WriteTo(RequestText);
+        RequestContent.AddText(RequestText);
+        if Strict then
+            Dispatcher.ExecuteStrict(MessageType, Enum::"Message Version ori"::"1.0", '', 'X216', 'application/json', RequestContent, ResponseContent, ContentType, true)
+        else
+            Dispatcher.Execute(MessageType, Enum::"Message Version ori"::"1.0", '', 'X216', 'application/json', RequestContent, ResponseContent, ContentType, true);
+        ResponseContent.GetSubText(ResponseText, 1);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
+    end;
+
+    /// <summary>#216 AC4: archive wording has one article and catalogue Icelandic names the import explicitly.</summary>
+    [Test]
+    procedure Scenario_216_ArchiveAndIcelandicImportWording()
+    var
+        CreateDocuments: Codeunit Origo.Bifrost.SubscriptionBilling."Sub Bil CrDocs Impl ori";
+        DeleteData: Codeunit Origo.Bifrost.SubscriptionBilling."Sub Usg DelData Impl ori";
+        Notes: Text;
+        PreviousLanguage: Integer;
+    begin
+        CreateDocuments.GetNotes(Notes);
+        Assert.IsFalse(Notes.Contains('the the'), Notes);
+        Assert.IsTrue(Notes.Contains('the billing archive'), Notes);
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1039);
+        Assert.IsTrue(DeleteData.GetDescription().Contains('vinna innflutninginn aftur'), DeleteData.GetDescription());
+        Assert.IsTrue(DeleteData.GetSelectionDescription().Contains('vinna innflutninginn aftur'), DeleteData.GetSelectionDescription());
+        GlobalLanguage(PreviousLanguage);
+    end;
 }

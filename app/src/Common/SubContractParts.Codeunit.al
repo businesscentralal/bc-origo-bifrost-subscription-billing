@@ -332,6 +332,7 @@ codeunit 10035075 "Sub Contract Parts ori"
     /// <summary>Builds the fields of the Success answer.</summary>
     procedure GetResponse(MessageType: Text) Response: JsonObject
     var
+        WriteWarningsTxt: Label 'An unused subject can produce a warning without changing status. An unknown data key is refused with UnknownParameter before execution, with or without strict.', Locked = true;
         Fields: JsonArray;
         Children: JsonArray;
         MoreChildren: JsonArray;
@@ -671,12 +672,19 @@ codeunit 10035075 "Sub Contract Parts ori"
                     Fields.Add(ContractMgt.ResponseField('errorsNote', 'string', 'Present only when more than 50 rows failed.'));
                 end;
         end;
+        if MessageType <> 'Subscription.Billing.PreviewDocuments' then
+            Fields.Add(ContractMgt.ResponseField('warnings', 'array', WriteWarningsTxt));
         Response.Add('fields', Fields);
     end;
 
     /// <summary>Builds the errors the implementation answers with.</summary>
     procedure GetErrors(MessageType: Text) Errors: JsonArray
     var
+        UnknownWriteKeyTxt: Label 'An unknown data key is refused with UnknownParameter before execution, with or without strict. Nothing was executed.', Locked = true;
+        UnknownReadKeyTxt: Label 'An unknown request key is warned about, or refused when the task envelope has strict true.', Locked = true;
+        ConfirmationRequiredTxt: Label 'Confirmation is required before this irreversible operation runs. Nothing was executed.', Locked = true;
+        ConfirmationMismatchTxt: Label 'The supplied expectedCount differs from the current count. Nothing was executed.', Locked = true;
+        ConfirmationFixTxt: Label 'Read expected in the ConfirmationRequired response, review the scope, then resend the same request with that value in expectedCount.', Locked = true;
         UpdateDatesDeniedTxt: Label 'The caller cannot schedule this job queue work. Nothing is created or run.', Locked = true;
     begin
         case MessageType of
@@ -688,7 +696,14 @@ codeunit 10035075 "Sub Contract Parts ori"
 
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'A Business Central or Subscription Billing validation error prevented completion.', 'Correct the data or setup named by the error and retry.'));
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::MultipleErrors, 'Several request values are invalid. The errors array names each problem; no business writes have run.', 'Correct every named request parameter, then resend.'));
-        Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::UnknownParameter, 'An unknown request key is warned about, or refused when the task envelope has strict true.', 'Use only declared parameter names.'));
+        if MessageType = 'Subscription.Billing.PreviewDocuments' then
+            Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::UnknownParameter, UnknownReadKeyTxt, 'Use only declared parameter names.'))
+        else
+            Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::UnknownParameter, UnknownWriteKeyTxt, 'Use only declared parameter names.'));
+        if MessageType in ['Subscription.Billing.CreateDocuments', 'Subscription.Billing.PostDocuments', 'Subscription.Deferral.Release'] then begin
+            Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::ConfirmationRequired, ConfirmationRequiredTxt, ConfirmationFixTxt));
+            Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::ConfirmationMismatch, ConfirmationMismatchTxt, ConfirmationFixTxt));
+        end;
         Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::InvalidParameterFormat, 'A request value has an invalid JSON shape, number, date or encoding. Nothing is written.', 'Use the documented format for the named parameter.'));
         if not (MessageType in ['Subscription.Deferral.Release', 'Subscription.Usage.DisconnectSubscription']) then
             Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::InvalidParameter, 'A request identifier is too long or a value is outside its documented allowed set. Nothing is written.', 'Use a documented value for the named parameter.'));
@@ -1342,7 +1357,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'You can create documents only for one type of partner at a time. Billing Template ''%1'' currently has both customer and vendor proposal lines pending.', 'The template''s unbilled proposal lines mix customers and vendors.', 'Clear the lines of one partner type, or split them over two templates.');
                     AddGroupByErrors(Errors);
-                    Errors.Add(ContractMgt.TextErrorEntry('The billing run failed after Business Central had already created the documents listed in ''documents''. ... Underlying error: %1', 'Business Central failed part way, after it had committed some documents. The answer has status Error and also carries billingTemplateCode, billingLinesProcessed, documentCount, documents and rolledBack (false).', 'Review the listed documents, which still exist, before running the template again.'));
+                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'The billing run failed after Business Central had already created the documents listed in ''documents''. ... Underlying error: %1', 'Business Central failed part way, after it had committed some documents. The answer has status Error and also carries billingTemplateCode, billingLinesProcessed, documentCount, documents and rolledBack (false).', 'Review the listed documents, which still exist, before running the template again.'));
                 end;
             'Subscription.Billing.PostDocuments':
                 begin
@@ -1435,10 +1450,10 @@ codeunit 10035075 "Sub Contract Parts ori"
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'There are no Contract Price Update Lines to perform. Run Subscription.PriceUpdate.CreateProposal first.', 'No Contract Price Update Line exists. Nothing is written.', 'Create a proposal first.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'There are no Contract Price Update Lines for Price Update Template ''%1'' to perform. Run Subscription.PriceUpdate.CreateProposal first.', 'The named template has no Contract Price Update Line. Nothing is written.', 'Create a proposal for the template first, or leave the template out.');
-                    Errors.Add(ContractMgt.TextErrorEntry('%1 of %2 Contract Price Update Lines could not be performed and were left in the proposal; see ''results''. ...', 'At least one line failed; the other lines were performed and committed. The answer has status Error and also carries the counts, results (with each failed line''s error) and rolledBack (false).', 'Fix the cause named in the failed results and call again; only the remaining lines are performed.'));
+                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, '%1 of %2 Contract Price Update Lines could not be performed and were left in the proposal; see ''results''. ...', 'At least one line failed; the other lines were performed and committed. The answer has status Error and also carries the counts, results (with each failed line''s error) and rolledBack (false).', 'Fix the cause named in the failed results and call again; only the remaining lines are performed.'));
                 end;
             'Subscription.Renewal.Extend':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The request must supply at least one of ''customerContractNo'' or ''vendorContractNo''.', 'Neither contract number was given.', 'Name the customer contract, the vendor contract, or both.');
+                AddTypedError(Errors, "Bifrost Error Code ori"::MissingParameter, 'The request must supply at least one of ''customerContractNo'' or ''vendorContractNo''.', 'Neither contract number was given.', 'Name the customer contract, the vendor contract, or both.');
             'Subscription.Renewal.CreateQuote':
                 begin
                     AddBusinessCentralError(Errors, 'The Customer Subscription Contract ''%1'' has no Subscription Lines that can be renewed.', 'No Subscription Line of the contract has an end date that Microsoft accepts for renewal.', 'Check the end dates of the contract''s Subscription Lines.');
