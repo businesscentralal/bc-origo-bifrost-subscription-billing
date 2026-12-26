@@ -7,7 +7,7 @@ using Origo.Bifrost.SubscriptionBilling;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
-/// <summary>Issue #158: an unlicensed caller with only the Bifrost Full permission set cannot create a renewal quote.</summary>
+/// <summary>Issue #158: an unlicensed caller with only the Bifrost Full permission set cannot create a renewal quote. Issue #214: the restricted caller of Renewal.Extend.</summary>
 codeunit 95758 "Sub CrQuote Guard Tst ori"
 {
     Subtype = Test;
@@ -73,6 +73,37 @@ codeunit 95758 "Sub CrQuote Guard Tst ori"
         Assert.AreEqual(RenewalLineCountBefore, CountRenewalLines(CustomerContract."No."), 'An unlicensed call must add no Sub. Contract Renewal Line.');
         Assert.AreEqual(QuoteCountBefore, CountSalesQuotes(), 'An unlicensed call must create no sales quote.');
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>Issue #214 AC1: a caller with restricted permissions gets the refusal of an unknown supplier reference, not a permission error.</summary>
+    [Test]
+    procedure Scenario_214AC01_RestrictedCaller_UnknownSupplierReference_IsRefused()
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        LineCountBefore: Integer;
+    begin
+        // [GIVEN] A Subscription on a customer contract
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeader."No.");
+        LineCountBefore := SubscriptionLine.Count();
+        RequestJson.Add('subscriptionHeaderNo', SubscriptionHeader."No.");
+        RequestJson.Add('customerContractNo', CustomerContract."No.");
+        RequestJson.Add('supplierReferenceEntryNo', 2147483000);
+
+        // [WHEN] A business user with the Bifrost role extends it with an unknown supplier reference
+        Assert.IsTrue(PermissionsMock.IsStarted(), 'Permission mocking must be enabled.');
+        LowerPermissions.SetExactPermissionSet('D365 BUS FULL ACCESS');
+        LowerPermissions.AddPermissionSet('BIFROST Full ori');
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+        LowerPermissions.SetOutsideO365Scope();
+
+        // [THEN] The refusal names the parameter and nothing is written
+        TestLibrary.AssertRefusal(ResponseJson, 'RecordNotFound', 'supplierReferenceEntryNo');
+        Assert.AreEqual(LineCountBefore, SubscriptionLine.Count(), 'A refused call must add no Subscription Line.');
     end;
 
     local procedure CountRenewalLines(ContractNo: Code[20]): Integer

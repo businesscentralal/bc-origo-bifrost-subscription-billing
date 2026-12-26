@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-26) - Renewal.Extend refuses a supplier reference that does not exist (#214)
+
+- Codeunit 10035051 `Sub Ren Extend Impl ori`: `Subscription.Renewal.Extend` answers `RecordNotFound` for `supplierReferenceEntryNo` when no Usage Data Supplier Reference has that Entry No., negative numbers included, and writes nothing. Before, the number was written to the new Subscription Lines. `0` and a left-out value still mean no link; an existing reference of any type is assigned as before. A caller that sends a number now also needs read permission on Usage Data Supplier Reference. Lines already stored with an unknown number are not changed.
+- Codeunit `Sub Contract Parts ori`: the help of the type lists the error and says what `supplierReferenceEntryNo` takes.
+- Tests: `Scenario_214*` in codeunits 95776 `Sub Renewal Tst ori` and 95758 `Sub CrQuote Guard Tst ori`. No new object IDs.
+
 ### Fixed (2026-12-25) - malformed release input stops Create release (#211)
 
 - `tools/Resolve-BifrostReleaseTestApps.ps1`: the release artifact list is refused with the existing "Release artifacts JSON is malformed" text when `include` is not an array, or when an entry is not an object or has no non-blank text `atype`. Before, such input was ignored and a release could be made without its test app. The whole list is checked before any GitHub lookup. Valid lists and an empty array give the same result as before.

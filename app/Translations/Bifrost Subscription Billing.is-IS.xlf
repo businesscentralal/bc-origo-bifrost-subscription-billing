@@ -1407,6 +1407,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = subscription header no.||is-IS=Áskriftin '%1' er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType SubscriptionHeaderNotFoundErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1644343825 - NamedType 285002795" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Usage Data Supplier Reference '%1' does not exist.</source>
+          <target>Tilvísun birgis notkunargagna '%1' er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = usage data supplier reference entry no.||is-IS=Tilvísun birgis notkunargagna '%1' er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType SupplierReferenceNotFoundErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1644343825 - NamedType 2173629572" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Vendor Subscription Contract '%1' does not exist.</source>
           <target>Áskriftarsamningur lánardrottins '%1' er ekki til.</target>
