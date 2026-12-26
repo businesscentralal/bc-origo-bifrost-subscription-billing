@@ -535,12 +535,12 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
     begin
         PurchaseDocumentType := PurchaseDocumentTypeFromText(DocumentTypeText);
         PurchaseHeader.Get(PurchaseDocumentType, DocumentNo);
-        // Validate, not a direct assignment: OnValidate runs the vendor's duplicate document number check.
+        // OnValidate warns about a duplicate vendor number; Purch.-Post refuses it below.
         if VendorInvoiceNo <> '' then
-            if not TryValidateVendorDocumentNo(PurchaseHeader, VendorInvoiceNo) then begin
-                FailureText := StrSubstNo(PostFailedErr, DocumentNo, GetLastErrorText());
-                exit('');
-            end;
+            if PurchaseDocumentType = PurchaseDocumentType::"Credit Memo" then
+                PurchaseHeader.Validate("Vendor Cr. Memo No.", VendorInvoiceNo)
+            else
+                PurchaseHeader.Validate("Vendor Invoice No.", VendorInvoiceNo);
         PurchaseHeader.Receive := false;
         PurchaseHeader.Invoice := true;
         PurchaseHeader."Print Posted Documents" := false;
@@ -560,15 +560,6 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
         PostedNo := PostedPurchaseNo(PurchaseDocumentType, DocumentNo, PurchaseHeader."Last Posting No.");
         if PostedNo = '' then
             FailureText := StrSubstNo(PostedNoMissingErr, DocumentNo);
-    end;
-
-    [TryFunction]
-    local procedure TryValidateVendorDocumentNo(var PurchaseHeader: Record "Purchase Header"; VendorDocumentNo: Code[35])
-    begin
-        if PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::"Credit Memo" then
-            PurchaseHeader.Validate("Vendor Cr. Memo No.", VendorDocumentNo)
-        else
-            PurchaseHeader.Validate("Vendor Invoice No.", VendorDocumentNo);
     end;
 
     local procedure BillingLineExists(Partner: Enum "Service Partner"; BillingDocumentType: Enum "Rec. Billing Document Type"; DocumentNo: Code[20]): Boolean

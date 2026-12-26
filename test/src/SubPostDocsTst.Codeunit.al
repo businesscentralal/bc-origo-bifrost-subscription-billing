@@ -529,6 +529,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         EntryNo: Integer;
         PreviousLanguage: Integer;
     begin
+        // Story #217, AC2 | Time: WorkDate from the billing fixture | Risk: Microsoft duplicate-number posting check.
         // [GIVEN] A billing purchase invoice and a posted vendor entry that already carries the number (#217).
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
@@ -556,7 +557,12 @@ codeunit 95718 "Sub PostDocs Tst ori"
 
         // [THEN] The refusal is an app sentence followed by the marked Microsoft text.
         Assert.AreEqual('Error', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
+        Assert.AreEqual('BusinessCentralError', TestLibrary.ReadText(Response, 'code'), TestLibrary.AsText(Response));
         Assert.IsTrue(TestLibrary.AsText(Response).Contains(Marker), TestLibrary.AsText(Response));
+        Assert.IsTrue(TestLibrary.ReadText(Response, 'error').Contains('X217USED'), TestLibrary.AsText(Response));
+        Assert.AreEqual(0, TestLibrary.ReadInteger(Response, 'postedCount'), TestLibrary.AsText(Response));
+        Assert.AreEqual(1, TestLibrary.ReadArray(Response, 'failedDocuments').Count(), TestLibrary.AsText(Response));
+        Assert.IsTrue(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo), 'The duplicate vendor invoice must remain open.');
         GlobalLanguage(PreviousLanguage);
     end;
 
