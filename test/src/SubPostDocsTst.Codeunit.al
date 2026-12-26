@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Customer;
@@ -132,6 +133,11 @@ codeunit 95718 "Sub PostDocs Tst ori"
         TestLibrary.ReadArray(Response, 'failedDocuments').Get(0, Token);
         Assert.AreEqual(SecondNo, TestLibrary.ReadText(Token.AsObject(), 'documentNo'), 'The failed invoice must be named.');
         Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, SecondNo), 'The failed invoice must remain open.');
+        // #217: the Microsoft text is marked as such, after an app sentence in the caller's language.
+        if LanguageId = 1039 then
+            Assert.IsTrue(TestLibrary.AsText(Response).Contains('Skilaboð frá Microsoft: '''), TestLibrary.AsText(Response))
+        else
+            Assert.IsTrue(TestLibrary.AsText(Response).Contains('Message from Microsoft: '''), TestLibrary.AsText(Response));
         GlobalLanguage(PreviousLanguage);
     end;
 
@@ -495,6 +501,60 @@ codeunit 95718 "Sub PostDocs Tst ori"
         // [THEN] The call is refused and the sales invoice stays unposted
         TestLibrary.AssertRefusal(ResponseJson, 'ConflictingIdentifiers', StrSubstNo(ExpectedText(VendorInvoiceOnCustomerEnLbl, VendorInvoiceOnCustomerIsLbl), DocumentNo));
         Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, DocumentNo), 'The sales invoice must stay unposted.');
+    end;
+
+    [Test]
+    procedure UsedVendorInvoiceNo_MarksMicrosoftText_EN()
+    begin
+        AssertUsedVendorInvoiceNo(1033, 'Message from Microsoft: ''');
+    end;
+
+    [Test]
+    procedure UsedVendorInvoiceNo_MarksMicrosoftText_IS()
+    begin
+        AssertUsedVendorInvoiceNo(1039, 'Skilaboð frá Microsoft: ''');
+    end;
+
+    local procedure AssertUsedVendorInvoiceNo(LanguageId: Integer; Marker: Text)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        Document: JsonObject;
+        Documents: JsonArray;
+        Request: JsonObject;
+        Response: JsonObject;
+        DocumentNo: Code[20];
+        EntryNo: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A billing purchase invoice and a posted vendor entry that already carries the number (#217).
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        DocumentNo := CreateUnpostedVendorBillingInvoice();
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo);
+        if VendorLedgerEntry.FindLast() then
+            EntryNo := VendorLedgerEntry."Entry No.";
+        VendorLedgerEntry.Init();
+        VendorLedgerEntry."Entry No." := EntryNo + 1;
+        VendorLedgerEntry."Vendor No." := PurchaseHeader."Pay-to Vendor No.";
+        VendorLedgerEntry."Document Type" := VendorLedgerEntry."Document Type"::Invoice;
+        VendorLedgerEntry."Document Date" := PurchaseHeader."Document Date";
+        VendorLedgerEntry."External Document No." := 'X217USED';
+        VendorLedgerEntry.Insert(false);
+        Document.Add('partner', 'Vendor');
+        Document.Add('documentType', 'Invoice');
+        Document.Add('documentNo', DocumentNo);
+        Document.Add('vendorInvoiceNo', 'X217USED');
+        Documents.Add(Document);
+        Request.Add('documents', Documents);
+
+        // [WHEN] The invoice is posted with the used number.
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", Request);
+
+        // [THEN] The refusal is an app sentence followed by the marked Microsoft text.
+        Assert.AreEqual('Error', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
+        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Marker), TestLibrary.AsText(Response));
+        GlobalLanguage(PreviousLanguage);
     end;
 
     local procedure CreateUnpostedVendorBillingInvoice() DocumentNo: Code[20]

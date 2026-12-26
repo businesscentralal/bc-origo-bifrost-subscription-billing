@@ -264,6 +264,8 @@ codeunit 10035061 "Sub Bil ClrProposal Impl ori" implements "Msg Interface ori",
             if not BillingTemplate.Get(BillingTemplateCode) then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, BillingTemplateCode), 'billingTemplateCode', Format(BillingTemplateCode, 0, 9));
         Helper.AssertMayClearBillingProposal();
+        if ContractNo <> '' then
+            Helper.AssertContractKnown(ContractNo);
 
         FilterProposal(BillingLine, BillingTemplateCode, ContractNo);
         BillingLine.SetFilter("Document No.", '<>%1', '');

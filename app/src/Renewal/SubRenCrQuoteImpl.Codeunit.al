@@ -196,6 +196,8 @@ codeunit 10035052 "Sub Ren CrQuote Impl ori" implements "Msg Interface ori", "Ms
             if not CustSubContractLine.Get(ContractNo, SelectedLineNo) then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(UnknownContractLineErr, SelectedLineNo, ContractNo), 'contractLineNos', Format(SelectedLineNo, 0, 9));
 
+        AssertNoRenewalQuote(ContractNo, SelectedLineNos);
+
         SubContractRenewalLine.SetRange("Linked to Sub. Contract No.", ContractNo);
         if not SubContractRenewalLine.IsEmpty() then
             SubContractRenewalLine.DeleteAll(true);
@@ -248,4 +250,24 @@ codeunit 10035052 "Sub Ren CrQuote Impl ori" implements "Msg Interface ori", "Ms
         ResponseJson.Add('salesQuoteNo', SalesQuoteNo);
         Helper.RespondWithSuccess(Argument, ResponseJson);
     end;
+    /// <summary>Microsoft refuses a contract line that is already on a renewal sales quote or order, without naming the document.</summary>
+    local procedure AssertNoRenewalQuote(ContractNo: Code[20]; SelectedLineNos: Dictionary of [Integer, Boolean])
+    var
+        SalesSubscriptionLine: Record "Sales Subscription Line";
+        QuoteExistsErr: Label 'Sales document ''%1'' already renews contract ''%2''.', Comment = '%1 = sales quote or order number, %2 = contract number||is-IS=Söluskjalið ''%1'' endurnýjar nú þegar samninginn ''%2''.';
+        QuoteExistsNextStepTxt: Label 'Finish or delete sales document ''%1'', then resend the request.', Comment = '%1 = sales quote or order number||is-IS=Ljúktu við eða eyddu söluskjalinu ''%1'' og sendu síðan beiðnina aftur.';
+    begin
+        SalesSubscriptionLine.SetRange("Document Type", SalesSubscriptionLine."Document Type"::Quote, SalesSubscriptionLine."Document Type"::Order);
+        SalesSubscriptionLine.SetRange(Partner, Enum::"Service Partner"::Customer);
+        SalesSubscriptionLine.SetRange("Linked to No.", ContractNo);
+        SalesSubscriptionLine.SetRange(Process, Enum::Process::"Contract Renewal");
+        SalesSubscriptionLine.SetLoadFields("Document No.", "Linked to Line No.");
+        if SalesSubscriptionLine.FindSet() then
+            repeat
+                if (SelectedLineNos.Count() = 0) or SelectedLineNos.ContainsKey(SalesSubscriptionLine."Linked to Line No.") then
+                    Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(QuoteExistsErr, SalesSubscriptionLine."Document No.", ContractNo),
+                        'contractNo', ContractNo, StrSubstNo(QuoteExistsNextStepTxt, SalesSubscriptionLine."Document No."));
+            until SalesSubscriptionLine.Next() = 0;
+    end;
+
 }

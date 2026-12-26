@@ -1121,6 +1121,21 @@ codeunit 10035075 "Sub Contract Parts ori"
         exit(StrSubstNo(PreviewTxt, GetCountUnit(MessageType)));
     end;
 
+    /// <summary>The short count unit a confirmation names; the help keeps the long definition.</summary>
+    internal procedure GetConfirmSummary(MessageType: Text): Text
+    var
+        DeferralsTxt: Label 'unreleased deferral entries', Comment = 'is-IS=óútleystar frestunarfærslur';
+        DocumentsTxt: Label 'billing documents to post', Comment = 'is-IS=reikningsskjöl til bókunar';
+    begin
+        case MessageType of
+            'Subscription.Deferral.Release':
+                exit(DeferralsTxt);
+            'Subscription.Billing.PostDocuments':
+                exit(DocumentsTxt);
+        end;
+        exit(GetConfirmationHelp(MessageType));
+    end;
+
     local procedure GetCountUnit(MessageType: Text): Text
     var
         TemplateTxt: Label 'Counts the one named Billing Template, not the contracts or proposal lines selected by its filters.', Comment = 'is-IS=Telur eitt tilgreint reikningssniðmát, ekki samninga eða tillögulínur sem síur þess velja.';
@@ -1319,6 +1334,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'The lines belong to more than one Customer Subscription Contract. Merge lines of one contract at a time.', 'An entry names a contract other than the one being merged.', 'Send lines of one contract.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Customer contract line %1 does not exist on contract %2.', 'lineNo is not a line of that contract.', 'Send a line number from the contract.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'referenceLineNo %1 is not one of the lines to merge.', 'referenceLineNo is not among the lines.', 'Send the Line No. of one of the lines.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract line %1 of contract ''%2'' is closed, so it cannot be merged.', 'A listed line is closed. The answer names parameter lines.', 'Send only open contract lines.');
                     AddBusinessCentralError(Errors, 'Please select the lines you want to combine.', 'Fewer than two contract lines remain after the request is read. This is Microsoft''s message.', 'Send at least two lines.');
                     AddBusinessCentralError(Errors, 'Merging with text lines is not allowed.', 'One of the lines is a comment. This is Microsoft''s message.', 'Leave comment lines out of the merge.');
                     AddBusinessCentralError(Errors, 'Subscription Lines from Subscriptions with different Customer References cannot be merged.', 'The Subscriptions do not share a Customer Reference. This is Microsoft''s message.', 'Align the Customer Reference, or merge a different set.');
@@ -1329,15 +1345,15 @@ codeunit 10035075 "Sub Contract Parts ori"
                 end;
             'Subscription.Line.Create':
                 begin
-                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Source No. must have a value in Subscription Header ...', 'The Subscription Header has no Source No.', 'Set the Source No. of the Subscription Header, then retry.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Subscription ''%1'' has no customer in Source No., so no Subscription Line can be created on it.', 'The Subscription has no Source No.', 'Fill in the source on the Subscription and resend.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The parameter ''subscriptionLineEndDate'' (%1) must not be before the resolved subscription line start date (%2).', 'The supplied end date is before the explicit start date or a default start date of an included package line. No lines are created.', 'Send subscriptionLineEndDate on or after every included line''s start date, or omit it for an open-ended line.');
                 end;
             'Subscription.Contract.CreateInvoice', 'Subscription.Contract.PreviewInvoice':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. ...', 'Another contract has template-less billing proposal lines that are not on a document yet; this call would convert or touch them too.', 'Bill, preview or clear the proposal of the named contract first.');
+                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
             'Subscription.VendorContract.CreateInvoice':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'There are %1 pending billing proposal line(s) left over for a different subscription contract (''%2''). Clear or process that proposal before creating an invoice for ''%3''.', 'Another contract has template-less billing proposal lines that are not on a document yet.', 'Bill or clear the proposal of the named contract first.');
+                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
             'Subscription.VendorContract.PreviewInvoice':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'There are %1 pending billing proposal line(s) left over for a different subscription contract (''%2''). Clear or process that proposal before previewing ''%3''.', 'Another contract has template-less billing proposal lines that are not on a document yet.', 'Bill or clear the proposal of the named contract first.');
+                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
             'Subscription.Billing.CreateDocuments':
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'You can create documents only for one type of partner at a time. Billing Template ''%1'' currently has both customer and vendor proposal lines pending.', 'The template''s unbilled proposal lines mix customers and vendors.', 'Clear the lines of one partner type, or split them over two templates.');
@@ -1353,12 +1369,13 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'Document %1 is listed more than once. Nothing was posted.', 'The same document appears twice. Nothing is posted.', 'Send each document once.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Document %1 %2 was not created by Subscription Billing. Post it with Sales.Document.Post.', 'The customer document is absent from both current and archived billing lines.', 'Post an ordinary sales document with Sales.Document.Post.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Document %1 %2 was not created by Subscription Billing. Post it with Purchase.Document.Post.', 'The vendor document is absent from both current and archived billing lines.', 'Post an ordinary purchase document with Purchase.Document.Post.');
-                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Document %1 %2 is already posted.', 'The billing document has already been posted.', 'Do not post it again.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Document %1 %2 is already posted.', 'The billing document has already been posted.', 'Remove it from documents and resend the request.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Billing document %1 %2 does not exist.', 'No open document, posted document or billing line carries the number.', 'Check the number, for example with Subscription.Billing.PreviewDocuments, and resend.');
                     Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::MissingParameter, 'Purchase %1 %2 has no vendor document number. Nothing was posted.', 'A Vendor document has neither Vendor Invoice No. (Vendor Cr. Memo No. on a credit memo) nor a vendorInvoiceNo in the request. The answer names parameter vendorInvoiceNo.', 'Send vendorInvoiceNo on the document entry with the number on the vendor''s invoice or credit memo, then call again.'));
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'The top-level vendorInvoiceNo can be used for one purchase document only, and %1 purchase documents need it. Send vendorInvoiceNo on each document entry instead.', 'The top-level vendorInvoiceNo would be used for more than one purchase document. Nothing is posted.', 'Send vendorInvoiceNo on each document entry.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'vendorInvoiceNo is read for purchase documents only, and document %1 is a sales document.', 'A Customer entry carries vendorInvoiceNo. Nothing is posted.', 'Leave vendorInvoiceNo out of Customer entries.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Billing document %1 %2 is not an open sales or purchase document.', 'The billing document is not open and is not a posted document.', 'Check the document number.');
-                    AddTypedError(Errors, "Bifrost Error Code ori"::BusinessCentralError, 'Posting document %1 failed. Documents this call already posted stay posted. %2', 'Business Central failed while posting one document. Earlier documents in this call stay posted.', 'Fix the cause named in the error and call again for the documents that are still open.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::BusinessCentralError, 'Posting document %1 failed. Documents this call already posted stay posted. Message from Microsoft: ''%2''', 'Business Central failed while posting one document. Earlier documents in this call stay posted.', 'Fix the cause named in the error and call again for the documents that are still open.');
                     Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'Posting denied: missing ''Sub. Billing Posting'' permission set.', 'The caller cannot write the subscription billing posting token. Nothing is posted.', 'Assign Sub. Billing Posting. Sales.Document.Post and Purchase.Document.Post do not cover this type.'));
                 end;
             'Subscription.Billing.PreviewDocuments':
@@ -1369,6 +1386,7 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Billing.ClearProposal':
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::MissingParameter, 'The request must name a Billing Template in ''billingTemplateCode'' or the subject, or, for the billing lines without a Billing Template, a contract in ''contractNo''.', 'Neither a Billing Template nor a contract was given.', 'Send billingTemplateCode, or contractNo for the lines without a template.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Subscription contract ''%1'' does not exist.', 'contractNo matches no customer or vendor subscription contract and no billing line.', 'Correct contractNo and resend.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, '%1 billing line(s) of Billing Template ''%2'' are already on document %3. ...', 'A selected proposal line is already on an unposted document. Nothing is deleted.', 'Delete the documents first with Subscription.Billing.DeleteDocuments.');
                     AddAutomationError(Errors);
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Only last Billing Line for Subscription Line can be deleted or all Billing Lines. ...', 'A later billing line of the same Subscription Line sits under another Billing Template or contract. Nothing is deleted.', 'Clear that proposal first, or clear without contractNo.');
@@ -1376,6 +1394,7 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Billing.DeleteDocuments':
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::MissingParameter, 'The request must name a Billing Template in ''billingTemplateCode'' or the subject, or, for the billing lines without a Billing Template, a contract in ''contractNo'' or a document in ''documentNo''.', 'No Billing Template, contract or document was given.', 'Send billingTemplateCode, or contractNo or documentNo for the documents without a template.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Subscription contract ''%1'' does not exist.', 'contractNo matches no customer or vendor subscription contract and no billing line.', 'Correct contractNo and resend.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Document %1 is posted and cannot be deleted. ...', 'documentNo names a posted invoice or credit memo.', 'Cancel or correct the posted document, for example with Sales.SalesInvoice.Cancel or Sales.SalesInvoice.Correct.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'No billing line of Billing Template ''%1'' is on document %2.', 'documentNo names no unposted document of the selected billing lines.', 'Use a document number the template''s billing lines carry.');
                     AddAutomationError(Errors);
@@ -1393,7 +1412,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddNotFoundError(Errors, 'Subscription Line %1 does not exist.', 'An entry of subscriptionLineEntryNos names no Subscription Line.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'Subscription Line %1 belongs to a vendor contract of another vendor than ''%2'', ...', 'A listed line is on a contract of another vendor.', 'List only lines of the invoice''s vendor.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Subscription Line %1 cannot be added: ...', 'A listed line is not a vendor contract line, is closed, or is already on a billing line.', 'List only open vendor contract lines without a pending billing line.');
-                    AddBusinessCentralError(Errors, 'There are %1 pending billing proposal line(s) without a Billing Template for contract ''%2''. ...', 'Template-less proposal lines are pending; Microsoft would add them to this invoice too.', 'Bill or clear that proposal first, for example with Subscription.Billing.ClearProposal and contractNo.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
                 end;
             'Subscription.Usage.DeleteData':
                 begin
@@ -1423,14 +1442,15 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddNotFoundError(Errors, 'The Vendor Subscription Contract ''%1'' does not exist.', 'partner is Vendor and contractNo or the subject names no Vendor Subscription Contract.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The parameter ''%1'' must be either ''Customer'' or ''Vendor''.', 'partner is neither Customer nor Vendor.', 'Send Customer or Vendor, or leave partner out.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Subscription Contract ''%1'' has no Currency Code, so its Subscription Lines are in local currency ...', 'The contract is in local currency.', 'Set the Currency Code on the contract first; nothing needs recalculating in local currency.');
-                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The exchange rate for currency ''%1'' on %2 is %3. ...', 'currencyFactor is zero or negative, or no exchange rate exists for currencyFactorDate.', 'Send a currencyFactor greater than zero, or set up the exchange rate.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'currencyFactor must be greater than zero. You sent %1.', 'currencyFactor is zero or negative. The answer names parameter currencyFactor.', 'Send a currencyFactor greater than zero, or leave it out.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'There is no exchange rate for currency ''%1'' on %2.', 'currencyFactor is omitted and no exchange rate exists for currencyFactorDate.', 'Use a date with an exchange rate, set one up, or send currencyFactor.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'The parameter ''%1'' is not a valid date. Use the ISO format YYYY-MM-DD.', 'currencyFactorDate is not a date in the ISO format.', 'Send the date as YYYY-MM-DD.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'The parameter ''%1'' is not a valid number. Use a decimal point, for example 1234.56.', 'currencyFactor is not a number.', 'Send a number with a decimal point.');
                 end;
             'Subscription.Contract.UpdateLineDates':
                 AddTypedError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The parameter ''runMode'' must be either ''foreground'' or ''background'', not ''%1''.', 'runMode is neither foreground nor background.', 'Send foreground or background, or leave runMode out.');
             'Subscription.PriceUpdate.CreateProposal':
-                AddBusinessCentralError(Errors, 'Please enter the Include Contract Lines up to Date.', 'includeLinesUpToDate is not given and the template has no Include Subscription Contract Lines up to Date Formula. This is Microsoft''s own message.', 'Send includeLinesUpToDate, or set the formula on the template.');
+                AddTypedError(Errors, "Bifrost Error Code ori"::MissingParameter, 'Price Update Template ''%1'' has no Include Contract Lines up to Date Formula, so the request must send includeLinesUpToDate.', 'includeLinesUpToDate is not given and the template has no formula.', 'Send includeLinesUpToDate, or set the formula on the template.');
             'Subscription.PriceUpdate.Perform':
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'There are no Contract Price Update Lines to perform. Run Subscription.PriceUpdate.CreateProposal first.', 'No Contract Price Update Line exists. Nothing is written.', 'Create a proposal first.');
@@ -1438,11 +1458,15 @@ codeunit 10035075 "Sub Contract Parts ori"
                     Errors.Add(ContractMgt.TextErrorEntry('%1 of %2 Contract Price Update Lines could not be performed and were left in the proposal; see ''results''. ...', 'At least one line failed; the other lines were performed and committed. The answer has status Error and also carries the counts, results (with each failed line''s error) and rolledBack (false).', 'Fix the cause named in the failed results and call again; only the remaining lines are performed.'));
                 end;
             'Subscription.Renewal.Extend':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The request must supply at least one of ''customerContractNo'' or ''vendorContractNo''.', 'Neither contract number was given.', 'Name the customer contract, the vendor contract, or both.');
+                begin
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The request must supply at least one of ''customerContractNo'' or ''vendorContractNo''.', 'Neither contract number was given.', 'Name the customer contract, the vendor contract, or both.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'Customer contract ''%1'' belongs to sell-to customer ''%2'', but Subscription ''%3'' belongs to customer ''%4''.', 'customerContractNo is a contract of another customer than the Subscription.', 'Use a customer contract of the Subscription''s customer.');
+                end;
             'Subscription.Renewal.CreateQuote':
                 begin
                     AddBusinessCentralError(Errors, 'The Customer Subscription Contract ''%1'' has no Subscription Lines that can be renewed.', 'No Subscription Line of the contract has an end date that Microsoft accepts for renewal.', 'Check the end dates of the contract''s Subscription Lines.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Line %1 of contractLineNos is not a line of Customer Subscription Contract ''%2''.', 'A listed contract line number does not exist on the contract.', 'Send Line No. values of the contract''s lines.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Sales document ''%1'' already renews contract ''%2''.', 'A selected contract line is already on a renewal sales quote or order.', 'Finish or delete that sales document, then resend.');
                     AddBusinessCentralError(Errors, 'Create Sub. Contract Renewal did not produce a sales quote for Customer Subscription Contract ''%1''.', 'Microsoft''s renewal logic finished without creating a quote.', 'Check the renewal setup and the contract''s lines in the Business Central client.');
                 end;
             'Subscription.Usage.ImportData':

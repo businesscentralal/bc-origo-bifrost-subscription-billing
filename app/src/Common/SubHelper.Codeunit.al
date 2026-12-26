@@ -67,8 +67,23 @@ codeunit 10035058 "Sub Helper ori"
 
     /// <summary>Raises an app-owned refusal with the stable shared code and translated recovery fields.</summary>
     procedure RaiseRefusal(ErrorCode: Enum "Bifrost Error Code ori"; MessageText: Text; ParameterName: Text; Received: Text)
+    begin
+        RaiseError(ErrorCode, MessageText, ParameterName, Received, GetExpectedText(ErrorCode, ParameterName));
+    end;
+
+    /// <summary>Raises a refusal whose recovery step is more than correcting the named parameter.</summary>
+    procedure RaiseRefusalWithNextStep(ErrorCode: Enum "Bifrost Error Code ori"; MessageText: Text; ParameterName: Text; Received: Text; NextStep: Text)
     var
-        Expected: Text;
+        TempArgument: Record "Message Argument ori" temporary;
+    begin
+        if Received = '' then
+            Received := '<missing>';
+        TempArgument.AddError(ErrorCode, MessageText, ParameterName, Received, GetExpectedText(ErrorCode, ParameterName), NextStep);
+        TempArgument.RaiseCollectedErrors("Bifrost Error Code ori"::MultipleErrors, MessageText);
+    end;
+
+    local procedure GetExpectedText(ErrorCode: Enum "Bifrost Error Code ori"; ParameterName: Text) Expected: Text
+    var
         ExistingRecordTxt: Label 'An existing record identified by %1.', Comment = '%1 = parameter||is-IS=Fyrirliggjandi færsla sem %1 auðkennir.';
         PreconditionsTxt: Label 'The conditions described in the error must hold for %1.', Comment = '%1 = parameter||is-IS=Skilyrðin sem lýst er í villunni verða að vera uppfyllt fyrir %1.';
         ConsistentIdentifiersTxt: Label 'Consistent identifiers for %1.', Comment = '%1 = parameter||is-IS=Samræmd auðkenni fyrir %1.';
@@ -86,7 +101,92 @@ codeunit 10035058 "Sub Helper ori"
             else
                 Expected := StrSubstNo(ExpectedValueTxt, ParameterName);
         end;
-        RaiseError(ErrorCode, MessageText, ParameterName, Received, Expected);
+    end;
+
+    /// <summary>The recovery step for a refused date: the ISO value to resend when the refused text is a dd.MM.yyyy date, else the format with an example.</summary>
+    local procedure DateNextStep(ParameterName: Text; Received: Text): Text
+    var
+        DateValue: Date;
+        ResendTxt: Label 'Send %1 as "%2" and resend.', Comment = '%1 = parameter name, %2 = ISO date||is-IS=Sendu %1 sem "%2" og sendu beiðnina aftur.';
+        FormatTxt: Label 'Send %1 as YYYY-MM-DD, for example 2026-12-31.', Comment = '%1 = parameter name||is-IS=Sendu %1 á sniðinu YYYY-MM-DD, til dæmis 2026-12-31.';
+    begin
+        if TryParseDottedDate(Received, DateValue) then
+            exit(StrSubstNo(ResendTxt, ParameterName, Format(DateValue, 0, 9)));
+        exit(StrSubstNo(FormatTxt, ParameterName));
+    end;
+
+    [TryFunction]
+    local procedure TryParseDottedDate(Value: Text; var DateValue: Date)
+    var
+        Parts: List of [Text];
+        Day: Integer;
+        Month: Integer;
+        Year: Integer;
+        NotADateTxt: Label 'Not a date.', Locked = true;
+    begin
+        Parts := Value.Split('.');
+        if (StrLen(Value) <> 10) or (Parts.Count() <> 3) then
+            Error(NotADateTxt);
+        if (StrLen(Parts.Get(1)) <> 2) or (StrLen(Parts.Get(2)) <> 2) then
+            Error(NotADateTxt);
+        Evaluate(Day, Parts.Get(1), 9);
+        Evaluate(Month, Parts.Get(2), 9);
+        Evaluate(Year, Parts.Get(3), 9);
+        DateValue := DMY2Date(Day, Month, Year);
+    end;
+
+    /// <summary>Refuses an unknown contract number: no customer or vendor contract and no billing line carries it.</summary>
+    procedure AssertContractKnown(ContractNo: Code[20])
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        BillingLine: Record "Billing Line";
+        UnknownContractErr: Label 'Subscription contract ''%1'' does not exist.', Comment = '%1 = contract number||is-IS=Áskriftarsamningurinn ''%1'' er ekki til.';
+    begin
+        CustomerContract.SetRange("No.", ContractNo);
+        if not CustomerContract.IsEmpty() then
+            exit;
+        VendorContract.SetRange("No.", ContractNo);
+        if not VendorContract.IsEmpty() then
+            exit;
+        BillingLine.SetRange("Subscription Contract No.", ContractNo);
+        if not BillingLine.IsEmpty() then
+            exit;
+        RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(UnknownContractErr, ContractNo), 'contractNo', ContractNo);
+    end;
+
+    /// <summary>
+    /// Refuses a run that pending billing proposal lines without a Billing Template block. It names the first blocking contract with
+    /// that contract's own line count, says how many more contracts are blocked, and gives the step that clears the proposal.
+    /// </summary>
+    /// <param name="BillingLine">The blocking lines, filtered by the caller. Must not be empty.</param>
+    /// <param name="ParameterName">The request parameter the refusal names.</param>
+    /// <param name="Received">The value of that parameter in the request.</param>
+    procedure RaisePendingProposal(var BillingLine: Record "Billing Line"; ParameterName: Text; Received: Text)
+    var
+        ContractNos: List of [Code[20]];
+        ContractNo: Code[20];
+        LineCount: Integer;
+        MessageText: Text;
+        PendingErr: Label 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.', Comment = '%1 = contract number, %2 = line count||is-IS=Samningurinn ''%1'' á %2 óafgreidda reikningslínu/r án reikningssniðmáts. Stofnun þessa reiknings myndi líka reikningsfæra þær línur.';
+        OtherContractsTxt: Label '%1 more contract(s) also have pending lines.', Comment = '%1 = number of other contracts||is-IS=%1 aðrir samningar eiga einnig óafgreiddar línur.';
+        NextStepTxt: Label 'Clear the proposal of contract ''%1'' with Subscription.Billing.ClearProposal and contractNo ''%1'' (or create its documents), then resend the same request.', Comment = '%1 = contract number||is-IS=Hreinsaðu tillögu samningsins ''%1'' með Subscription.Billing.ClearProposal og contractNo ''%1'' (eða stofnaðu skjöl hennar) og sendu síðan sömu beiðni aftur.';
+    begin
+        BillingLine.SetLoadFields("Subscription Contract No.");
+        if not BillingLine.FindSet() then
+            exit;
+        repeat
+            if not ContractNos.Contains(BillingLine."Subscription Contract No.") then
+                ContractNos.Add(BillingLine."Subscription Contract No.");
+            if BillingLine."Subscription Contract No." = ContractNos.Get(1) then
+                LineCount += 1;
+        until BillingLine.Next() = 0;
+
+        ContractNo := ContractNos.Get(1);
+        MessageText := StrSubstNo(PendingErr, ContractNo, LineCount);
+        if ContractNos.Count() > 1 then
+            MessageText += ' ' + StrSubstNo(OtherContractsTxt, ContractNos.Count() - 1);
+        RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, MessageText, ParameterName, Received, StrSubstNo(NextStepTxt, ContractNo));
     end;
 
     /// <summary>Decodes only into an in-memory blob. Decode exceptions never expose platform/.NET text.</summary>
@@ -186,7 +286,10 @@ codeunit 10035058 "Sub Helper ori"
                 if GetText(Definition, 'format', false) = 'date' then
                     Expected := 'YYYY-MM-DD';
                 if not ValidParameterValue(ValueToken, ParameterType, Expected) then begin
-                    Argument.AddError("Bifrost Error Code ori"::InvalidParameterFormat, InvalidValueText(ParameterName, Expected), ParameterName, Received, Expected, StrSubstNo(CorrectParameterTxt, ParameterName));
+                    if Expected = 'YYYY-MM-DD' then
+                        Argument.AddError("Bifrost Error Code ori"::InvalidParameterFormat, InvalidValueText(ParameterName, Expected), ParameterName, Received, Expected, DateNextStep(ParameterName, Received))
+                    else
+                        Argument.AddError("Bifrost Error Code ori"::InvalidParameterFormat, InvalidValueText(ParameterName, Expected), ParameterName, Received, Expected, StrSubstNo(CorrectParameterTxt, ParameterName));
                     ProblemCount += 1;
                 end else
                     if IsCodeParameter(ParameterName) and (StrLen(Received) > MaxStrLen(Identifier)) then begin
@@ -441,13 +544,28 @@ codeunit 10035058 "Sub Helper ori"
                             if Valid and (ParameterName <> 'subscriptionPackageCodes') then
                                 Received := Format(EntryNo, 0, 9);
                             if not Valid then begin
-                                Argument.AddError("Bifrost Error Code ori"::InvalidParameterFormat, InvalidValueText(Path, ParameterName), Path, Received, StrSubstNo(ExpectedValueTxt, Path), StrSubstNo(CorrectParameterTxt, Path));
+                                Argument.AddError("Bifrost Error Code ori"::InvalidParameterFormat, InvalidValueText(Path, ElementText(ParameterName)), Path, Received, ElementText(ParameterName), StrSubstNo(CorrectParameterTxt, Path));
                                 ProblemCount += 1;
                             end;
                             Index += 1;
                         end;
                     end;
         end;
+    end;
+
+    local procedure ElementText(ParameterName: Text): Text
+    var
+        WholeNumberTxt: Label 'a whole number', Comment = 'is-IS=heil tala';
+        PackageCodeTxt: Label 'a Subscription Package code of at most 20 characters', Comment = 'is-IS=kóði áskriftarpakka, 20 stafir að hámarki';
+        MergeLineTxt: Label 'an object with a whole number in lineNo', Comment = 'is-IS=hlutur með heila tölu í lineNo';
+    begin
+        case ParameterName of
+            'subscriptionPackageCodes':
+                exit(PackageCodeTxt);
+            'lines':
+                exit(MergeLineTxt);
+        end;
+        exit(WholeNumberTxt);
     end;
 
     local procedure ValidParameterValue(ValueToken: JsonToken; ParameterType: Text; Expected: Text): Boolean
@@ -642,7 +760,17 @@ codeunit 10035058 "Sub Helper ori"
         if TextValue = '' then
             exit(0D);
         if not Evaluate(Value, TextValue, 9) then
-            RaiseError("Bifrost Error Code ori"::InvalidParameterFormat, StrSubstNo(InvalidDateErr, PropertyName), PropertyName, TextValue, 'YYYY-MM-DD');
+            RaiseDateRefusal(PropertyName, TextValue);
+    end;
+
+    local procedure RaiseDateRefusal(ParameterName: Text; Received: Text)
+    var
+        TempArgument: Record "Message Argument ori" temporary;
+        MessageText: Text;
+    begin
+        MessageText := StrSubstNo(InvalidDateErr, ParameterName);
+        TempArgument.AddError("Bifrost Error Code ori"::InvalidParameterFormat, MessageText, ParameterName, Received, 'YYYY-MM-DD', DateNextStep(ParameterName, Received));
+        TempArgument.RaiseCollectedErrors("Bifrost Error Code ori"::MultipleErrors, MessageText);
     end;
 
     /// <summary>Reads a date value, falling back to the given default when absent.</summary>

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-26) - refusals name the parameter, speak the caller's language and give a next step that works (#217)
+
+- Refused by the app before Microsoft's logic, with `parameter` and `nextStep`: `Line.Create` on a Subscription without Source No.; `Contract.UpdateExchangeRates` without a rate for the date (`currencyFactorDate`) or with a `currencyFactor` of 0 or less (`currencyFactor`); `Renewal.Extend` onto another customer's contract (`ConflictingIdentifiers`); `Renewal.CreateQuote` when a renewal quote or order exists; `PriceUpdate.CreateProposal` without any include-up-to date (`MissingParameter`); `Contract.MergeLines` on a closed line. A wrong `referenceLineNo` names `referenceLineNo`.
+- Pending proposal refusals (customer and vendor `CreateInvoice`, `PreviewInvoice`, `AddLinesToInvoice`) name the first blocking contract with its own count, say how many more are blocked, and give the clearing step.
+- `Billing.PostDocuments`: a posted document says so; a number that does not exist is `RecordNotFound`. Microsoft's posting and usage-import texts are marked `Message from Microsoft:`.
+- `Billing.ClearProposal` and `Billing.DeleteDocuments` refuse an unknown `contractNo` with `RecordNotFound`.
+- Date errors give the ISO value for a `dd.MM.yyyy` input; wrong array entries say what is expected; confirmations name a short unit; `Billing.CreateDocuments` refuses an unknown template before asking for confirmation (`Sub Bil CrDocs Impl ori` now implements `Msg Confirm ori`).
+- `PriceUpdate.CreateProposal` says how many matching lines could not be added.
+- Tests: new codeunit 95737 `Sub Refusal Texts Tst ori` (1033 and 1039), additions in 95723 and the PostDocuments tests.
+
 ### Fixed (2026-12-26) - Renewal.Extend refuses a supplier reference that does not exist (#214)
 
 - Codeunit 10035051 `Sub Ren Extend Impl ori`: `Subscription.Renewal.Extend` answers `RecordNotFound` for `supplierReferenceEntryNo` when no Usage Data Supplier Reference has that Entry No., negative numbers included, and writes nothing. Before, the number was written to the new Subscription Lines. `0` and a left-out value still mean no link; an existing reference of any type is assigned as before. A caller that sends a number now also needs read permission on Usage Data Supplier Reference. Lines already stored with an unknown number are not changed.

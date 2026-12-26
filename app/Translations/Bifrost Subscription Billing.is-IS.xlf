@@ -129,11 +129,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hreinsa reikningstillögu: eyðir tillögulínum reikningssniðmáts, eða eins samnings, sem eru ekki enn á skjali og færir næstu reikningsdagsetningu áskriftarlína þeirra til baka. Skrifar. Ef línur eru þegar á skjölum skal fyrst eyða skjölunum með Subscription.Billing.DeleteDocuments; til að gera tillögu aftur skal nota Subscription.Billing.CreateProposal.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil ClrProposal Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3224492679 - NamedType 1053352698" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Correct billingTemplateCode and resend the request.</source>
+          <target>Leiðréttu billingTemplateCode og sendu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu billingTemplateCode og sendu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType CorrectTemplateTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3224492679 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Turns the unbilled Billing Line rows under a Billing Template into sales or purchase documents. Reports the documents created and how many proposal lines were processed.</source>
           <target>Umbreytir óreikningsfærðum reikningslínum undir reikningssniðmáti í sölu- eða innkaupaskjöl. Skilar þeim skjölum sem urðu til og fjölda tillögulína sem unnið var úr.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Umbreytir óreikningsfærðum reikningslínum undir reikningssniðmáti í sölu- eða innkaupaskjöl. Skilar þeim skjölum sem urðu til og fjölda tillögulína sem unnið var úr.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3224492679 - NamedType 459974093" size-unit="char" translate="yes" xml:space="preserve">
+          <source>An existing billing template code.</source>
+          <target>Kóði fyrirliggjandi reikningssniðmáts.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Kóði fyrirliggjandi reikningssniðmáts.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType ExistingTemplateTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3224492679 - NamedType 1413073243" size-unit="char" translate="yes" xml:space="preserve">
           <source>'groupBy' = 'Customer' only applies when the pending proposal lines belong to customer contracts.</source>
@@ -267,6 +279,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = document type, %2 = document number||is-IS=Skjal %1 %2 er þegar bókað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil PostDocs Impl ori - NamedType AlreadyPostedErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2718484512 - NamedType 2818523694" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Document %1 is already posted. Remove it from documents and resend the request.</source>
+          <target>Skjal %1 er þegar bókað. Fjarlægðu það úr documents og sendu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = document number||is-IS=Skjal %1 er þegar bókað. Fjarlægðu það úr documents og sendu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil PostDocs Impl ori - NamedType AlreadyPostedNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2718484512 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Posts unposted sales and purchase documents that a Subscription Billing run created, through Business Central's own posting path. Refuses a document that run did not create.</source>
           <target>Bókar óbókuð sölu- og innkaupaskjöl sem reikningskeyrsla áskrifta bjó til, með eigin bókunarleið Business Central. Hafnar skjali sem sú keyrsla bjó ekki til.</target>
@@ -339,6 +357,18 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Sendu vendorInvoiceNo á færslu skjalsins með númerinu á reikningi eða kreditnótu lánardrottins og kallaðu svo aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil PostDocs Impl ori - NamedType MissingVendorInvoiceNoNextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2718484512 - NamedType 4026296722" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Billing document %1 %2 does not exist.</source>
+          <target>Reikningsskjalið %1 %2 er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = document type, %2 = document number||is-IS=Reikningsskjalið %1 %2 er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil PostDocs Impl ori - NamedType NoSuchDocumentErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2718484512 - NamedType 2610336122" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Check the document number (Subscription.Billing.PreviewDocuments lists the documents of a proposal) and resend.</source>
+          <target>Athugaðu skjalsnúmerið (Subscription.Billing.PreviewDocuments sýnir skjöl tillögu) og sendu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Athugaðu skjalsnúmerið (Subscription.Billing.PreviewDocuments sýnir skjöl tillögu) og sendu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil PostDocs Impl ori - NamedType NotFoundNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2718484512 - NamedType 1425329136" size-unit="char" translate="yes" xml:space="preserve">
           <source>Billing document %1 %2 is not an open sales or purchase document.</source>
           <target>Reikningsskjalið %1 %2 er ekki opið sölu- eða innkaupaskjal.</target>
@@ -352,9 +382,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil PostDocs Impl ori - NamedType PostedNoMissingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2718484512 - NamedType 474319794" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Posting document %1 failed. Documents this call already posted stay posted. %2</source>
-          <target>Bókun skjals %1 mistókst. Skjöl sem þetta kall hefur þegar bókað standa áfram bókuð. %2</target>
-          <note from="Developer" annotates="general" priority="2">%1 = document number, %2 = the underlying error||is-IS=Bókun skjals %1 mistókst. Skjöl sem þetta kall hefur þegar bókað standa áfram bókuð. %2</note>
+          <source>Posting document %1 failed. Documents this call already posted stay posted. Message from Microsoft: '%2'</source>
+          <target>Bókun skjals %1 mistókst. Skjöl sem þetta kall hefur þegar bókað standa áfram bókuð. Skilaboð frá Microsoft: '%2'</target>
+          <note from="Developer" annotates="general" priority="2">%1 = document number, %2 = the underlying error||is-IS=Bókun skjals %1 mistókst. Skjöl sem þetta kall hefur þegar bókað standa áfram bókuð. Skilaboð frá Microsoft: '%2'</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil PostDocs Impl ori - NamedType PostFailedErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2718484512 - NamedType 25603420" size-unit="char" translate="yes" xml:space="preserve">
@@ -513,12 +543,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Reikningsfærir einn áskriftarsamning viðskiptamanns á óbókaðan sölureikning, eða kreditreikning þegar lína krefst þess. Skilar þeim skjölum sem urðu til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con CrInvoice Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1511352918 - NamedType 874973696" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Contract '%1' has %2 pending billing line(s) with no billing template assigned. Clear or complete that proposal before billing this contract, because creating this invoice would also convert those lines.</source>
-          <target>Samningur '%1' er með %2 óafgreiddar reikningslínur án úthlutaðs reikningssniðmáts. Ljúktu við eða hreinsaðu þá tillögu áður en þessi samningur er reikningsfærður, því annars myndi þessi aðgerð einnig umbreyta þessum línum.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = foreign contract no., %2 = row count||is-IS=Samningur '%1' er með %2 óafgreiddar reikningslínur án úthlutaðs reikningssniðmáts. Ljúktu við eða hreinsaðu þá tillögu áður en þessi samningur er reikningsfærður, því annars myndi þessi aðgerð einnig umbreyta þessum línum.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con CrInvoice Impl ori - NamedType ForeignPendingErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 1511352918 - NamedType 1678473316" size-unit="char" translate="yes" xml:space="preserve">
           <source>No Subscription Lines were due for billing on or before %1 for contract %2.</source>
           <target>Engar áskriftarlínur voru komnar á gjalddaga til reikningsfærslu á eða fyrir %1 fyrir samning %2.</target>
@@ -566,6 +590,18 @@
           <target>Tengja línur við samning viðskiptamanns: stofnar samningslínu fyrir hverja ótengda áskriftarlínu og telur línu sem sleppt þegar áskrift hennar nefnir annan notandaviðskiptamann. Skrifar gögn; ekkert er reikningsfært. Fyrst þarf að stofna línurnar með Subscription.Line.Create; fyrir samninga lánardrottna skal nota Subscription.VendorContract.GetLines.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tengja línur við samning viðskiptamanns: stofnar samningslínu fyrir hverja ótengda áskriftarlínu og telur línu sem sleppt þegar áskrift hennar nefnir annan notandaviðskiptamann. Skrifar gögn; ekkert er reikningsfært. Fyrst þarf að stofna línurnar með Subscription.Line.Create; fyrir samninga lánardrottna skal nota Subscription.VendorContract.GetLines.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con GetLines Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1624405742 - NamedType 3334636019" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Contract line %1 of contract '%2' is closed, so it cannot be merged.</source>
+          <target>Samningslína %1 í samningnum '%2' er lokuð og því ekki hægt að sameina hana.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = line number, %2 = contract number||is-IS=Samningslína %1 í samningnum '%2' er lokuð og því ekki hægt að sameina hana.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con Merge Impl ori - NamedType ClosedLineErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1624405742 - NamedType 2428765283" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send only open contract lines in lines.</source>
+          <target>Sendu aðeins opnar samningslínur í lines.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu aðeins opnar samningslínur í lines.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con Merge Impl ori - NamedType ClosedLineNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1624405742 - NamedType 2424113080" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Customer Subscription Contract '%1' does not exist.</source>
@@ -692,12 +728,6 @@
           <target>Forskoðar reikningslínur fyrir áskriftarsamning viðskiptamanns. Tímabundnar tillögulínur eru fjarlægðar; engar breytingar haldast og ekkert skjal er stofnað.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoðar reikningslínur fyrir áskriftarsamning viðskiptamanns. Tímabundnar tillögulínur eru fjarlægðar; engar breytingar haldast og ekkert skjal er stofnað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con PrvInvoice Impl ori - NamedType DescriptionLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1454530009 - NamedType 874973696" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Contract '%1' has %2 pending billing line(s) with no billing template assigned. Clear or complete that proposal before previewing this contract, because the preview would also build proposal lines for those.</source>
-          <target>Samningur '%1' er með %2 óafgreiddar reikningslínur án úthlutaðs reikningssniðmáts. Ljúktu við eða hreinsaðu þá tillögu áður en þessi samningur er forskoðaður, því annars myndi forskoðunin einnig búa til tillögulínur fyrir þessar línur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = foreign contract no., %2 = row count||is-IS=Samningur '%1' er með %2 óafgreiddar reikningslínur án úthlutaðs reikningssniðmáts. Ljúktu við eða hreinsaðu þá tillögu áður en þessi samningur er forskoðaður, því annars myndi forskoðunin einnig búa til tillögulínur fyrir þessar línur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con PrvInvoice Impl ori - NamedType ForeignPendingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1454530009 - NamedType 1678473316" size-unit="char" translate="yes" xml:space="preserve">
           <source>No Subscription Lines were due for billing on or before %1 for contract %2.</source>
@@ -843,6 +873,30 @@
           <note from="Developer" annotates="general" priority="2">%1 = contract number||is-IS=Áskriftarsamningur '%1' notar staðbundinn gjaldmiðil og hefur ekkert erlent gengi til að uppfæra.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdFCY Impl ori - NamedType LocalCurrencyErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 4134144049 - NamedType 4160214823" size-unit="char" translate="yes" xml:space="preserve">
+          <source>There is no exchange rate for currency '%1' on %2.</source>
+          <target>Ekkert gengi er til fyrir gjaldmiðilinn '%1' þann %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = currency code, %2 = date||is-IS=Ekkert gengi er til fyrir gjaldmiðilinn '%1' þann %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdFCY Impl ori - NamedType NoExchangeRateErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4134144049 - NamedType 1126314855" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use a currencyFactorDate that has an exchange rate, set one up for that date, or send currencyFactor.</source>
+          <target>Notaðu currencyFactorDate sem á gengi, skráðu gengi fyrir þann dag eða sendu currencyFactor.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Notaðu currencyFactorDate sem á gengi, skráðu gengi fyrir þann dag eða sendu currencyFactor.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdFCY Impl ori - NamedType NoExchangeRateNextStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4134144049 - NamedType 283355256" size-unit="char" translate="yes" xml:space="preserve">
+          <source>currencyFactor must be greater than zero. You sent %1.</source>
+          <target>currencyFactor verður að vera stærri en núll. Þú sendir %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the sent factor||is-IS=currencyFactor verður að vera stærri en núll. Þú sendir %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdFCY Impl ori - NamedType SentFactorErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 4134144049 - NamedType 109354952" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send a currencyFactor greater than zero, or leave it out to use the exchange rate of currencyFactorDate.</source>
+          <target>Sendu currencyFactor sem er stærri en núll, eða slepptu henni til að nota gengi currencyFactorDate.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu currencyFactor sem er stærri en núll, eða slepptu henni til að nota gengi currencyFactorDate.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con UpdFCY Impl ori - NamedType SentFactorNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 4134144049 - NamedType 2173629572" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Vendor Subscription Contract '%1' does not exist.</source>
           <target>Áskriftarsamningur lánardrottins '%1' er ekki til.</target>
@@ -884,6 +938,18 @@
           <target>expectedCount: %1 Þegar staðfesting óafturkræfra skilaboða er virk í uppsetningu Bifrastar skal senda sömu beiðni án expectedCount og lesa expected í ConfirmationRequired; þessi forskoðun breytir engum viðskiptagögnum. Sent expectedCount er alltaf sannprófað. Í Orchestrator-skrefi þarf "@preview" hámarkið Max Count sem höfundur stillir.</target>
           <note from="Developer" annotates="general" priority="2">%1 = count unit||is-IS=expectedCount: %1 Þegar staðfesting óafturkræfra skilaboða er virk í uppsetningu Bifrastar skal senda sömu beiðni án expectedCount og lesa expected í ConfirmationRequired; þessi forskoðun breytir engum viðskiptagögnum. Sent expectedCount er alltaf sannprófað. Í Orchestrator-skrefi þarf "@preview" hámarkið Max Count sem höfundur stillir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetConfirmationHelp - NamedType PreviewTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1237026466 - Method 2387791540 - NamedType 1993549648" size-unit="char" translate="yes" xml:space="preserve">
+          <source>unreleased deferral entries</source>
+          <target>óútleystar frestunarfærslur</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=óútleystar frestunarfærslur</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetConfirmSummary - NamedType DeferralsTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1237026466 - Method 2387791540 - NamedType 808261048" size-unit="char" translate="yes" xml:space="preserve">
+          <source>billing documents to post</source>
+          <target>reikningsskjöl til bókunar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=reikningsskjöl til bókunar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetConfirmSummary - NamedType DocumentsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1237026466 - Method 3454185309 - NamedType 100043948" size-unit="char" translate="yes" xml:space="preserve">
           <source>Counts the one named Billing Template, not the contracts or proposal lines selected by its filters.</source>
@@ -1077,6 +1143,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = parameter name, %2 = maximum length||is-IS=Færibreytan '%1' er lengri en leyfilegur hámarksfjöldi stafa, %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - NamedType ValueTooLongErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 3594007213 - NamedType 2381656249" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Subscription contract '%1' does not exist.</source>
+          <target>Áskriftarsamningurinn '%1' er ekki til.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = contract number||is-IS=Áskriftarsamningurinn '%1' er ekki til.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method AssertContractKnown - NamedType UnknownContractErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 1815913811 - NamedType 1545003169" size-unit="char" translate="yes" xml:space="preserve">
           <source>You are not authorized to clear billing proposals or delete billing documents while a Billing Template bills automatically. Set Auto Contract Billing on your user in User Setup.</source>
           <target>Þú hefur ekki heimild til að hreinsa reikningstillögur eða eyða reikningsskjölum á meðan reikningssniðmát gerir reikninga sjálfvirkt. Merktu við Reikningsregla samnings á notandanum þínum í Uppsetningu notanda.</target>
@@ -1089,29 +1161,77 @@
           <note from="Developer" annotates="general" priority="2">%1 = accepted parameter names||is-IS=Sendu a.m.k. eina af: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method CollectAlternativeSelections - NamedType OneOfExpectedTxt</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2964411042 - Method 1340663706 - NamedType 1061477122" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 2964411042 - Method 2547863963 - NamedType 3150216693" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send %1 as "%2" and resend.</source>
+          <target>Sendu %1 sem "%2" og sendu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter name, %2 = ISO date||is-IS=Sendu %1 sem "%2" og sendu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method DateNextStep - NamedType ResendTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2547863963 - NamedType 1019460973" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send %1 as YYYY-MM-DD, for example 2026-12-31.</source>
+          <target>Sendu %1 á sniðinu YYYY-MM-DD, til dæmis 2026-12-31.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter name||is-IS=Sendu %1 á sniðinu YYYY-MM-DD, til dæmis 2026-12-31.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method DateNextStep - NamedType FormatTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2868325453 - NamedType 174865686" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a whole number</source>
+          <target>heil tala</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=heil tala</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method ElementText - NamedType WholeNumberTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2868325453 - NamedType 3158832745" size-unit="char" translate="yes" xml:space="preserve">
+          <source>a Subscription Package code of at most 20 characters</source>
+          <target>kóði áskriftarpakka, 20 stafir að hámarki</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=kóði áskriftarpakka, 20 stafir að hámarki</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method ElementText - NamedType PackageCodeTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2868325453 - NamedType 3013049210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>an object with a whole number in lineNo</source>
+          <target>hlutur með heila tölu í lineNo</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=hlutur með heila tölu í lineNo</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method ElementText - NamedType MergeLineTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2272015023 - NamedType 1061477122" size-unit="char" translate="yes" xml:space="preserve">
           <source>An existing record identified by %1.</source>
           <target>Fyrirliggjandi færsla sem %1 auðkennir.</target>
           <note from="Developer" annotates="general" priority="2">%1 = parameter||is-IS=Fyrirliggjandi færsla sem %1 auðkennir.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaiseRefusal - NamedType ExistingRecordTxt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetExpectedText - NamedType ExistingRecordTxt</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2964411042 - Method 1340663706 - NamedType 479619345" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 2964411042 - Method 2272015023 - NamedType 479619345" size-unit="char" translate="yes" xml:space="preserve">
           <source>The conditions described in the error must hold for %1.</source>
           <target>Skilyrðin sem lýst er í villunni verða að vera uppfyllt fyrir %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = parameter||is-IS=Skilyrðin sem lýst er í villunni verða að vera uppfyllt fyrir %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaiseRefusal - NamedType PreconditionsTxt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetExpectedText - NamedType PreconditionsTxt</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2964411042 - Method 1340663706 - NamedType 3968254732" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 2964411042 - Method 2272015023 - NamedType 3968254732" size-unit="char" translate="yes" xml:space="preserve">
           <source>Consistent identifiers for %1.</source>
           <target>Samræmd auðkenni fyrir %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = parameter||is-IS=Samræmd auðkenni fyrir %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaiseRefusal - NamedType ConsistentIdentifiersTxt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetExpectedText - NamedType ConsistentIdentifiersTxt</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2964411042 - Method 1340663706 - NamedType 2058475845" size-unit="char" translate="yes" xml:space="preserve">
+        <trans-unit id="Codeunit 2964411042 - Method 2272015023 - NamedType 2058475845" size-unit="char" translate="yes" xml:space="preserve">
           <source>Business Central must be able to complete the operation for %1.</source>
           <target>Business Central verður að geta lokið aðgerðinni fyrir %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = parameter||is-IS=Business Central verður að geta lokið aðgerðinni fyrir %1.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaiseRefusal - NamedType BusinessOperationTxt</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetExpectedText - NamedType BusinessOperationTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 3024861985 - NamedType 4271795982" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Contract '%1' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.</source>
+          <target>Samningurinn '%1' á %2 óafgreidda reikningslínu/r án reikningssniðmáts. Stofnun þessa reiknings myndi líka reikningsfæra þær línur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = contract number, %2 = line count||is-IS=Samningurinn '%1' á %2 óafgreidda reikningslínu/r án reikningssniðmáts. Stofnun þessa reiknings myndi líka reikningsfæra þær línur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaisePendingProposal - NamedType PendingErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 3024861985 - NamedType 352242007" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 more contract(s) also have pending lines.</source>
+          <target>%1 aðrir samningar eiga einnig óafgreiddar línur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of other contracts||is-IS=%1 aðrir samningar eiga einnig óafgreiddar línur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaisePendingProposal - NamedType OtherContractsTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 3024861985 - NamedType 761809759" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Clear the proposal of contract '%1' with Subscription.Billing.ClearProposal and contractNo '%1' (or create its documents), then resend the same request.</source>
+          <target>Hreinsaðu tillögu samningsins '%1' með Subscription.Billing.ClearProposal og contractNo '%1' (eða stofnaðu skjöl hennar) og sendu síðan sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = contract number||is-IS=Hreinsaðu tillögu samningsins '%1' með Subscription.Billing.ClearProposal og contractNo '%1' (eða stofnaðu skjöl hennar) og sendu síðan sömu beiðni aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaisePendingProposal - NamedType NextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2484466267 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Creates Subscription Headers, Customer Subscription Contracts, Subscription Lines and customer contract lines from staged import rows, one stage at a time.</source>
@@ -1173,6 +1293,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = subscription header no.||is-IS=Áskriftarhausinn '%1' er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Line Create Impl ori - NamedType HeaderNotFoundErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3636134838 - NamedType 485680755" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Subscription '%1' has no customer in Source No., so no Subscription Line can be created on it.</source>
+          <target>Áskriftin '%1' hefur engan viðskiptamann í Upprunanúmeri og því er ekki hægt að stofna áskriftarlínu á henni.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = Subscription number||is-IS=Áskriftin '%1' hefur engan viðskiptamann í Upprunanúmeri og því er ekki hægt að stofna áskriftarlínu á henni.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Line Create Impl ori - NamedType NoSourceErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3636134838 - NamedType 3214313699" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fill in the source (Source No.) on Subscription '%1' and resend the request.</source>
+          <target>Fylltu út upprunann (Upprunanúmer) á áskriftinni '%1' og sendu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = Subscription number||is-IS=Fylltu út upprunann (Upprunanúmer) á áskriftinni '%1' og sendu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Line Create Impl ori - NamedType NoSourceNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3636134838 - NamedType 3168113472" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Subscription Package '%1' does not exist.</source>
           <target>Áskriftarpakkinn '%1' er ekki til.</target>
@@ -1227,11 +1359,29 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Stofnar línur verðuppfærslu áskriftarsamnings fyrir sniðmát fyrir verðuppfærslu, eins og síðan Verðuppfærsla áskriftarsamnings gerir. Áskriftarlínum er ekki breytt.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub PU CrProposal Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 439992956 - NamedType 606560432" size-unit="char" translate="yes" xml:space="preserve">
+          <source>%1 price update line(s) were created. %2 matching Subscription Line(s) could not be added for Price Update Template '%3' because the new calculation base would not be above zero.</source>
+          <target>%1 verðuppfærslulína/ur voru stofnaðar. Ekki var hægt að bæta við %2 samsvarandi áskriftarlínu/m fyrir verðuppfærslusniðmátið '%3' því nýi reiknigrunnurinn yrði ekki hærri en núll.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = created, %2 = not created, %3 = template code||is-IS=%1 verðuppfærslulína/ur voru stofnaðar. Ekki var hægt að bæta við %2 samsvarandi áskriftarlínu/m fyrir verðuppfærslusniðmátið '%3' því nýi reiknigrunnurinn yrði ekki hærri en núll.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub PU CrProposal Impl ori - NamedType LinesSkippedMsg</note>
+        </trans-unit>
         <trans-unit id="Codeunit 439992956 - NamedType 1945031727" size-unit="char" translate="yes" xml:space="preserve">
           <source>No Contract Price Update Line was created for Price Update Template '%1'. No Subscription Line matched the template's partner, filters and dates, or every match already has a price update line.</source>
           <target>Engin lína verðuppfærslu áskriftarsamnings var stofnuð fyrir sniðmát fyrir verðuppfærslu '%1'. Engin áskriftarlína passaði við viðskiptaaðila, síur og dagsetningar sniðmátsins, eða allar sem pössuðu eru þegar með línu verðuppfærslu.</target>
           <note from="Developer" annotates="general" priority="2">%1 = price update template code||is-IS=Engin lína verðuppfærslu áskriftarsamnings var stofnuð fyrir sniðmát fyrir verðuppfærslu '%1'. Engin áskriftarlína passaði við viðskiptaaðila, síur og dagsetningar sniðmátsins, eða allar sem pössuðu eru þegar með línu verðuppfærslu.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub PU CrProposal Impl ori - NamedType NoLinesCreatedMsg</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 439992956 - NamedType 3796952738" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Price Update Template '%1' has no Include Contract Lines up to Date Formula, so the request must send includeLinesUpToDate.</source>
+          <target>Verðuppfærslusniðmátið '%1' hefur enga formúlu fyrir dagsetningu samningslína og því verður beiðnin að senda includeLinesUpToDate.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = price update template code||is-IS=Verðuppfærslusniðmátið '%1' hefur enga formúlu fyrir dagsetningu samningslína og því verður beiðnin að senda includeLinesUpToDate.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub PU CrProposal Impl ori - NamedType NoUpToDateErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 439992956 - NamedType 2525283010" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Send includeLinesUpToDate as YYYY-MM-DD, or set the formula on the template, and resend.</source>
+          <target>Sendu includeLinesUpToDate á sniðinu YYYY-MM-DD eða skráðu formúluna í sniðmátið og sendu aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu includeLinesUpToDate á sniðinu YYYY-MM-DD eða skráðu formúluna í sniðmátið og sendu aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub PU CrProposal Impl ori - NamedType NoUpToDateNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 439992956 - NamedType 1069379362" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Price Update Template '%1' does not exist.</source>
@@ -1389,6 +1539,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = contract line number, %2 = customer contract no.||is-IS=Lína %1 í contractLineNos er ekki lína í áskriftarsamningi viðskiptamanns '%2'.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren CrQuote Impl ori - NamedType UnknownContractLineErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2514670414 - Method 262183105 - NamedType 1363696761" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sales document '%1' already renews contract '%2'.</source>
+          <target>Söluskjalið '%1' endurnýjar nú þegar samninginn '%2'.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = sales quote or order number, %2 = contract number||is-IS=Söluskjalið '%1' endurnýjar nú þegar samninginn '%2'.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren CrQuote Impl ori - Method AssertNoRenewalQuote - NamedType QuoteExistsErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2514670414 - Method 262183105 - NamedType 2140487417" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Finish or delete sales document '%1', then resend the request.</source>
+          <target>Ljúktu við eða eyddu söluskjalinu '%1' og sendu síðan beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = sales quote or order number||is-IS=Ljúktu við eða eyddu söluskjalinu '%1' og sendu síðan beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren CrQuote Impl ori - Method AssertNoRenewalQuote - NamedType QuoteExistsNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2514670414 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
           <source>create renewal quote, renew contract, renewal quotation, quote for contract renewal, renew subscription lines, create sales quote for renewal, contract renewal lines, renew a customer contract</source>
           <target>stofna endurnýjunartilboð, endurnýja samning, endurnýjunartilboð, tilboð vegna endurnýjunar samnings, endurnýja áskriftarlínur, stofna sölutilboð vegna endurnýjunar, endurnýjunarlínur samnings, endurnýja samning viðskiptamanns</target>
@@ -1418,6 +1580,18 @@
           <target>Beiðnin verður að innihalda a.m.k. annað af 'customerContractNo' eða 'vendorContractNo'.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Beiðnin verður að innihalda a.m.k. annað af 'customerContractNo' eða 'vendorContractNo'.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType NeitherContractErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1644343825 - NamedType 1841331377" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Customer contract '%1' belongs to sell-to customer '%2', but Subscription '%3' belongs to customer '%4'.</source>
+          <target>Viðskiptamannasamningurinn '%1' tilheyrir selt-til viðskiptamanninum '%2' en áskriftin '%3' tilheyrir viðskiptamanninum '%4'.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = contract number, %2 = contract customer, %3 = Subscription number, %4 = Subscription customer||is-IS=Viðskiptamannasamningurinn '%1' tilheyrir selt-til viðskiptamanninum '%2' en áskriftin '%3' tilheyrir viðskiptamanninum '%4'.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType OtherCustomerContractErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1644343825 - NamedType 472639393" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Use a customer contract of sell-to customer '%1' and resend the request.</source>
+          <target>Notaðu viðskiptamannasamning selt-til viðskiptamannsins '%1' og sendu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = customer number||is-IS=Notaðu viðskiptamannasamning selt-til viðskiptamannsins '%1' og sendu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType OtherCustomerContractNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1644343825 - NamedType 3168113472" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Subscription Package '%1' does not exist.</source>
@@ -1647,6 +1821,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Innflutningurinn og skrá hans eru enn vistuð. Notaðu usageDataImportEntryNo með Subscription.Usage.DeleteData til að fjarlægja þau eða lagfærðu uppsetninguna og reyndu Subscription.Usage.Process aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Import Impl ori - Method RespondWithRetainedImport - NamedType NextStepTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2570584800 - Method 202776942 - NamedType 3099185013" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The usage data file could not be imported. Message from Microsoft: '%1'</source>
+          <target>Ekki tókst að flytja inn notkunargagnaskrána. Skilaboð frá Microsoft: '%1'</target>
+          <note from="Developer" annotates="general" priority="2">%1 = Microsoft error text||is-IS=Ekki tókst að flytja inn notkunargagnaskrána. Skilaboð frá Microsoft: '%1'</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Import Impl ori - Method RespondWithRetainedImport - NamedType ImportFailedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2570584800 - Method 202776942 - NamedType 2918804866" size-unit="char" translate="yes" xml:space="preserve">
           <source>Valid usage data and supplier import settings.</source>
           <target>Gild notkunargögn og innflutningsstillingar birgis.</target>
@@ -1700,12 +1880,6 @@
           <target>Bætir gjaldföllnum samningslínum lánardrottins reikningsins við óbókaðan innkaupareikning, eins og Sækja samningslínur lánardrottins, og skilar línunum sem bættust við.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Bætir gjaldföllnum samningslínum lánardrottins reikningsins við óbókaðan innkaupareikning, eins og Sækja samningslínur lánardrottins, og skilar línunum sem bættust við.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Vend AddToInv Impl ori - NamedType DescriptionLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1703725318 - NamedType 1712851524" size-unit="char" translate="yes" xml:space="preserve">
-          <source>There are %1 pending billing proposal line(s) without a Billing Template for contract '%2'. Microsoft would add them to this invoice too. Bill or clear that proposal first.</source>
-          <target>Það eru %1 óafgreiddar línur í reikningstillögu án reikningssniðmáts fyrir samning '%2'. Microsoft myndi bæta þeim við þennan reikning líka. Reikningsfærðu eða hreinsaðu þá tillögu fyrst.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = row count, %2 = contract number||is-IS=Það eru %1 óafgreiddar línur í reikningstillögu án reikningssniðmáts fyrir samning '%2'. Microsoft myndi bæta þeim við þennan reikning líka. Reikningsfærðu eða hreinsaðu þá tillögu fyrst.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Vend AddToInv Impl ori - NamedType ForeignPendingProposalErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 1703725318 - NamedType 3344327521" size-unit="char" translate="yes" xml:space="preserve">
           <source>The purchase invoice '%1' does not exist.</source>
@@ -1785,12 +1959,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Býr til óbókaðan innkaupareikning eða kreditreikning fyrir gjaldfallnar áskriftarlínur áskriftarsamnings lánardrottins. Skjalið er aldrei bókað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Vend CrInvoice Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 18511243 - NamedType 1712851524" size-unit="char" translate="yes" xml:space="preserve">
-          <source>There are %1 pending billing proposal line(s) left over for a different subscription contract ('%2'). Clear or process that proposal before creating an invoice for '%3'.</source>
-          <target>Það eru %1 óafgreiddar tillögulínur í reikningstillögu fyrir annan áskriftarsamning ('%2'). Hreinsaðu eða vinndu úr þeirri tillögu áður en reikningur er búinn til fyrir '%3'.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = row count, %2 = the other contract number, %3 = this contract number||is-IS=Það eru %1 óafgreiddar tillögulínur í reikningstillögu fyrir annan áskriftarsamning ('%2'). Hreinsaðu eða vinndu úr þeirri tillögu áður en reikningur er búinn til fyrir '%3'.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Vend CrInvoice Impl ori - NamedType ForeignPendingProposalErr</note>
-        </trans-unit>
         <trans-unit id="Codeunit 18511243 - NamedType 1678473316" size-unit="char" translate="yes" xml:space="preserve">
           <source>No Subscription Lines were due for billing on or before %1 for contract %2.</source>
           <target>Engar áskriftarlínur voru komnar á gjalddaga til reikningsfærslu á eða fyrir %1 fyrir samning %2.</target>
@@ -1850,12 +2018,6 @@
           <target>Forskoðar reikningslínur fyrir áskriftarsamning lánardrottins. Tímabundnar tillögulínur eru fjarlægðar; engar breytingar haldast og ekkert skjal er stofnað.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Forskoðar reikningslínur fyrir áskriftarsamning lánardrottins. Tímabundnar tillögulínur eru fjarlægðar; engar breytingar haldast og ekkert skjal er stofnað.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Vend PrvInv Impl ori - NamedType DescriptionLbl</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 3139070712 - NamedType 1712851524" size-unit="char" translate="yes" xml:space="preserve">
-          <source>There are %1 pending billing proposal line(s) left over for a different subscription contract ('%2'). Clear or process that proposal before previewing '%3'.</source>
-          <target>Það eru %1 óafgreiddar tillögulínur í reikningstillögu fyrir annan áskriftarsamning ('%2'). Hreinsaðu eða vinndu úr þeirri tillögu áður en samningur '%3' er forskoðaður.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = row count, %2 = the other contract number, %3 = this contract number||is-IS=Það eru %1 óafgreiddar tillögulínur í reikningstillögu fyrir annan áskriftarsamning ('%2'). Hreinsaðu eða vinndu úr þeirri tillögu áður en samningur '%3' er forskoðaður.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Vend PrvInv Impl ori - NamedType ForeignPendingProposalErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3139070712 - NamedType 1678473316" size-unit="char" translate="yes" xml:space="preserve">
           <source>No Subscription Lines were due for billing on or before %1 for contract %2.</source>

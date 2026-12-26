@@ -11,13 +11,15 @@ using Origo.Bifrost;
 /// stamping each Billing Line with the document it produced - all of which is owned by
 /// Microsoft's "Create Billing Documents" codeunit.
 /// </summary>
-codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori"
+codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg Discovery ori", "Msg Contract ori", "Msg Confirm ori"
 {
     TableNo = "Message Argument ori";
 
     var
         ContractParts: Codeunit "Sub Contract Parts ori";
         Helper: Codeunit "Sub Helper ori";
+        ExistingTemplateTxt: Label 'An existing billing template code.', Comment = 'is-IS=Kóði fyrirliggjandi reikningssniðmáts.';
+        CorrectTemplateTxt: Label 'Correct billingTemplateCode and resend the request.', Comment = 'is-IS=Leiðréttu billingTemplateCode og sendu beiðnina aftur.';
         TemplateNotFoundErr: Label 'The Billing Template ''%1'' does not exist.', Comment = '%1 = billing template code||is-IS=Reikningssniðmátið ''%1'' er ekki til.';
         MixedPartnerErr: Label 'You can create documents only for one type of partner at a time. Billing Template ''%1'' currently has both customer and vendor proposal lines pending.', Comment = '%1 = billing template code||is-IS=Aðeins er hægt að búa til skjöl fyrir eina tegund viðskiptaaðila í einu. Reikningssniðmátið ''%1'' er nú með bæði tillögulínur viðskiptamanna og lánardrottna í bið.';
         InvalidGroupByErr: Label 'The parameter ''groupBy'' must be either ''Contract'' or ''Customer''.', Comment = 'is-IS=Færibreytan ''groupBy'' verður að vera annaðhvort ''Contract'' eða ''Customer''.';
@@ -91,6 +93,29 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
     begin
         Effect := ContractParts.GetEffect(ContractType());
         exit(true);
+    end;
+
+    /// <summary>Refuses a Billing Template that does not exist before a confirmation is asked for; otherwise counts as Foundation does.</summary>
+    /// <param name="Argument">The request to preview.</param>
+    /// <param name="Count">Receives the number of records in scope.</param>
+    /// <param name="Summary">Receives the localized definition of the count.</param>
+    /// <returns>False when the named Billing Template does not exist.</returns>
+    procedure GetConfirmCount(var Argument: Record "Message Argument ori"; var Count: Integer; var Summary: Text): Boolean
+    var
+        BillingTemplate: Record "Billing Template";
+        DefaultConfirm: Codeunit "Default Confirm ori";
+        TemplateCode: Text;
+    begin
+        TemplateCode := Argument.Subject;
+        if TemplateCode = '' then
+            TemplateCode := Helper.GetText(Argument.GetRequestJson(), 'billingTemplateCode', false);
+        if (TemplateCode <> '') and (StrLen(TemplateCode) <= MaxStrLen(BillingTemplate.Code)) then
+            if not BillingTemplate.Get(CopyStr(TemplateCode, 1, MaxStrLen(BillingTemplate.Code))) then begin
+                Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, TemplateCode), 'billingTemplateCode', TemplateCode,
+                    ExistingTemplateTxt, CorrectTemplateTxt);
+                exit(false);
+            end;
+        exit(DefaultConfirm.GetConfirmCount(Argument, Count, Summary));
     end;
 
     procedure GetMetering(var Metering: JsonObject): Boolean

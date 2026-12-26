@@ -291,6 +291,8 @@ codeunit 10035065 "Sub Bil DelDocs Impl ori" implements "Msg Interface ori", "Ms
             if not BillingTemplate.Get(BillingTemplateCode) then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, BillingTemplateCode), 'billingTemplateCode', Format(BillingTemplateCode, 0, 9));
         Helper.AssertMayClearBillingProposal();
+        if ContractNo <> '' then
+            Helper.AssertContractKnown(ContractNo);
 
         BillingLine.SetRange("Billing Template Code", BillingTemplateCode);
         if ContractNo <> '' then
