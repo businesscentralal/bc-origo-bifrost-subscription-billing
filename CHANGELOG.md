@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-26) - Renewal.Extend refuses a supplier reference that does not exist (#214)
+
+- Codeunit 10035051 `Sub Ren Extend Impl ori`: `Subscription.Renewal.Extend` answers `RecordNotFound` for `supplierReferenceEntryNo` when no Usage Data Supplier Reference has that Entry No., negative numbers included, and writes nothing. Before, the number was written to the new Subscription Lines. `0` and a left-out value still mean no link; an existing reference of any type is assigned as before. A caller that sends a number now also needs read permission on Usage Data Supplier Reference. Lines already stored with an unknown number are not changed.
+- Codeunit `Sub Contract Parts ori`: the help of the type lists the error and says what `supplierReferenceEntryNo` takes.
+- Tests: `Scenario_214*` in codeunits 95776 `Sub Renewal Tst ori` and 95758 `Sub CrQuote Guard Tst ori`. No new object IDs.
+
 ### Fixed (2026-12-26) - refuse subscription line end dates before the start (#213)
 
 - `Subscription.Line.Create` validates all included package lines before inserting any line. An end date before the supplied start, or before any default start resolved from the package line formula and work date, returns `PreconditionFailed` for `subscriptionLineEndDate` with translated recovery text. Usage-only filtering is respected; equal dates and omitted end dates remain valid.

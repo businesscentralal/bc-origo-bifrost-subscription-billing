@@ -22,6 +22,7 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         CustomerContractNotFoundErr: Label 'The Customer Subscription Contract ''%1'' does not exist.', Comment = '%1 = customer contract no.||is-IS=Áskriftarsamningur viðskiptamanns ''%1'' er ekki til.';
         VendorContractNotFoundErr: Label 'The Vendor Subscription Contract ''%1'' does not exist.', Comment = '%1 = vendor contract no.||is-IS=Áskriftarsamningur lánardrottins ''%1'' er ekki til.';
         PackageNotFoundErr: Label 'The Subscription Package ''%1'' does not exist.', Comment = '%1 = subscription package code||is-IS=Áskriftarpakkinn ''%1'' er ekki til.';
+        SupplierReferenceNotFoundErr: Label 'The Usage Data Supplier Reference ''%1'' does not exist.', Comment = '%1 = usage data supplier reference entry no.||is-IS=Tilvísun birgis notkunargagna ''%1'' er ekki til.';
         NeitherContractErr: Label 'The request must supply at least one of ''customerContractNo'' or ''vendorContractNo''.', Comment = 'is-IS=Beiðnin verður að innihalda a.m.k. annað af ''customerContractNo'' eða ''vendorContractNo''.';
         DescriptionLbl: Label 'Extends an existing Subscription onto a customer contract, a vendor contract or both, applying the item''s standard packages plus any extra packages supplied. Returns the contract line counts created.', MaxLength = 250, Comment = 'is-IS=Framlengir fyrirliggjandi áskrift á áskriftarsamning viðskiptamanns, samning lánardrottins eða báða og beitir stöðluðum pökkum vörunnar auk aukapakka sem tilgreindir eru. Skilar fjölda samningslína sem urðu til.';
 
@@ -194,6 +195,7 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         CustSubContractLine: Record "Cust. Sub. Contract Line";
         VendSubContractLine: Record "Vend. Sub. Contract Line";
         SubscriptionLine: Record "Subscription Line";
+        UsageDataSupplierReference: Record "Usage Data Supplier Reference";
         ExtendSubContractMgt: Codeunit "Extend Sub. Contract Mgt.";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
@@ -238,6 +240,12 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         if ExtendVendorContract then
             if not VendorSubscriptionContract.Get(VendorContractNo) then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(VendorContractNotFoundErr, VendorContractNo), 'vendorContractNo', Format(VendorContractNo, 0, 9));
+        // Microsoft writes the number to the new lines without a lookup. 0 means no link.
+        if SupplierReferenceEntryNo <> 0 then begin
+            UsageDataSupplierReference.SetRange("Entry No.", SupplierReferenceEntryNo);
+            if UsageDataSupplierReference.IsEmpty() then
+                Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(SupplierReferenceNotFoundErr, Format(SupplierReferenceEntryNo, 0, 9)), 'supplierReferenceEntryNo', Format(SupplierReferenceEntryNo, 0, 9));
+        end;
 
         if Helper.TryGetArray(RequestJson, 'subscriptionPackageCodes', PackagesJsonArray) then
             foreach PackageJToken in PackagesJsonArray do begin

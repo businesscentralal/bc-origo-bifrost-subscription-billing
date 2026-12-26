@@ -276,7 +276,7 @@ codeunit 10035075 "Sub Contract Parts ori"
         Parameters.Add(ContractMgt.Parameter('vendorContractNo', 'string', false, 'An existing Vendor Subscription Contract to extend onto. At least one of customerContractNo and vendorContractNo is required.'));
         Parameters.Add(ContractMgt.Parameter('subscriptionPackageCodes', 'array', false, 'Subscription Package codes to apply in addition to the item''s standard packages, which Microsoft always applies.'));
         Parameters.Add(WithBooleanDefault(ContractMgt.Parameter('usageBasedBillingPackageLinesOnly', 'boolean', false, 'When true, only usage-based package lines are added.'), false));
-        Parameters.Add(WithIntegerDefault(ContractMgt.Parameter('supplierReferenceEntryNo', 'integer', false, 'Links the extension to a supplier reference entry.'), 0));
+        Parameters.Add(WithIntegerDefault(ContractMgt.Parameter('supplierReferenceEntryNo', 'integer', false, 'Entry No. of an existing Usage Data Supplier Reference, normally the one of the supplier subscription (type Subscription). 0 or left out means no link.'), 0));
         Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', false, GetConfirmationHelp('Subscription.Renewal.Extend')));
     end;
 
@@ -1302,6 +1302,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddNotFoundError(Errors, 'The Customer Subscription Contract ''%1'' does not exist.', 'customerContractNo names no Customer Subscription Contract.');
                     AddNotFoundError(Errors, 'The Vendor Subscription Contract ''%1'' does not exist.', 'vendorContractNo names no Vendor Subscription Contract.');
                     AddNotFoundError(Errors, 'The Subscription Package ''%1'' does not exist.', 'An entry of subscriptionPackageCodes names no Subscription Package.');
+                    AddNotFoundError(Errors, 'The Usage Data Supplier Reference ''%1'' does not exist.', 'supplierReferenceEntryNo is not 0 and is not the Entry No. of a Usage Data Supplier Reference. Nothing is written.');
                 end;
             'Subscription.Usage.Process':
                 AddNotFoundError(Errors, 'The Usage Data Import entry %1 does not exist.', 'No Usage Data Import has that entry number.');

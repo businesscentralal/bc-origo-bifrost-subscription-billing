@@ -21,6 +21,8 @@ codeunit 95776 "Sub Renewal Tst ori"
         TestLibrary: Codeunit "Sub Test Library ori";
         LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
         LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
+        SupplierReferenceNotFoundEnLbl: Label 'The Usage Data Supplier Reference ''%1'' does not exist.', Locked = true;
+        SupplierReferenceNotFoundIsLbl: Label 'Tilvísun birgis notkunargagna ''%1'' er ekki til.', Locked = true;
 
     [Test]
     procedure Scenario_63AC04_ClosedLines_ExcludedFromQuote_EN()
@@ -191,6 +193,231 @@ codeunit 95776 "Sub Renewal Tst ori"
     end;
 
     [Test]
+    procedure Scenario_214AC01_Extend_UnknownSupplierReference_IsRefused_EN()
+    begin
+        AssertUnknownSupplierReferenceRefused(1033, 2147483000, SupplierReferenceNotFoundEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_214AC01_Extend_UnknownSupplierReference_IsRefused_IS()
+    begin
+        AssertUnknownSupplierReferenceRefused(1039, 2147483000, SupplierReferenceNotFoundIsLbl);
+    end;
+
+    [Test]
+    procedure Scenario_214AC01_Extend_NegativeSupplierReference_IsRefused()
+    begin
+        AssertUnknownSupplierReferenceRefused(1033, -1, SupplierReferenceNotFoundEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_214AC01_Extend_UnknownSupplierReference_BothContracts_IsRefused()
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        VendorSubscriptionHeader: Record "Subscription Header";
+        VendSubContractLine: Record "Vend. Sub. Contract Line";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        LineCountBefore: Integer;
+        ContractLineCountBefore: Integer;
+        VendorLineCountBefore: Integer;
+    begin
+        // Issue #214, AC1 combined input | Time: none | Risk: None
+        // [GIVEN] A Subscription, a customer contract, a vendor contract and a number with no supplier reference
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
+        TestLibrary.CreateBillableVendorContract(VendorContract, VendorSubscriptionHeader);
+        CountLines(SubscriptionHeader."No.", CustomerContract."No.", LineCountBefore, ContractLineCountBefore);
+        VendSubContractLine.SetRange("Subscription Contract No.", VendorContract."No.");
+        VendorLineCountBefore := VendSubContractLine.Count();
+        AssertSupplierReferenceAbsent(2147483000);
+
+        // [WHEN] Renewal.Extend names both contracts and the unknown reference
+        RequestJson := ExtendRequest(SubscriptionHeader."No.", CustomerContract."No.");
+        RequestJson.Add('vendorContractNo', VendorContract."No.");
+        RequestJson.Add('supplierReferenceEntryNo', 2147483000);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+
+        // [THEN] The call is refused and neither contract gets a line
+        TestLibrary.AssertRefusal(ResponseJson, 'RecordNotFound', 'supplierReferenceEntryNo');
+        AssertNothingExtended(SubscriptionHeader."No.", CustomerContract."No.", LineCountBefore, ContractLineCountBefore);
+        Assert.AreEqual(VendorLineCountBefore, VendSubContractLine.Count(), 'A refused call must add no vendor contract line.');
+    end;
+
+    [Test]
+    procedure Scenario_214AC02_Extend_ZeroSupplierReference_MeansNoLink()
+    var
+        RequestJson: JsonObject;
+    begin
+        // Issue #214, AC2 | Time: none | Risk: None
+        RequestJson.Add('supplierReferenceEntryNo', 0);
+        AssertExtendedWithSupplierReference(RequestJson, 0);
+    end;
+
+    [Test]
+    procedure Scenario_214AC02_Extend_WithoutSupplierReference_MeansNoLink()
+    var
+        RequestJson: JsonObject;
+    begin
+        // Issue #214, AC2 | Time: none | Risk: None
+        AssertExtendedWithSupplierReference(RequestJson, 0);
+    end;
+
+    [Test]
+    procedure Scenario_214AC02_Extend_ExistingSupplierReference_IsAssigned()
+    begin
+        AssertExistingSupplierReferenceAssigned(Enum::"Usage Data Reference Type"::Subscription);
+    end;
+
+    [Test]
+    procedure Scenario_214AC02_Extend_ExistingProductReference_IsAssigned()
+    begin
+        // Clarification 1: the type of the reference is not checked.
+        AssertExistingSupplierReferenceAssigned(Enum::"Usage Data Reference Type"::Product);
+    end;
+
+    [Test]
+    procedure Scenario_214AC02_Extend_ExistingCustomerReference_IsAssigned()
+    begin
+        // Clarification 1: the type of the reference is not checked.
+        AssertExistingSupplierReferenceAssigned(Enum::"Usage Data Reference Type"::Customer);
+    end;
+
+    [Test]
+    procedure Scenario_214AC03_ExtendHelp_ListsUnknownSupplierReference()
+    var
+        ExtendImpl: Codeunit "Sub Ren Extend Impl ori";
+        Errors: JsonArray;
+        Parameters: JsonArray;
+        Entry: JsonToken;
+        EntryText: Text;
+        ErrorCount: Integer;
+        ParameterCount: Integer;
+    begin
+        // Issue #214, AC3 | Time: none | Risk: None
+        // [WHEN] The help contract of Renewal.Extend is read
+        ExtendImpl.GetErrors(Errors);
+        ExtendImpl.GetParameters(Parameters);
+
+        // [THEN] One RecordNotFound entry names the parameter, and the parameter help states what 0 means
+        foreach Entry in Errors do begin
+            Entry.WriteTo(EntryText);
+            if EntryText.Contains('supplierReferenceEntryNo') then begin
+                ErrorCount += 1;
+                Assert.IsTrue(EntryText.Contains('RecordNotFound'), 'The error entry must carry RecordNotFound: ' + EntryText);
+                Assert.IsTrue(EntryText.Contains(SupplierReferenceNotFoundEnLbl), 'The error entry must quote the refusal: ' + EntryText);
+            end;
+        end;
+        Assert.AreEqual(1, ErrorCount, 'The help must list the unknown supplier reference once.');
+        foreach Entry in Parameters do
+            if TestLibrary.ReadText(Entry.AsObject(), 'name') = 'supplierReferenceEntryNo' then begin
+                ParameterCount += 1;
+                Entry.WriteTo(EntryText);
+                Assert.IsTrue(EntryText.Contains('0 or left out means no link'), 'The parameter help must state what 0 means: ' + EntryText);
+            end;
+        Assert.AreEqual(1, ParameterCount, 'The help must describe supplierReferenceEntryNo once.');
+    end;
+
+    local procedure AssertUnknownSupplierReferenceRefused(LanguageId: Integer; UnknownEntryNo: Integer; ExpectedMessage: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        PreviousLanguage: Integer;
+        LineCountBefore: Integer;
+        ContractLineCountBefore: Integer;
+    begin
+        // Issue #214, AC1 | Time: none | Risk: None
+        // [GIVEN] A Subscription on a customer contract and a number with no Usage Data Supplier Reference
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
+        CountLines(SubscriptionHeader."No.", CustomerContract."No.", LineCountBefore, ContractLineCountBefore);
+        AssertSupplierReferenceAbsent(UnknownEntryNo);
+
+        // [WHEN] Renewal.Extend sends that number in the given language
+        RequestJson := ExtendRequest(SubscriptionHeader."No.", CustomerContract."No.");
+        RequestJson.Add('supplierReferenceEntryNo', UnknownEntryNo);
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] The call is refused with RecordNotFound for the parameter and nothing is written
+        TestLibrary.AssertRefusal(ResponseJson, 'RecordNotFound', StrSubstNo(ExpectedMessage, Format(UnknownEntryNo, 0, 9)));
+        Assert.AreEqual('supplierReferenceEntryNo', TestLibrary.ReadText(ResponseJson, 'parameter'), 'The refusal must name the parameter.');
+        Assert.AreEqual(Format(UnknownEntryNo, 0, 9), TestLibrary.ReadText(ResponseJson, 'received'), 'The refusal must repeat the received value.');
+        AssertNothingExtended(SubscriptionHeader."No.", CustomerContract."No.", LineCountBefore, ContractLineCountBefore);
+    end;
+
+    local procedure AssertExistingSupplierReferenceAssigned(ReferenceType: Enum "Usage Data Reference Type")
+    var
+        UsageDataSupplierReference: Record "Usage Data Supplier Reference";
+        RequestJson: JsonObject;
+    begin
+        // Issue #214, AC2 | Time: none | Risk: None
+        // [GIVEN] A Usage Data Supplier Reference of the given type
+        UsageDataSupplierReference.Init();
+        UsageDataSupplierReference."Supplier No." := 'XSB214';
+        UsageDataSupplierReference.Type := ReferenceType;
+        UsageDataSupplierReference.Validate("Supplier Reference", 'XSB214REF');
+        UsageDataSupplierReference.Insert(false);
+
+        RequestJson.Add('supplierReferenceEntryNo', UsageDataSupplierReference."Entry No.");
+        AssertExtendedWithSupplierReference(RequestJson, UsageDataSupplierReference."Entry No.");
+    end;
+
+    local procedure AssertExtendedWithSupplierReference(RequestJson: JsonObject; ExpectedEntryNo: Integer)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        ResponseJson: JsonObject;
+        NewEntryNoToken: JsonToken;
+    begin
+        // [GIVEN] A Subscription on a customer contract
+        TestLibrary.CreateBillableCustomerContract(CustomerContract, SubscriptionHeader, 0D);
+
+        // [WHEN] Renewal.Extend runs with the given supplier reference input
+        RequestJson.Add('subscriptionHeaderNo', SubscriptionHeader."No.");
+        RequestJson.Add('customerContractNo', CustomerContract."No.");
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+
+        // [THEN] The new line is created and carries the expected reference
+        Assert.AreEqual('Success', TestLibrary.ReadText(ResponseJson, 'status'), TestLibrary.AsText(ResponseJson));
+        Assert.AreEqual(1, TestLibrary.ReadInteger(ResponseJson, 'newSubscriptionLineCount'), 'The standard package must add one line.');
+        foreach NewEntryNoToken in TestLibrary.ReadArray(ResponseJson, 'newSubscriptionLineEntryNos') do begin
+            SubscriptionLine.Get(NewEntryNoToken.AsValue().AsInteger());
+            Assert.AreEqual(ExpectedEntryNo, SubscriptionLine."Supplier Reference Entry No.", 'The new line must carry the requested supplier reference.');
+        end;
+    end;
+
+    local procedure ExtendRequest(SubscriptionHeaderNo: Code[20]; CustomerContractNo: Code[20]) RequestJson: JsonObject
+    begin
+        RequestJson.Add('subscriptionHeaderNo', SubscriptionHeaderNo);
+        RequestJson.Add('customerContractNo', CustomerContractNo);
+    end;
+
+    local procedure CountLines(SubscriptionHeaderNo: Code[20]; CustomerContractNo: Code[20]; var LineCount: Integer; var ContractLineCount: Integer)
+    var
+        SubscriptionLine: Record "Subscription Line";
+        CustSubContractLine: Record "Cust. Sub. Contract Line";
+    begin
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
+        LineCount := SubscriptionLine.Count();
+        CustSubContractLine.SetRange("Subscription Contract No.", CustomerContractNo);
+        ContractLineCount := CustSubContractLine.Count();
+    end;
+
+    local procedure AssertSupplierReferenceAbsent(EntryNo: Integer)
+    var
+        UsageDataSupplierReference: Record "Usage Data Supplier Reference";
+    begin
+        UsageDataSupplierReference.SetRange("Entry No.", EntryNo);
+        Assert.RecordIsEmpty(UsageDataSupplierReference);
+    end;
+
+    [Test]
     procedure Scenario_157AC02_UnlicensedDirectCall_IsRefused_EN()
     begin
         AssertUnlicensedDirectCallRefused(1033, LicenceRequiredEnLbl);
@@ -256,9 +483,9 @@ codeunit 95776 "Sub Renewal Tst ori"
         CustSubContractLine: Record "Cust. Sub. Contract Line";
     begin
         SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
-        Assert.AreEqual(ExpectedLineCount, SubscriptionLine.Count(), 'An unlicensed call must add no Subscription Line.');
+        Assert.AreEqual(ExpectedLineCount, SubscriptionLine.Count(), 'A refused call must add no Subscription Line.');
         CustSubContractLine.SetRange("Subscription Contract No.", CustomerContractNo);
-        Assert.AreEqual(ExpectedContractLineCount, CustSubContractLine.Count(), 'An unlicensed call must add no contract line.');
+        Assert.AreEqual(ExpectedContractLineCount, CustSubContractLine.Count(), 'A refused call must add no contract line.');
     end;
 
     [Test]
