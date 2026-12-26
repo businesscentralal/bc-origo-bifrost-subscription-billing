@@ -504,12 +504,14 @@ codeunit 95718 "Sub PostDocs Tst ori"
     end;
 
     [Test]
+    [HandlerFunctions('BillingMessageHandler')]
     procedure UsedVendorInvoiceNo_MarksMicrosoftText_EN()
     begin
         AssertUsedVendorInvoiceNo(1033, 'Message from Microsoft: ''');
     end;
 
     [Test]
+    [HandlerFunctions('BillingMessageHandler')]
     procedure UsedVendorInvoiceNo_MarksMicrosoftText_IS()
     begin
         AssertUsedVendorInvoiceNo(1039, 'Skilaboð frá Microsoft: ''');
@@ -531,6 +533,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
         DocumentNo := CreateUnpostedVendorBillingInvoice();
+        GlobalLanguage(LanguageId);
         PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo);
         if VendorLedgerEntry.FindLast() then
             EntryNo := VendorLedgerEntry."Entry No.";
@@ -575,6 +578,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         RequestJson := TemplateRequest(BillingTemplate.Code);
         RequestJson.Add('postDocuments', true);
         ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateDocuments", RequestJson);
+        Assert.AreNotEqual(0, TestLibrary.ReadArray(ResponseJson, 'documents').Count(), TestLibrary.AsText(ResponseJson));
         TestLibrary.ReadArray(ResponseJson, 'documents').Get(0, DocumentToken);
         DocumentNo := CopyStr(TestLibrary.ReadText(DocumentToken.AsObject(), 'documentNo'), 1, MaxStrLen(DocumentNo));
         Assert.IsTrue(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo), 'The purchase invoice must still be open.');

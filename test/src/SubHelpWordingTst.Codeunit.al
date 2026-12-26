@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.SubscriptionBilling.Test;
 
+using Microsoft.Purchases.Document;
 using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
 using System.Security.AccessControl;
@@ -86,6 +87,9 @@ codeunit 95727 "Sub Help Wording Tst ori"
     begin
         PreviousLanguage := GlobalLanguage();
         GlobalLanguage(LanguageId);
+        // Open purchase documents no billing run created: only an existing document is "not created by Subscription Billing" (#217).
+        InsertForeignDocument("Purchase Document Type"::Invoice);
+        InsertForeignDocument("Purchase Document Type"::"Credit Memo");
         Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", ForeignRequest('Invoice'));
         TestLibrary.AssertRefusal(Response, 'PreconditionFailed', InvoiceCaption);
         Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", ForeignRequest('Credit Memo'));
@@ -93,6 +97,18 @@ codeunit 95727 "Sub Help Wording Tst ori"
         if LanguageId = 1039 then
             TestLibrary.AssertRefusal(Response, 'PreconditionFailed', 'áskriftarreikningagerð');
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure InsertForeignDocument(DocumentType: Enum "Purchase Document Type")
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        if PurchaseHeader.Get(DocumentType, 'XS64-OWN-NONEXIST') then
+            exit;
+        PurchaseHeader.Init();
+        PurchaseHeader."Document Type" := DocumentType;
+        PurchaseHeader."No." := 'XS64-OWN-NONEXIST';
+        PurchaseHeader.Insert(false);
     end;
 
     local procedure ForeignRequest(DocumentType: Text) Request: JsonObject
