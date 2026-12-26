@@ -87,6 +87,37 @@ codeunit 95771 "Sub Perm Full Tst ori"
         Assert.IsTrue(Parameters.Count() > 0, 'The parameters chapter must be built.');
     end;
 
+    /// <summary>#215 AC3: with the Bifrost role alone, the help of the three usage types tells what an error status and a skipped entry mean.</summary>
+    [Test]
+    procedure Scenario_215AC03_FullSetOnly_ReadsUsageErrorHelp()
+    begin
+        // [GIVEN] The session holds only BIFROST Full ori
+        Assert.IsTrue(PermissionsMock.IsStarted(), 'The test runner must enable permission mocking.');
+
+        // [THEN] The help says where the status and the reason come from, and no longer promises that Error is stored on a skip
+        AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.ImportData", 'response', 'else that of the first failed line');
+        AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.Process", 'response', 'else of the first failed billing line');
+        AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions", 'response', 'are what Microsoft recorded and can be blank');
+        AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions", 'notes', 'both can stay blank after a skip');
+    end;
+
+    local procedure AssertContractSays(MessageType: Enum "Message Type ori"; Chapter: Text; ExpectedText: Text)
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+        ChapterToken: JsonToken;
+        ChapterText: Text;
+        HasContract: Boolean;
+    begin
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        HasContract := ContractMgt.GetContract(MessageType, Contract);
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(HasContract, 'The contract must be built.');
+        Assert.IsTrue(Contract.Get(Chapter, ChapterToken), 'The chapter must exist: ' + Chapter);
+        ChapterToken.WriteTo(ChapterText);
+        Assert.IsTrue(ChapterText.Contains(ExpectedText), ChapterText);
+    end;
+
     local procedure AssertContract(MessageType: Enum "Message Type ori")
     var
         ContractMgt: Codeunit "Msg Contract Mgt ori";

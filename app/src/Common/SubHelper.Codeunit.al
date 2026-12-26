@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling;
 
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using System.Reflection;
 using System.Security.User;
 using System.Text;
 using System.Utilities;
@@ -801,6 +802,96 @@ codeunit 10035058 "Sub Helper ori"
                 exit(ClosedTok);
         end;
         exit(Format(Value, 0, 9));
+    end;
+
+    /// <summary>
+    /// The outcome of one Usage Data Import, shared by Subscription.Usage.ImportData and every step of
+    /// Subscription.Usage.Process (#215). Microsoft often leaves the import itself at None when a line fails, so the
+    /// import counts as Error when it, one of its imported lines or one of its billing lines is in Error.
+    /// </summary>
+    /// <param name="UsageDataImport">The import, read after the step.</param>
+    /// <param name="StepFailed">True when the step's Codeunit.Run failed; that is an Error even when nothing was stored.</param>
+    /// <param name="FailureText">The error text caught from that failed run, or empty.</param>
+    /// <param name="Reason">Returns why the import is in Error: the import's own reason, else that of the first failed imported line, else of the first failed billing line, else the caught error text, else a translated instruction. Empty when the import is not in Error.</param>
+    /// <returns>The status to report.</returns>
+    procedure GetUsageImportOutcome(UsageDataImport: Record "Usage Data Import"; StepFailed: Boolean; FailureText: Text; var Reason: Text): Enum "Processing Status"
+    var
+        LineReason: Text;
+        LineInError: Boolean;
+        NoReasonTxt: Label 'Usage Data Import %1 is in error and no reason is stored. Look at its imported lines and billing lines with Processing Status Error, correct the usage data or the setup, and run Subscription.Usage.Process again.', Comment = '%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar með vinnslustöðuna Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.';
+    begin
+        Reason := '';
+        LineInError := FindUsageLineError(UsageDataImport."Entry No.", LineReason);
+        if not (StepFailed or LineInError or (UsageDataImport."Processing Status" = UsageDataImport."Processing Status"::Error)) then
+            exit(UsageDataImport."Processing Status");
+
+        if UsageDataImport."Processing Status" = UsageDataImport."Processing Status"::Error then begin
+            UsageDataImport.CalcFields(Reason);
+            Reason := ReadStoredReason(UsageDataImport, UsageDataImport.FieldNo(Reason), UsageDataImport."Reason (Preview)");
+        end;
+        if Reason = '' then
+            Reason := LineReason;
+        if Reason = '' then
+            Reason := FailureText;
+        if Reason = '' then
+            Reason := StrSubstNo(NoReasonTxt, UsageDataImport."Entry No.");
+        exit(Enum::"Processing Status"::Error);
+    end;
+
+    /// <summary>True when an imported or billing line of the import is in Error; returns the first stored reason, imported lines first, each by Entry No.</summary>
+    local procedure FindUsageLineError(ImportEntryNo: Integer; var Reason: Text) InError: Boolean
+    var
+        ImportedLine: Record "Usage Data Generic Import";
+        BillingLine: Record "Usage Data Billing";
+    begin
+        Reason := '';
+        ImportedLine.SetCurrentKey("Entry No.");
+        ImportedLine.SetRange("Usage Data Import Entry No.", ImportEntryNo);
+        ImportedLine.SetRange("Processing Status", ImportedLine."Processing Status"::Error);
+        ImportedLine.SetLoadFields("Reason Preview");
+        if ImportedLine.FindSet() then begin
+            InError := true;
+            repeat
+                ImportedLine.CalcFields(Reason);
+                Reason := ReadStoredReason(ImportedLine, ImportedLine.FieldNo(Reason), ImportedLine."Reason Preview");
+            until (Reason <> '') or (ImportedLine.Next() = 0);
+        end;
+        if Reason <> '' then
+            exit;
+
+        BillingLine.SetCurrentKey("Entry No.");
+        BillingLine.SetRange("Usage Data Import Entry No.", ImportEntryNo);
+        BillingLine.SetRange("Processing Status", BillingLine."Processing Status"::Error);
+        BillingLine.SetLoadFields("Reason (Preview)");
+        if BillingLine.FindSet() then begin
+            InError := true;
+            repeat
+                BillingLine.CalcFields(Reason);
+                Reason := ReadStoredReason(BillingLine, BillingLine.FieldNo(Reason), BillingLine."Reason (Preview)");
+            until (Reason <> '') or (BillingLine.Next() = 0);
+        end;
+    end;
+
+    /// <summary>Reads the whole reason Microsoft stored on a usage data record, every line of it; the 80 character preview is used only when the Reason BLOB is empty.</summary>
+    /// <param name="RecordVariant">The record, with its Reason BLOB calculated.</param>
+    /// <param name="ReasonFieldNo">The field number of the Reason BLOB.</param>
+    /// <param name="Preview">The value of Reason (Preview).</param>
+    /// <returns>The stored reason, or empty.</returns>
+    procedure ReadStoredReason(RecordVariant: Variant; ReasonFieldNo: Integer; Preview: Text): Text
+    var
+        TempBlob: Codeunit "Temp Blob";
+        TypeHelper: Codeunit "Type Helper";
+        ReasonStream: InStream;
+        ReasonText: Text;
+    begin
+        TempBlob.FromRecord(RecordVariant, ReasonFieldNo);
+        if TempBlob.HasValue() then begin
+            TempBlob.CreateInStream(ReasonStream, TextEncoding::UTF8);
+            ReasonText := TypeHelper.ReadAsTextWithSeparator(ReasonStream, TypeHelper.LFSeparator());
+        end;
+        if ReasonText.Trim() = '' then
+            exit(Preview);
+        exit(ReasonText);
     end;
 
     /// <summary>

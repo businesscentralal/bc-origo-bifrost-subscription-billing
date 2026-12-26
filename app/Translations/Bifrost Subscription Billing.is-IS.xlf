@@ -1089,6 +1089,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = accepted parameter names||is-IS=Sendu a.m.k. eina af: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method CollectAlternativeSelections - NamedType OneOfExpectedTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 725208784 - NamedType 665064095" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Usage Data Import %1 is in error and no reason is stored. Look at its imported lines and billing lines with Processing Status Error, correct the usage data or the setup, and run Subscription.Usage.Process again.</source>
+          <target>Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar með vinnslustöðuna Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar með vinnslustöðuna Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetUsageImportOutcome - NamedType NoReasonTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 1340663706 - NamedType 1061477122" size-unit="char" translate="yes" xml:space="preserve">
           <source>An existing record identified by %1.</source>
           <target>Fyrirliggjandi færsla sem %1 auðkennir.</target>
@@ -1502,6 +1508,36 @@
           <target>Tengja áskriftir birgis: tengir áskriftir birgis notkunargagna við áskriftir og með nýjum áskriftarlínum lýkur það einnig gömlu línunum. Skrifar, því Subscription.Usage.DisconnectSubscription fjarlægir tenginguna en ekki nýju línurnar. Keyrðu hana á undan Subscription.Usage.Process fyrir nýjar áskriftir birgis.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Tengja áskriftir birgis: tengir áskriftir birgis notkunargagna við áskriftir og með nýjum áskriftarlínum lýkur það einnig gömlu línunum. Skrifar, því Subscription.Usage.DisconnectSubscription fjarlægir tenginguna en ekki nýju línurnar. Keyrðu hana á undan Subscription.Usage.Process fyrir nýjar áskriftir birgis.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Connect Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3818452249 - Method 2835466957 - NamedType 2037580894" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entry %1 was not connected: Subscription '%2' has no usage based Subscription Line that is free to connect. Add a usage based line to it and connect with Existing Subscription Lines, or, to connect with New Subscription Lines, give its item a standard Subscription Package with a usage based line.</source>
+          <target>Færsla %1 var ekki tengd: Áskriftin '%2' hefur enga notkunartengda áskriftarlínu sem er laus til tengingar. Bættu notkunartengdri línu við hana og tengdu við fyrirliggjandi áskriftarlínur eða, til að tengja við nýjar áskriftarlínur, settu staðlaðan áskriftarpakka með notkunartengdri línu á vöru hennar.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = entry number, %2 = subscription number||is-IS=Færsla %1 var ekki tengd: Áskriftin '%2' hefur enga notkunartengda áskriftarlínu sem er laus til tengingar. Bættu notkunartengdri línu við hana og tengdu við fyrirliggjandi áskriftarlínur eða, til að tengja við nýjar áskriftarlínur, settu staðlaðan áskriftarpakka með notkunartengdri línu á vöru hennar.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Connect Impl ori - Method GetSkipReason - NamedType NoUsageLineTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3818452249 - Method 2835466957 - NamedType 4038914478" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entry %1 was not connected. Check that it names the right Subscription and connect method, that the Subscription has a free usage based line or its item has a standard Subscription Package with one, and that the item is not blocked.</source>
+          <target>Færsla %1 var ekki tengd. Athugaðu að hún vísi á rétta áskrift og réttan tengimáta, að áskriftin hafi lausa notkunartengda línu eða að vara hennar hafi staðlaðan áskriftarpakka með slíkri línu og að varan sé ekki lokuð.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = entry number||is-IS=Færsla %1 var ekki tengd. Athugaðu að hún vísi á rétta áskrift og réttan tengimáta, að áskriftin hafi lausa notkunartengda línu eða að vara hennar hafi staðlaðan áskriftarpakka með slíkri línu og að varan sé ekki lokuð.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Connect Impl ori - Method GetSkipReason - NamedType CheckEntryTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3818452249 - Method 2835466957 - NamedType 2180078188" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Then retry Subscription.Usage.ConnectSubscriptions.</source>
+          <target>Reyndu síðan Subscription.Usage.ConnectSubscriptions aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Reyndu síðan Subscription.Usage.ConnectSubscriptions aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Connect Impl ori - Method GetSkipReason - NamedType RetryTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3818452249 - Method 2835466957 - NamedType 1680808503" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Then clear Processing Status on the entry, because Business Central does not retry an entry in error, and retry Subscription.Usage.ConnectSubscriptions.</source>
+          <target>Hreinsaðu síðan vinnslustöðu færslunnar, því Business Central reynir ekki aftur við færslu í villu, og reyndu Subscription.Usage.ConnectSubscriptions aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Hreinsaðu síðan vinnslustöðu færslunnar, því Business Central reynir ekki aftur við færslu í villu, og reyndu Subscription.Usage.ConnectSubscriptions aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Connect Impl ori - Method GetSkipReason - NamedType ResetRetryTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3818452249 - Method 2835466957 - NamedType 59646851" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Message from Microsoft: '%1'</source>
+          <target>Skilaboð frá Microsoft: '%1'</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the text Microsoft stored on the entry||is-IS=Skilaboð frá Microsoft: '%1'</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg Connect Impl ori - Method GetSkipReason - NamedType MicrosoftTextTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1310317760 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes the imported lines and usage billing of a usage import so it can be processed again, or deletes the whole import. Refuses imports already on a billing line or document.</source>

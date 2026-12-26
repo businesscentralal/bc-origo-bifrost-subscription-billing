@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-26) - usage types report that a line failed, and why (#215)
+
+- `Subscription.Usage.ImportData` returns `processingStatus` `Error` when the import, an imported line or a billing line of it is in Error. Before, only the import itself counted, and Microsoft leaves that at None when a line fails.
+- `ImportData` and every step of `Subscription.Usage.Process` pick `reason` by the same rule: the import's own reason, else that of the first failed imported line, else of the first failed billing line (each by Entry No., lines without a reason passed over), else the error text caught from the step, else a translated instruction. The whole stored reason is returned, not the 80 character preview. A step whose Microsoft codeunit failed is `Error` also when nothing was stored.
+- `Subscription.Usage.ConnectSubscriptions` gives every skipped entry a reason in the language of the call, also when Microsoft stored none, and quotes a stored text after `Message from Microsoft` / `Skilaboð frá Microsoft`. It says that an entry whose Processing Status is Error must have that status cleared before a retry. The entry itself keeps what Microsoft recorded; the help said that it was always Error, which is corrected.
+- Codeunit `Sub Helper ori` (internal): new `GetUsageImportOutcome` and `ReadStoredReason`. No new object IDs.
+- Tests: `Scenario_215*` in codeunits 95702 `Sub Helper Tst ori`, 95713 `Sub Usg Connect Tst ori`, 95771 `Sub Perm Full Tst ori` and 95777 `Sub Usage Tst ori`.
+
 ### Fixed (2026-12-26) - Renewal.Extend refuses a supplier reference that does not exist (#214)
 
 - Codeunit 10035051 `Sub Ren Extend Impl ori`: `Subscription.Renewal.Extend` answers `RecordNotFound` for `supplierReferenceEntryNo` when no Usage Data Supplier Reference has that Entry No., negative numbers included, and writes nothing. Before, the number was written to the new Subscription Lines. `0` and a left-out value still mean no link; an existing reference of any type is assigned as before. A caller that sends a number now also needs read permission on Usage Data Supplier Reference. Lines already stored with an unknown number are not changed.

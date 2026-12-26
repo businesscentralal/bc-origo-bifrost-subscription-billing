@@ -134,7 +134,9 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
     begin
         Notes := ('Set Connect to Sub. Header No. on each entry first, for example with Data.Records.Set; that sets the method and, for new lines, the date. An entry ' +
             'Microsoft cannot connect, for example because the Subscription has no usage based line or its item is blocked, is not an error: it is counted under ' +
-            'skipped with Microsoft''s reason, and its Processing Status is Error. A listed entry that does not exist, has no method or is already connected is ' +
+            'skipped, which means that the connection did not succeed. Its reason in the answer says what to check, in the language of the call, and quotes the text Microsoft stored, if any, after ' +
+            'Message from Microsoft. Processing Status and Reason on the entry are what Microsoft recorded, and both can stay blank after a skip. Microsoft does not retry an entry whose Processing Status is Error: ' +
+            'clear the status before the next call. A listed entry that does not exist, has no method or is already connected is ' +
             'refused, and so are two selected entries for the same Subscription. ' +
             ContractParts.IsolationNote()).TrimEnd();
         exit(true);
@@ -271,23 +273,62 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
     var
         UsageDataSubscription: Record "Usage Data Supp. Subscription";
         EntryJson: JsonObject;
-        ReasonStream: InStream;
         ReasonText: Text;
     begin
         UsageDataSubscription.Get(EntryNo);
         IsConnected := UsageDataSubscription."Subscription Line Entry No." <> 0;
-        if not IsConnected then begin
-            UsageDataSubscription.CalcFields(Reason);
-            UsageDataSubscription.Reason.CreateInStream(ReasonStream, TextEncoding::UTF8);
-            ReasonStream.ReadText(ReasonText);
-            if ReasonText = '' then
-                ReasonText := UsageDataSubscription."Reason (Preview)";
-        end;
+        if not IsConnected then
+            ReasonText := GetSkipReason(UsageDataSubscription);
         EntryJson.Add('entryNo', EntryNo);
         EntryJson.Add('connected', IsConnected);
         EntryJson.Add('subscriptionHeaderNo', UsageDataSubscription."Subscription Header No.");
         EntryJson.Add('subscriptionLineEntryNo', UsageDataSubscription."Subscription Line Entry No.");
         EntryJson.Add('reason', ReasonText);
         EntriesArray.Add(EntryJson);
+    end;
+
+    /// <summary>
+    /// Says in the caller's language what to correct on a skipped entry, followed by the text Microsoft stored, marked as a
+    /// quotation. Microsoft stores nothing for some skips, for example with New Subscription Lines when the item has no
+    /// standard Subscription Package. The entry itself is not changed (#215).
+    /// </summary>
+    local procedure GetSkipReason(var UsageDataSubscription: Record "Usage Data Supp. Subscription") ReasonText: Text
+    var
+        MicrosoftText: Text;
+        NoUsageLineTxt: Label 'Entry %1 was not connected: Subscription ''%2'' has no usage based Subscription Line that is free to connect. Add a usage based line to it and connect with Existing Subscription Lines, or, to connect with New Subscription Lines, give its item a standard Subscription Package with a usage based line.', Comment = '%1 = entry number, %2 = subscription number||is-IS=Færsla %1 var ekki tengd: Áskriftin ''%2'' hefur enga notkunartengda áskriftarlínu sem er laus til tengingar. Bættu notkunartengdri línu við hana og tengdu við fyrirliggjandi áskriftarlínur eða, til að tengja við nýjar áskriftarlínur, settu staðlaðan áskriftarpakka með notkunartengdri línu á vöru hennar.';
+        CheckEntryTxt: Label 'Entry %1 was not connected. Check that it names the right Subscription and connect method, that the Subscription has a free usage based line or its item has a standard Subscription Package with one, and that the item is not blocked.', Comment = '%1 = entry number||is-IS=Færsla %1 var ekki tengd. Athugaðu að hún vísi á rétta áskrift og réttan tengimáta, að áskriftin hafi lausa notkunartengda línu eða að vara hennar hafi staðlaðan áskriftarpakka með slíkri línu og að varan sé ekki lokuð.';
+        RetryTxt: Label 'Then retry Subscription.Usage.ConnectSubscriptions.', Comment = 'is-IS=Reyndu síðan Subscription.Usage.ConnectSubscriptions aftur.';
+        ResetRetryTxt: Label 'Then clear Processing Status on the entry, because Business Central does not retry an entry in error, and retry Subscription.Usage.ConnectSubscriptions.', Comment = 'is-IS=Hreinsaðu síðan vinnslustöðu færslunnar, því Business Central reynir ekki aftur við færslu í villu, og reyndu Subscription.Usage.ConnectSubscriptions aftur.';
+        MicrosoftTextTxt: Label 'Message from Microsoft: ''%1''', Comment = '%1 = the text Microsoft stored on the entry||is-IS=Skilaboð frá Microsoft: ''%1''';
+    begin
+        UsageDataSubscription.CalcFields(Reason);
+        MicrosoftText := Helper.ReadStoredReason(UsageDataSubscription, UsageDataSubscription.FieldNo(Reason), UsageDataSubscription."Reason (Preview)");
+
+        // With New Subscription Lines a missing usage based line is normal, so it explains the skip only when Microsoft gave no other reason.
+        if ((MicrosoftText = '') or (UsageDataSubscription."Connect to Sub. Header Method" = Enum::"Connect To SO Method"::"Existing Service Commitments")) and
+            HasNoFreeUsageLine(UsageDataSubscription."Connect to Sub. Header No.")
+        then
+            ReasonText := StrSubstNo(NoUsageLineTxt, UsageDataSubscription."Entry No.", UsageDataSubscription."Connect to Sub. Header No.")
+        else
+            ReasonText := StrSubstNo(CheckEntryTxt, UsageDataSubscription."Entry No.");
+
+        if UsageDataSubscription."Processing Status" = UsageDataSubscription."Processing Status"::Error then
+            ReasonText += ' ' + ResetRetryTxt
+        else
+            ReasonText += ' ' + RetryTxt;
+        if MicrosoftText <> '' then
+            ReasonText += ' ' + StrSubstNo(MicrosoftTextTxt, MicrosoftText);
+    end;
+
+    local procedure HasNoFreeUsageLine(SubscriptionHeaderNo: Code[20]): Boolean
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        if SubscriptionHeaderNo = '' then
+            exit(false);
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
+        SubscriptionLine.SetRange("Usage Based Billing", true);
+        SubscriptionLine.SetRange("Supplier Reference Entry No.", 0);
+        exit(SubscriptionLine.IsEmpty());
     end;
 }
