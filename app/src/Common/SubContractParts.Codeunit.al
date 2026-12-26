@@ -629,7 +629,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     Children.Add(ContractMgt.ResponseField('connected', 'boolean', 'True when the entry is now connected.'));
                     Children.Add(ContractMgt.ResponseField('subscriptionHeaderNo', 'string', 'The Subscription it is connected to; empty when skipped.'));
                     Children.Add(ContractMgt.ResponseField('subscriptionLineEntryNo', 'integer', 'The Subscription Line it is connected to; 0 when skipped.'));
-                    Children.Add(ContractMgt.ResponseField('reason', 'string', 'What to check on a skipped entry, in the language of the call, with any text Microsoft stored quoted after it. Empty when the entry was connected.'));
+                    Children.Add(ContractMgt.ResponseField('reason', 'string', 'What to check on a skipped entry, in the language of the call, with the text Microsoft stored with an Error, if any, quoted after it. Empty when the entry was connected.'));
                     Fields.Add(FieldWithChildren('entries', 'array', 'One entry per supplier subscription the call tried to connect.', Children));
                 end;
             'Subscription.Usage.DisconnectSubscription':

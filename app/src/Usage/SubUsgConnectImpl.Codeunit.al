@@ -134,8 +134,8 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
     begin
         Notes := ('Set Connect to Sub. Header No. on each entry first, for example with Data.Records.Set; that sets the method and, for new lines, the date. An entry ' +
             'Microsoft cannot connect, for example because the Subscription has no usage based line or its item is blocked, is not an error: it is counted under ' +
-            'skipped, which means that the connection did not succeed. Its reason in the answer says what to check, in the language of the call, and quotes the text Microsoft stored, if any, after ' +
-            'Message from Microsoft. Processing Status and Reason on the entry are what Microsoft recorded, and both can stay blank after a skip. Microsoft does not retry an entry whose Processing Status is Error: ' +
+            'skipped, which means that the connection did not succeed. Its reason in the answer says what to check, in the language of the call, and quotes the text Microsoft stored with an Error, if any, after ' +
+            'Message from Microsoft. Processing Status and Reason on the entry are what Microsoft recorded, and both can stay blank after a skip; a Reason without Error is from an earlier attempt and is not quoted. Microsoft does not retry an entry whose Processing Status is Error: ' +
             'clear the status before the next call. A listed entry that does not exist, has no method or is already connected is ' +
             'refused, and so are two selected entries for the same Subscription. ' +
             ContractParts.IsolationNote()).TrimEnd();
@@ -301,8 +301,12 @@ codeunit 10035066 "Sub Usg Connect Impl ori" implements "Msg Interface ori", "Ms
         ResetRetryTxt: Label 'Then clear Processing Status on the entry, because Business Central does not retry an entry in error, and retry Subscription.Usage.ConnectSubscriptions.', Comment = 'is-IS=Hreinsaðu síðan vinnslustöðu færslunnar, því Business Central reynir ekki aftur við færslu í villu, og reyndu Subscription.Usage.ConnectSubscriptions aftur.';
         MicrosoftTextTxt: Label 'Message from Microsoft: ''%1''', Comment = '%1 = the text Microsoft stored on the entry||is-IS=Skilaboð frá Microsoft: ''%1''';
     begin
-        UsageDataSubscription.CalcFields(Reason);
-        MicrosoftText := Helper.ReadStoredReason(UsageDataSubscription, UsageDataSubscription.FieldNo(Reason), UsageDataSubscription."Reason (Preview)");
+        // Microsoft stores a reason together with Error and leaves the text standing when the status is cleared, so without Error it
+        // belongs to an earlier attempt.
+        if UsageDataSubscription."Processing Status" = UsageDataSubscription."Processing Status"::Error then begin
+            UsageDataSubscription.CalcFields(Reason);
+            MicrosoftText := Helper.ReadStoredReason(UsageDataSubscription, UsageDataSubscription.FieldNo(Reason), UsageDataSubscription."Reason (Preview)");
+        end;
 
         // With New Subscription Lines a missing usage based line is normal, so it explains the skip only when Microsoft gave no other reason.
         if ((MicrosoftText = '') or (UsageDataSubscription."Connect to Sub. Header Method" = Enum::"Connect To SO Method"::"Existing Service Commitments")) and

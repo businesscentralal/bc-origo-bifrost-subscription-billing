@@ -169,6 +169,8 @@ codeunit 95713 "Sub Usg Connect Tst ori"
     procedure Scenario_215AC03_SilentSkip_GivesLocalizedReason()
     var
         UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        ReasonStream: OutStream;
+        EarlierReasonTok: Label 'Earlier attempt: the date must contain a value.', Locked = true;
         LanguageId: Integer;
         ReferenceEntryNo: Integer;
         EntryNo: Integer;
@@ -194,6 +196,21 @@ codeunit 95713 "Sub Usg Connect Tst ori"
 
             // [THEN] The entry keeps the blank status and reasons Microsoft left
             AssertStored(EntryNo, Enum::"Processing Status"::None, '');
+
+            // [WHEN] A reason of an earlier attempt still stands on the entry after its status was cleared, and the entry is skipped again
+            UsageDataSubscription.Get(EntryNo);
+            UsageDataSubscription."Reason (Preview)" := CopyStr(EarlierReasonTok, 1, MaxStrLen(UsageDataSubscription."Reason (Preview)"));
+            Clear(UsageDataSubscription.Reason);
+            UsageDataSubscription.Reason.CreateOutStream(ReasonStream, TextEncoding::UTF8);
+            ReasonStream.WriteText(EarlierReasonTok);
+            UsageDataSubscription.Modify(false);
+            Commit();
+            ReasonText := ConnectAndGetSkipReason(EntryNo, LanguageId);
+
+            // [THEN] The earlier text is not given as the reason of this skip, and it stays on the entry
+            Assert.IsTrue(ReasonText.StartsWith(StrSubstNo(NoLineText(LanguageId), EntryNo, HeaderNoTok)), ReasonText);
+            Assert.IsFalse(ReasonText.Contains(EarlierReasonTok), 'An outdated text must not be quoted: ' + ReasonText);
+            AssertStored(EntryNo, Enum::"Processing Status"::None, EarlierReasonTok);
         end;
         Initialize();
     end;
