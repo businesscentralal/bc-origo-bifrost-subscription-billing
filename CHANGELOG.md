@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-26) - a missing table permission is answered, not raised (#218)
+
+- Codeunit 10035058 `Sub Helper ori`: the check that a billing template exists runs before the isolated write. A caller without read permission on Billing Template got a raised platform error there; the check is now skipped for that caller and the write answers `BusinessCentralError` with the missing permission. Applies to the six types that take `billingTemplateCode` as subject.
+- Codeunits `Sub Con PrvInvoice Impl ori` and `Sub Vend PrvInv Impl ori`: the same for a caller of the two invoice previews without read permission on Billing Line.
+- No permission is widened and no message contract changes.
+- Tests: codeunit 95738 `Sub Perm Refusal Tst ori` and test-only permission set 95739 `Sub Perm Refusal ori`. For 31 types a caller without the Business Central right is refused, the answer holds no record data and nothing is written; two types also in Icelandic. The same requests are sent with both rights as control. The Bifrost read set grants none of the 31 handlers.
+
 ### Fixed (2026-12-26) - Renewal.Extend refuses a supplier reference that does not exist (#214)
 
 - Codeunit 10035051 `Sub Ren Extend Impl ori`: `Subscription.Renewal.Extend` answers `RecordNotFound` for `supplierReferenceEntryNo` when no Usage Data Supplier Reference has that Entry No., negative numbers included, and writes nothing. Before, the number was written to the new Subscription Lines. `0` and a left-out value still mean no link; an existing reference of any type is assigned as before. A caller that sends a number now also needs read permission on Usage Data Supplier Reference. Lines already stored with an unknown number are not changed.
