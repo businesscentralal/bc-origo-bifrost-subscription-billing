@@ -19,6 +19,7 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
         ContractParts: Codeunit "Sub Contract Parts ori";
         HeaderNotFoundErr: Label 'The Subscription Header ''%1'' does not exist.', Comment = '%1 = subscription header no.||is-IS=Áskriftarhausinn ''%1'' er ekki til.';
         PackageNotFoundErr: Label 'The Subscription Package ''%1'' does not exist.', Comment = '%1 = subscription package code||is-IS=Áskriftarpakkinn ''%1'' er ekki til.';
+        EndBeforeStartErr: Label 'The parameter ''subscriptionLineEndDate'' (%1) must not be before the resolved subscription line start date (%2).', Comment = '%1 = supplied end date, %2 = resolved start date||is-IS=Færibreytan ''subscriptionLineEndDate'' (%1) má ekki vera á undan reiknaðri upphafsdagsetningu áskriftarlínu (%2).';
         DescriptionLbl: Label 'Applies a Subscription Package to a Subscription Header, creating Subscription Lines from the package. Returns the number and entry numbers of the lines created.', MaxLength = 250, Comment = 'is-IS=Beitir áskriftarpakka á áskriftarhaus og býr til áskriftarlínur út frá pakkanum. Skilar fjölda og færslunúmerum þeirra lína sem urðu til.';
 
     procedure IsEnabled(): Boolean
@@ -196,6 +197,7 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
         if not SubscriptionPackage.Get(SubscriptionPackageCode) then
             Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PackageNotFoundErr, SubscriptionPackageCode), 'subscriptionPackageCode', Format(SubscriptionPackageCode, 0, 9));
         SubscriptionPackage.SetRange(Code, SubscriptionPackageCode);
+        CheckPackageLineDates(SubscriptionPackageCode, StartDate, EndDate, UsageBasedOnly);
 
         SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
         LinesBefore := SubscriptionLine.Count();
@@ -223,5 +225,33 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
         ResponseJson.Add('linesCreated', LinesAfter - LinesBefore);
         ResponseJson.Add('createdLines', CreatedLinesArray);
         Helper.RespondWithSuccess(Argument, ResponseJson);
+    end;
+
+    local procedure CheckPackageLineDates(PackageCode: Code[20]; StartDate: Date; EndDate: Date; UsageBasedOnly: Boolean)
+    var
+        PackageLine: Record "Subscription Package Line";
+        ResolvedStartDate: Date;
+    begin
+        if EndDate = 0D then
+            exit;
+
+        PackageLine.SetRange("Subscription Package Code", PackageCode);
+        if UsageBasedOnly then
+            PackageLine.SetRange("Usage Based Billing", true);
+        PackageLine.SetLoadFields("Subscription Package Code", "Usage Based Billing", "Sub. Line Start Formula");
+        if PackageLine.FindSet() then
+            repeat
+                // Match Subscription Header.InsertServiceCommitmentsFromServCommPackage for each included line.
+                ResolvedStartDate := StartDate;
+                if ResolvedStartDate = 0D then
+                    if Format(PackageLine."Sub. Line Start Formula") <> '' then
+                        ResolvedStartDate := CalcDate(PackageLine."Sub. Line Start Formula", WorkDate())
+                    else
+                        ResolvedStartDate := WorkDate();
+                if EndDate < ResolvedStartDate then
+                    Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed,
+                        StrSubstNo(EndBeforeStartErr, Format(EndDate, 0, 9), Format(ResolvedStartDate, 0, 9)),
+                        'subscriptionLineEndDate', Format(EndDate, 0, 9));
+            until PackageLine.Next() = 0;
     end;
 }

@@ -69,6 +69,30 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Endurreikna samningagreiningu: bætir við færslum þessa mánaðar fyrir tilgreindan samning eða alla samninga ef contractNo vantar. Fyrirliggjandi færslur haldast óbreyttar. Engin skjöl eru bókuð. Til að losa frestanir skal nota Subscription.Deferral.Release.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ana Recalc Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2615376379" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Set up Subscription Billing number series</source>
+          <target>Settu upp númeraraðir áskriftareikningagerðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Settu upp númeraraðir áskriftareikningagerðar</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType SeriesStepTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 3818741020" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Open Subscription Contract Setup and set at least one subscription, customer contract or vendor contract number series.</source>
+          <target>Opnaðu uppsetningu áskriftarsamninga og skráðu að minnsta kosti eina númeraröð fyrir áskriftir, viðskiptamannasamninga eða lánardrottnasamninga.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Opnaðu uppsetningu áskriftarsamninga og skráðu að minnsta kosti eina númeraröð fyrir áskriftir, viðskiptamannasamninga eða lánardrottnasamninga.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType SetupNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2406043511" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Read the lines of a customer subscription contract with Subscription.Contract.GetLines.</source>
+          <target>Lestu línur áskriftarsamnings viðskiptamanns með Subscription.Contract.GetLines.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Lestu línur áskriftarsamnings viðskiptamanns með Subscription.Contract.GetLines.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType ReadNextTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2092344078" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Readiness follows the number-series setup in this company. Each operation still checks its own input and permissions; posting also needs BIFROST SubPost ori.</source>
+          <target>Tilbúin staða miðast við uppsetningu númeraraða í þessu fyrirtæki. Hver aðgerð athugar áfram eigin inntaksgögn og heimildir; bókun þarf einnig BIFROST SubPost ori.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Tilbúin staða miðast við uppsetningu númeraraða í þessu fyrirtæki. Hver aðgerð athugar áfram eigin inntaksgögn og heimildir; bókun þarf einnig BIFROST SubPost ori.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType ScopeNoteTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3267496714 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes the billing proposal lines of a Billing Template, or of one contract under it, and resets the Next Billing Date of their Subscription Lines. Refuses lines already on a document.</source>
           <target>Eyðir línum reikningstillögu í reikningssniðmáti, eða eins samnings undir því, og færir næstu reikningsdagsetningu áskriftarlína þeirra til baka. Hafnar línum sem eru þegar á skjali.</target>
@@ -849,42 +873,36 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Aðgerðir áskriftareikningagerðar birtast í þessu fyrirtæki aðeins þegar uppsetning áskriftarsamninga hefur að minnsta kosti eitt af Subscription Nos. (Subscription Header No.), Customer Subscription Contract Nos. eða Vendor Subscription Contract Nos. skráð. Ef öll þrjú eru auð hverfa þær við næsta kall, án endurræsingar. Bókun þarf áfram BIFROST SubPost ori.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Configured ori - Method AvailabilityExplanation - NamedType ExplanationLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1237026466 - Method 2560209068 - NamedType 3284818296" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Optional compatibility parameter. Accepted and ignored; this write does not require confirmation.</source>
+          <target>Valfrjáls færibreyta fyrir samhæfni. Samþykkt og hunsuð; þessi skrif þurfa ekki staðfestingu.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Valfrjáls færibreyta fyrir samhæfni. Samþykkt og hunsuð; þessi skrif þurfa ekki staðfestingu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetConfirmationHelp - NamedType IgnoredTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1237026466 - Method 2560209068 - NamedType 2994457118" size-unit="char" translate="yes" xml:space="preserve">
           <source>expectedCount: %1 With Require Confirmation for Irreversible Messages enabled in Bifrost Setup, send the same request without expectedCount and read expected in ConfirmationRequired; this preview changes no business data. A supplied expectedCount is always checked. In an Orchestrator step, "@preview" requires an author-set Max Count cap.</source>
           <target>expectedCount: %1 Þegar staðfesting óafturkræfra skilaboða er virk í uppsetningu Bifrastar skal senda sömu beiðni án expectedCount og lesa expected í ConfirmationRequired; þessi forskoðun breytir engum viðskiptagögnum. Sent expectedCount er alltaf sannprófað. Í Orchestrator-skrefi þarf "@preview" hámarkið Max Count sem höfundur stillir.</target>
           <note from="Developer" annotates="general" priority="2">%1 = count unit||is-IS=expectedCount: %1 Þegar staðfesting óafturkræfra skilaboða er virk í uppsetningu Bifrastar skal senda sömu beiðni án expectedCount og lesa expected í ConfirmationRequired; þessi forskoðun breytir engum viðskiptagögnum. Sent expectedCount er alltaf sannprófað. Í Orchestrator-skrefi þarf "@preview" hámarkið Max Count sem höfundur stillir.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetConfirmationHelp - NamedType PreviewTxt</note>
         </trans-unit>
-
-
-
         <trans-unit id="Codeunit 1237026466 - Method 3454185309 - NamedType 100043948" size-unit="char" translate="yes" xml:space="preserve">
           <source>Counts the one named Billing Template, not the contracts or proposal lines selected by its filters.</source>
           <target>Telur eitt tilgreint reikningssniðmát, ekki samninga eða tillögulínur sem síur þess velja.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Telur eitt tilgreint reikningssniðmát, ekki samninga eða tillögulínur sem síur þess velja.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetCountUnit - NamedType TemplateTxt</note>
         </trans-unit>
-
-
-
-
         <trans-unit id="Codeunit 1237026466 - Method 3454185309 - NamedType 1993549648" size-unit="char" translate="yes" xml:space="preserve">
           <source>Counts unreleased customer and vendor contract deferral entries with Posting Date up to the session work date, across every contract.</source>
           <target>Telur óútleystar frestunarfærslur samninga viðskiptamanna og lánardrottna með bókunardagsetningu fram að vinnudagsetningu setunnar, á öllum samningum.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Telur óútleystar frestunarfærslur samninga viðskiptamanna og lánardrottna með bókunardagsetningu fram að vinnudagsetningu setunnar, á öllum samningum.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetCountUnit - NamedType DeferralsTxt</note>
         </trans-unit>
-
-
-
         <trans-unit id="Codeunit 1237026466 - Method 3454185309 - NamedType 2948923292" size-unit="char" translate="yes" xml:space="preserve">
           <source>Counts entries in the documents array. Each entry requests one sales or purchase document posting; duplicate or invalid entries still have to pass the posting validation.</source>
           <target>Telur stök í documents-fylkinu. Hvert stak biður um bókun eins sölu- eða innkaupaskjals; tvítekin eða ógild stök þurfa samt að standast sannprófun bókunar.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Telur stök í documents-fylkinu. Hvert stak biður um bókun eins sölu- eða innkaupaskjals; tvítekin eða ógild stök þurfa samt að standast sannprófun bókunar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetCountUnit - NamedType PostingTxt</note>
         </trans-unit>
-
-
         <trans-unit id="Codeunit 3806649106 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Releases deferred revenue and cost for customer and vendor Subscription Contracts up to a date, posting the release to the general ledger.</source>
           <target>Losar frestaðar tekjur og kostnað fyrir áskriftarsamninga viðskiptamanna og lánardrottna fram að tilteknum degi og bókar losunina í fjárhagsbókhald.</target>
@@ -1142,6 +1160,12 @@
           <target>Beitir áskriftarpakka á áskriftarhaus og býr til áskriftarlínur út frá pakkanum. Skilar fjölda og færslunúmerum þeirra lína sem urðu til.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Beitir áskriftarpakka á áskriftarhaus og býr til áskriftarlínur út frá pakkanum. Skilar fjölda og færslunúmerum þeirra lína sem urðu til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Line Create Impl ori - NamedType DescriptionLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3636134838 - NamedType 3913784149" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The parameter 'subscriptionLineEndDate' (%1) must not be before the resolved subscription line start date (%2).</source>
+          <target>Færibreytan 'subscriptionLineEndDate' (%1) má ekki vera á undan reiknaðri upphafsdagsetningu áskriftarlínu (%2).</target>
+          <note from="Developer" annotates="general" priority="2">%1 = supplied end date, %2 = resolved start date||is-IS=Færibreytan 'subscriptionLineEndDate' (%1) má ekki vera á undan reiknaðri upphafsdagsetningu áskriftarlínu (%2).</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Line Create Impl ori - NamedType EndBeforeStartErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 3636134838 - NamedType 3289377875" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Subscription Header '%1' does not exist.</source>
@@ -2103,36 +2127,6 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Bókun áskriftarreikninga</note>
           <note from="Xliff Generator" annotates="general" priority="3">PermissionSet BIFROST SubPost ori - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Codeunit 1237026466 - Method 2560209068 - NamedType 3284818296" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Optional compatibility parameter. Accepted and ignored; this write does not require confirmation.</source>
-          <target>Valfrjáls færibreyta fyrir samhæfni. Samþykkt og hunsuð; þessi skrif þurfa ekki staðfestingu.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Valfrjáls færibreyta fyrir samhæfni. Samþykkt og hunsuð; þessi skrif þurfa ekki staðfestingu.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Contract Parts ori - Method GetConfirmationHelp - NamedType IgnoredTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2615376379" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Set up Subscription Billing number series</source>
-          <target>Settu upp númeraraðir áskriftareikningagerðar</target><note from="Developer" annotates="general" priority="2">is-IS=Settu upp númeraraðir áskriftareikningagerðar</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType SeriesStepTxt</note>
-        </trans-unit>
-
-        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 3818741020" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Open Subscription Contract Setup and set at least one subscription, customer contract or vendor contract number series.</source>
-          <target>Opnaðu uppsetningu áskriftarsamninga og skráðu að minnsta kosti eina númeraröð fyrir áskriftir, viðskiptamannasamninga eða lánardrottnasamninga.</target><note from="Developer" annotates="general" priority="2">is-IS=Opnaðu uppsetningu áskriftarsamninga og skráðu að minnsta kosti eina númeraröð fyrir áskriftir, viðskiptamannasamninga eða lánardrottnasamninga.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType SetupNextTxt</note>
-        </trans-unit>
-
-        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2406043511" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Read the lines of a customer subscription contract with Subscription.Contract.GetLines.</source>
-          <target>Lestu línur áskriftarsamnings viðskiptamanns með Subscription.Contract.GetLines.</target><note from="Developer" annotates="general" priority="2">is-IS=Lestu línur áskriftarsamnings viðskiptamanns með Subscription.Contract.GetLines.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType ReadNextTxt</note>
-        </trans-unit>
-
-        <trans-unit id="Codeunit 1565280095 - Method 589592733 - NamedType 2092344078" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Readiness follows the number-series setup in this company. Each operation still checks its own input and permissions; posting also needs BIFROST SubPost ori.</source>
-          <target>Tilbúin staða miðast við uppsetningu númeraraða í þessu fyrirtæki. Hver aðgerð athugar áfram eigin inntaksgögn og heimildir; bókun þarf einnig BIFROST SubPost ori.</target><note from="Developer" annotates="general" priority="2">is-IS=Tilbúin staða miðast við uppsetningu númeraraða í þessu fyrirtæki. Hver aðgerð athugar áfram eigin inntaksgögn og heimildir; bókun þarf einnig BIFROST SubPost ori.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub App Status ori - Method GetAppStatus - NamedType ScopeNoteTxt</note>
-        </trans-unit>
-
       </group>
     </body>
   </file>

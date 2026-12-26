@@ -1328,7 +1328,10 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddBusinessCentralError(Errors, 'There is a different Next Billing Date for the Contract Lines. The Contract Lines must be billed so that the Next Billing Date is the same before they can be combined.', 'The Subscription Lines do not share a Next Billing Date. This is Microsoft''s message.', 'Bill the lines until the dates match.');
                 end;
             'Subscription.Line.Create':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Source No. must have a value in Subscription Header ...', 'The Subscription Header has no Source No.', 'Set the Source No. of the Subscription Header, then retry.');
+                begin
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Source No. must have a value in Subscription Header ...', 'The Subscription Header has no Source No.', 'Set the Source No. of the Subscription Header, then retry.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The parameter ''subscriptionLineEndDate'' (%1) must not be before the resolved subscription line start date (%2).', 'The supplied end date is before the explicit start date or a default start date of an included package line. No lines are created.', 'Send subscriptionLineEndDate on or after every included line''s start date, or omit it for an open-ended line.');
+                end;
             'Subscription.Contract.CreateInvoice', 'Subscription.Contract.PreviewInvoice':
                 AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. ...', 'Another contract has template-less billing proposal lines that are not on a document yet; this call would convert or touch them too.', 'Bill, preview or clear the proposal of the named contract first.');
             'Subscription.VendorContract.CreateInvoice':

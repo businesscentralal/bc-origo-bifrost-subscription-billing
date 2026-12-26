@@ -21,6 +21,30 @@ codeunit 95771 "Sub Perm Full Tst ori"
         PermissionsMock: Codeunit "Permissions Mock";
 
     [Test]
+    procedure Scenario_213AC03_FullSetOnly_ReadsDateRefusal()
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+        ErrorsToken: JsonToken;
+        ErrorsText: Text;
+        HasContract: Boolean;
+    begin
+        // [GIVEN] The restricted Bifrost role, including this app's permission extension.
+        LowerPermissions.SetExactPermissionSet('BIFROST Full ori');
+        // [WHEN] The caller reads the public message contract.
+        HasContract := ContractMgt.GetContract(Enum::"Message Type ori"::"Subscription.Line.Create", Contract);
+        LowerPermissions.SetOutsideO365Scope();
+        Assert.IsTrue(HasContract, 'The contract must exist.');
+        // [THEN] English-only help documents the date refusal and its recovery.
+        Assert.IsTrue(Contract.Get('errors', ErrorsToken), 'Help must list errors.');
+        ErrorsToken.WriteTo(ErrorsText);
+        Assert.IsTrue(ErrorsText.Contains('PreconditionFailed'), ErrorsText);
+        Assert.IsTrue(ErrorsText.Contains('subscriptionLineEndDate'), ErrorsText);
+        Assert.IsTrue(ErrorsText.Contains('resolved subscription line start date'), ErrorsText);
+        Assert.IsTrue(ErrorsText.Contains('No lines are created.'), ErrorsText);
+    end;
+
+    [Test]
     procedure Scenario_AC03_FullSetOnly_ReadsContractOfContractPartsTypes()
     begin
         // Issue #42, AC03 | Time: none | Risk: None
