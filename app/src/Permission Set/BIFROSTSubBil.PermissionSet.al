@@ -5,7 +5,8 @@ namespace Origo.Bifrost.SubscriptionBilling;
 /// Assign this alongside a Bifrost Core permission set to let a user or service invoke the
 /// Subscription Billing message types. The message types themselves still run under the caller's
 /// own permissions on the Microsoft Subscription Billing tables, so this set does not widen
-/// access to subscription or contract data.
+/// access to subscription or contract data. A user without this set is not blocked when another
+/// set, such as D365 BUS FULL ACCESS or "BIFROST API ori", grants execute on all codeunits.
 /// </summary>
 permissionset 10035062 "BIFROST SubBil ori"
 {

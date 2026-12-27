@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-27) - what the read-only Bifröst set does not stop (#226)
+
+- The comments of `BIFROST SubBRead ori` (10035064) and `BIFROST SubBil ori` (10035062), the README and the setup help page (en-US and is-IS) now say that a user who also has a set granting execute on all codeunits (Microsoft's D365 sets such as `D365 BUS FULL ACCESS`, or `BIFROST API ori`) can run the message types that change data, on data the user has rights to change in Business Central. The comment in `BIFROST SubBRead ori` said that such a user could not. Posting still needs `BIFROST SubPost ori`.
+- The README and the setup help page say how an administrator stops a user: **Disabled Message Types** on the user's Bifröst group.
+- No permission, message type or object ID changes.
+
 ### Fixed (2026-12-26) - a missing table permission is answered, not raised (#218)
 
 - Codeunit 10035058 `Sub Helper ori`: the check that a billing template exists runs before the isolated write. A caller without read permission on Billing Template got a raised platform error there; the check is now skipped for that caller and the write answers `BusinessCentralError` with the missing permission. Applies to the six types that take `billingTemplateCode` as subject.

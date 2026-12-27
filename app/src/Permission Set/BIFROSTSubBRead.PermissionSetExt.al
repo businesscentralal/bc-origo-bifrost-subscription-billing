@@ -5,8 +5,13 @@ using Origo.Bifrost;
 /// <summary>
 /// Extends the Bifrost read-only permission set with the shared Subscription Billing helper.
 /// Every Subscription Billing message type either writes or runs a preview inside a transaction,
-/// so none of them are granted here on purpose: a read-only Bifrost user is not meant to
-/// invoke any of them. Invoking one requires "BIFROST SubBil ori" or "BIFROST SubBFull ori".
+/// so none of them are granted here on purpose.
+/// This set does not grant the message types that change data, but it does not block them either.
+/// A user who also has a set that grants execute on all codeunits (Microsoft's D365 sets such as
+/// D365 BUS FULL ACCESS, or "BIFROST API ori") can run them, on data the user has rights to change
+/// in Business Central. Posting with Subscription.Billing.PostDocuments still needs
+/// "BIFROST SubPost ori". To stop a user, add the message types to Disabled Message Types on the
+/// user's Bifrost group.
 /// </summary>
 permissionsetextension 10035064 "BIFROST SubBRead ori" extends "BIFROST Read ori"
 {
