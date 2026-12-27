@@ -19,6 +19,8 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         ContractParts: Codeunit "Sub Contract Parts ori";
         Helper: Codeunit "Sub Helper ori";
         SubscriptionHeaderNotFoundErr: Label 'The Subscription ''%1'' does not exist.', Comment = '%1 = subscription header no.||is-IS=Áskriftin ''%1'' er ekki til.';
+        OtherCustomerContractErr: Label 'Customer contract ''%1'' belongs to sell-to customer ''%2'', but Subscription ''%3'' belongs to customer ''%4''.', Comment = '%1 = contract number, %2 = contract customer, %3 = Subscription number, %4 = Subscription customer||is-IS=Viðskiptamannasamningurinn ''%1'' tilheyrir selt-til viðskiptamanninum ''%2'' en áskriftin ''%3'' tilheyrir viðskiptamanninum ''%4''.';
+        OtherCustomerContractNextStepTxt: Label 'Use a customer contract of sell-to customer ''%1'' and resend the request.', Comment = '%1 = customer number||is-IS=Notaðu viðskiptamannasamning selt-til viðskiptamannsins ''%1'' og sendu beiðnina aftur.';
         CustomerContractNotFoundErr: Label 'The Customer Subscription Contract ''%1'' does not exist.', Comment = '%1 = customer contract no.||is-IS=Áskriftarsamningur viðskiptamanns ''%1'' er ekki til.';
         VendorContractNotFoundErr: Label 'The Vendor Subscription Contract ''%1'' does not exist.', Comment = '%1 = vendor contract no.||is-IS=Áskriftarsamningur lánardrottins ''%1'' er ekki til.';
         PackageNotFoundErr: Label 'The Subscription Package ''%1'' does not exist.', Comment = '%1 = subscription package code||is-IS=Áskriftarpakkinn ''%1'' er ekki til.';
@@ -237,6 +239,12 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         if ExtendCustomerContract then
             if not CustomerSubscriptionContract.Get(CustomerContractNo) then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(CustomerContractNotFoundErr, CustomerContractNo), 'customerContractNo', Format(CustomerContractNo, 0, 9));
+        // Microsoft tests this on the new contract line and answers with its own field texts.
+        if ExtendCustomerContract and (SubscriptionHeader."End-User Customer No." <> '') then
+            if CustomerSubscriptionContract."Sell-to Customer No." <> SubscriptionHeader."End-User Customer No." then
+                Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::ConflictingIdentifiers,
+                    StrSubstNo(OtherCustomerContractErr, CustomerContractNo, CustomerSubscriptionContract."Sell-to Customer No.", SubscriptionHeaderNo, SubscriptionHeader."End-User Customer No."),
+                    'customerContractNo', CustomerContractNo, StrSubstNo(OtherCustomerContractNextStepTxt, SubscriptionHeader."End-User Customer No."));
         if ExtendVendorContract then
             if not VendorSubscriptionContract.Get(VendorContractNo) then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(VendorContractNotFoundErr, VendorContractNo), 'vendorContractNo', Format(VendorContractNo, 0, 9));

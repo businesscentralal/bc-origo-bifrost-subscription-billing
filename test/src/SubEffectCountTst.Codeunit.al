@@ -230,9 +230,12 @@ codeunit 95731 "Sub Effect Count Tst ori"
     var
         Request: JsonObject;
         Response: JsonObject;
+        ContractNo: Code[20];
     begin
-        // [GIVEN] A valid contract selector with no billing lines.
-        Request.Add('contractNo', NewCode());
+        // [GIVEN] A known contract with no billing lines. An unknown contract is refused (#217).
+        ContractNo := NewCode();
+        TestLib.CreateCustomerContract(ContractNo, '');
+        Request.Add('contractNo', ContractNo);
         SetConfirmationRequired(true);
         // [WHEN] The non-posting write runs with confirmation enabled.
         Response := DispatchRaw("Message Type ori"::"Subscription.Billing.ClearProposal", '', Request);
