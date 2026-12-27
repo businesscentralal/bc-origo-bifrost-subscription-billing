@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-27) - the currency guard runs for a user without the app's permission sets (#228)
+
+- Codeunit 10035082 `Sub Con Ccy Restrict ori`: `InherentPermissions = X` and `InherentEntitlements = X`. Its subscribers on Foundation's `Message Argument ori` run with the caller's rights, so a user without this app's permission sets could get "the current permissions prevented the action" on writes and field-help calls for unrelated tables. The guard refuses the same fields as before; no permission set changes and no data access is widened.
+- Tests: codeunit 95798 `Sub Guard Rights Tst ori` and test-only permission set 95799 `Sub Guard Rights ori`.
+
 ### Fixed (2026-12-26) - a missing table permission is answered, not raised (#218)
 
 - Codeunit 10035058 `Sub Helper ori`: the check that a billing template exists runs before the isolated write. A caller without read permission on Billing Template got a raised platform error there; the check is now skipped for that caller and the write answers `BusinessCentralError` with the missing permission. Applies to the six types that take `billingTemplateCode` as subject.
