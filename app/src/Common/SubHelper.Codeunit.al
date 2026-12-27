@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.SubscriptionBilling;
 
+using Microsoft.Inventory.Item;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
 using System.Reflection;
@@ -188,6 +189,177 @@ codeunit 10035058 "Sub Helper ori"
         if ContractNos.Count() > 1 then
             MessageText += ' ' + StrSubstNo(OtherContractsTxt, ContractNos.Count() - 1);
         RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, MessageText, ParameterName, Received, StrSubstNo(NextStepTxt, ContractNo));
+    end;
+
+    /// <summary>
+    /// Refuses an invoice, or its preview, when a line that would really go on the document belongs to an item Subscription whose
+    /// Unit of Measure the invoicing item does not have. Business Central makes the same check, but only after the billing proposal
+    /// is written (codeunit 8060 "Create Billing Documents".CheckBillingLineData). Call it before the proposal, so nothing is written.
+    /// </summary>
+    /// <param name="TempDueLine">The Subscription Lines the caller passes on to the billing proposal.</param>
+    /// <param name="Partner">The partner of the lines.</param>
+    /// <param name="ContractNo">The contract whose own pending lines are billed as well; empty when the caller refuses pending lines.</param>
+    /// <param name="BillingToDate">The billing-to date of the request; 0D when none is given.</param>
+    /// <param name="ParameterName">The request parameter the refusal names.</param>
+    /// <param name="Received">The value of that parameter in the request.</param>
+    procedure AssertInvoicingUnits(var TempDueLine: Record "Subscription Line" temporary; Partner: Enum "Service Partner"; ContractNo: Code[20]; BillingToDate: Date; ParameterName: Text; Received: Text)
+    var
+        TempCheckedLine: Record "Subscription Line" temporary;
+        SubscriptionHeader: Record "Subscription Header";
+        FirstHeader: Record "Subscription Header";
+        FaultySubscriptionNos: List of [Code[20]];
+        InvoicingItemNo: Code[20];
+        FirstItemNo: Code[20];
+        MessageText: Text;
+        NoUnitErr: Label 'Subscription %1 has no Unit of Measure, so item %2 cannot be invoiced.', Comment = '%1 = Subscription number, %2 = item number||is-IS=Áskriftin %1 er ekki með mælieiningu, svo ekki er hægt að reikningsfæra vöruna %2.';
+        UnitNotOnItemErr: Label 'Subscription %1 has Unit of Measure %2, which item %3 does not have, so the item cannot be invoiced.', Comment = '%1 = Subscription number, %2 = unit of measure code, %3 = item number||is-IS=Áskriftin %1 er með mælieininguna %2, sem varan %3 hefur ekki, svo ekki er hægt að reikningsfæra vöruna.';
+        OtherSubscriptionsTxt: Label 'Number of other Subscriptions with the same fault: %1.', Comment = '%1 = number of other Subscriptions||is-IS=Fjöldi annarra áskrifta með sömu villu: %1.';
+    begin
+        CollectLinesToInvoice(TempDueLine, Partner, ContractNo, BillingToDate, TempCheckedLine);
+
+        // The order of Microsoft's own check, so the same Subscription is named first.
+        TempCheckedLine.SetCurrentKey("Subscription Header No.", "Entry No.");
+        if TempCheckedLine.FindSet() then
+            repeat
+                if not FaultySubscriptionNos.Contains(TempCheckedLine."Subscription Header No.") then
+                    if IsInvoicingUnitMissing(TempCheckedLine, SubscriptionHeader, InvoicingItemNo) then begin
+                        FaultySubscriptionNos.Add(SubscriptionHeader."No.");
+                        if FaultySubscriptionNos.Count() = 1 then begin
+                            FirstHeader := SubscriptionHeader;
+                            FirstItemNo := InvoicingItemNo;
+                        end;
+                    end;
+            until TempCheckedLine.Next() = 0;
+        if FaultySubscriptionNos.Count() = 0 then
+            exit;
+
+        if FirstHeader."Unit of Measure" = '' then
+            MessageText := StrSubstNo(NoUnitErr, FirstHeader."No.", FirstItemNo)
+        else
+            MessageText := StrSubstNo(UnitNotOnItemErr, FirstHeader."No.", FirstHeader."Unit of Measure", FirstItemNo);
+        if FaultySubscriptionNos.Count() > 1 then
+            MessageText += ' ' + StrSubstNo(OtherSubscriptionsTxt, FaultySubscriptionNos.Count() - 1);
+        RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, MessageText, ParameterName, Received, InvoicingUnitNextStep(FirstHeader, FirstItemNo));
+    end;
+
+    /// <summary>The lines the document would get: the due lines Business Central bills now, and the contract's own pending lines without a Billing Template.</summary>
+    local procedure CollectLinesToInvoice(var TempDueLine: Record "Subscription Line" temporary; Partner: Enum "Service Partner"; ContractNo: Code[20]; BillingToDate: Date; var TempCheckedLine: Record "Subscription Line" temporary)
+    var
+        BillingLine: Record "Billing Line";
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        if TempDueLine.FindSet() then
+            repeat
+                if IsBilledNow(TempDueLine, BillingToDate) then begin
+                    TempCheckedLine := TempDueLine;
+                    TempCheckedLine.Insert(false);
+                end;
+            until TempDueLine.Next() = 0;
+
+        if ContractNo = '' then
+            exit;
+        BillingLine.SetRange("Billing Template Code", '');
+        BillingLine.SetRange("Subscription Contract No.", ContractNo);
+        BillingLine.SetRange(Partner, Partner);
+        BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
+        BillingLine.SetLoadFields("Subscription Line Entry No.");
+        if BillingLine.FindSet() then
+            repeat
+                if not TempCheckedLine.Get(BillingLine."Subscription Line Entry No.") then
+                    if SubscriptionLine.Get(BillingLine."Subscription Line Entry No.") then begin
+                        TempCheckedLine := SubscriptionLine;
+                        TempCheckedLine.Insert(false);
+                    end;
+            until BillingLine.Next() = 0;
+    end;
+
+    /// <summary>
+    /// Whether Business Central's billing proposal creates a billing line for this Subscription Line. The same skips as codeunit 8062
+    /// "Billing Proposal" (ProcessServiceCommitment and UpdateBillingLine) for a proposal without a Billing Template: an ended line, a
+    /// line that already has a billing line, a usage-based line without unbilled usage, and a billing period that ends before it starts.
+    /// </summary>
+    local procedure IsBilledNow(SubscriptionLine: Record "Subscription Line"; BillingToDate: Date): Boolean
+    var
+        BillingLine: Record "Billing Line";
+        UsageDataBilling: Record "Usage Data Billing";
+        BillingProposal: Codeunit "Billing Proposal";
+    begin
+        if (SubscriptionLine."Subscription Line End Date" <> 0D) and (SubscriptionLine."Next Billing Date" > SubscriptionLine."Subscription Line End Date") then
+            exit(false);
+
+        BillingLine.SetRange("Subscription Line Entry No.", SubscriptionLine."Entry No.");
+        if not BillingLine.IsEmpty() then
+            exit(false);
+
+        if SubscriptionLine."Usage Based Billing" then begin
+            UsageDataBilling.SetRange("Subscription Line Entry No.", SubscriptionLine."Entry No.");
+            UsageDataBilling.SetRange("Document Type", Enum::"Usage Based Billing Doc. Type"::None);
+            if UsageDataBilling.IsEmpty() then
+                exit(false);
+            // Without a billing-to date the period comes from the usage itself.
+            if BillingToDate = 0D then
+                exit(true);
+        end;
+
+        // A customer contract with harmonized billing can end the period before the line's Next Billing Date.
+        if BillingToDate = 0D then
+            BillingToDate := BillingProposal.CalculateNextBillingToDateForServiceCommitment(SubscriptionLine, SubscriptionLine."Next Billing Date");
+        exit(SubscriptionLine."Next Billing Date" <= BillingToDate);
+    end;
+
+    /// <summary>Whether the line belongs to an item Subscription whose Unit of Measure is empty or missing on the invoicing item.</summary>
+    local procedure IsInvoicingUnitMissing(SubscriptionLine: Record "Subscription Line"; var SubscriptionHeader: Record "Subscription Header"; var InvoicingItemNo: Code[20]): Boolean
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+    begin
+        SubscriptionHeader.SetLoadFields(Type, "Source No.", "Unit of Measure");
+        if not SubscriptionHeader.Get(SubscriptionLine."Subscription Header No.") then
+            exit(false);
+        if SubscriptionHeader.Type <> SubscriptionHeader.Type::Item then
+            exit(false);
+
+        InvoicingItemNo := SubscriptionLine."Invoicing Item No.";
+        if InvoicingItemNo = '' then
+            InvoicingItemNo := SubscriptionHeader."Source No.";
+        ItemUnitOfMeasure.SetRange("Item No.", InvoicingItemNo);
+        ItemUnitOfMeasure.SetRange(Code, SubscriptionHeader."Unit of Measure");
+        exit(ItemUnitOfMeasure.IsEmpty());
+    end;
+
+    /// <summary>
+    /// The step that can be followed. Unit of Measure on a Subscription only takes units of its source item, so another invoicing item
+    /// that lacks the unit, or shares none with the source item, needs a unit added first.
+    /// </summary>
+    local procedure InvoicingUnitNextStep(SubscriptionHeader: Record "Subscription Header"; InvoicingItemNo: Code[20]): Text
+    var
+        FillInUnitTxt: Label 'Fill in Unit of Measure on Subscription %1 with a unit that item %2 has, then send the same request again.', Comment = '%1 = Subscription number, %2 = item number||is-IS=Fylltu út mælieiningu á áskriftinni %1 með einingu sem varan %2 hefur og sendu síðan sömu beiðni aftur.';
+        AddUnitTxt: Label 'Add unit %1 to item %2, or choose a unit on Subscription %3 that both items have, then send the same request again.', Comment = '%1 = unit of measure code, %2 = invoicing item number, %3 = Subscription number||is-IS=Bættu einingunni %1 við vöruna %2, eða veldu einingu á áskriftinni %3 sem báðar vörurnar hafa, og sendu síðan sömu beiðni aftur.';
+        AddSharedUnitTxt: Label 'Add a unit of item %1 to item %2, fill it in on Subscription %3, then send the same request again.', Comment = '%1 = source item number, %2 = invoicing item number, %3 = Subscription number||is-IS=Bættu einingu vörunnar %1 við vöruna %2, fylltu hana út á áskriftinni %3 og sendu síðan sömu beiðni aftur.';
+    begin
+        if InvoicingItemNo <> SubscriptionHeader."Source No." then begin
+            if SubscriptionHeader."Unit of Measure" <> '' then
+                exit(StrSubstNo(AddUnitTxt, SubscriptionHeader."Unit of Measure", InvoicingItemNo, SubscriptionHeader."No."));
+            if not HaveSharedUnit(SubscriptionHeader."Source No.", InvoicingItemNo) then
+                exit(StrSubstNo(AddSharedUnitTxt, SubscriptionHeader."Source No.", InvoicingItemNo, SubscriptionHeader."No."));
+        end;
+        exit(StrSubstNo(FillInUnitTxt, SubscriptionHeader."No.", InvoicingItemNo));
+    end;
+
+    local procedure HaveSharedUnit(SourceItemNo: Code[20]; InvoicingItemNo: Code[20]): Boolean
+    var
+        SourceItemUnit: Record "Item Unit of Measure";
+        InvoicingItemUnit: Record "Item Unit of Measure";
+    begin
+        InvoicingItemUnit.SetRange("Item No.", InvoicingItemNo);
+        SourceItemUnit.SetRange("Item No.", SourceItemNo);
+        SourceItemUnit.SetLoadFields(Code);
+        if SourceItemUnit.FindSet() then
+            repeat
+                InvoicingItemUnit.SetRange(Code, SourceItemUnit.Code);
+                if not InvoicingItemUnit.IsEmpty() then
+                    exit(true);
+            until SourceItemUnit.Next() = 0;
+        exit(false);
     end;
 
     /// <summary>Decodes only into an in-memory blob. Decode exceptions never expose platform/.NET text.</summary>

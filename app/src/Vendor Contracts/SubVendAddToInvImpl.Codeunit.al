@@ -210,6 +210,7 @@ codeunit 10035068 "Sub Vend AddToInv Impl ori" implements "Msg Interface ori", "
             CollectCandidates(PurchaseHeader."Buy-from Vendor No.", ContractNo, CandidateEntryNos);
 
         CheckNoForeignPendingProposal(InvoiceNo);
+        CheckInvoicingUnits(CandidateEntryNos, BillingToDate, InvoiceNo);
 
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
@@ -332,6 +333,21 @@ codeunit 10035068 "Sub Vend AddToInv Impl ori" implements "Msg Interface ori", "
         BillingLine.SetRange("Document No.", '');
         if not BillingLine.IsEmpty() then
             Helper.RaisePendingProposal(BillingLine, 'purchaseInvoiceNo', InvoiceNo);
+    end;
+
+    local procedure CheckInvoicingUnits(CandidateEntryNos: List of [Integer]; BillingToDate: Date; InvoiceNo: Code[20])
+    var
+        SubscriptionLine: Record "Subscription Line";
+        TempSubscriptionLine: Record "Subscription Line" temporary;
+        EntryNo: Integer;
+    begin
+        foreach EntryNo in CandidateEntryNos do begin
+            SubscriptionLine.Get(EntryNo);
+            TempSubscriptionLine := SubscriptionLine;
+            TempSubscriptionLine.Insert(false);
+        end;
+        // Pending lines without a Billing Template are refused above, so only the candidates are checked.
+        Helper.AssertInvoicingUnits(TempSubscriptionLine, Enum::"Service Partner"::Vendor, '', BillingToDate, 'purchaseInvoiceNo', InvoiceNo);
     end;
 
     /// <summary>
