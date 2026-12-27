@@ -1,5 +1,7 @@
 namespace Origo.Bifrost.SubscriptionBilling;
 
+using Microsoft.Purchases.Vendor;
+using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
 
@@ -26,6 +28,10 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         GroupByCustomerOnlyErr: Label '''groupBy'' = ''Customer'' only applies when the pending proposal lines belong to customer contracts.', Comment = 'is-IS=''groupBy'' = ''Customer'' á aðeins við þegar óafgreiddar tillögulínur tilheyra áskriftarsamningum viðskiptamanna.';
         NothingPendingMsg: Label 'There are no unbilled proposal lines for Billing Template ''%1''. Run Subscription.Billing.CreateProposal first.', Comment = '%1 = billing template code||is-IS=Það eru engar óreikningsfærðar tillögulínur fyrir reikningssniðmátið ''%1''. Keyrðu Subscription.Billing.CreateProposal fyrst.';
         NotRolledBackErr: Label 'The billing run failed after Business Central had already created the documents listed in ''documents''. Business Central commits each document as it is created, so those documents still exist and were not rolled back. Review them before running this template again. Underlying error: %1', Comment = '%1 = the underlying Business Central error||is-IS=Reikningskeyrslan mistókst eftir að Business Central hafði þegar búið til skjölin sem talin eru upp í ''documents''. Business Central staðfestir hvert skjal um leið og það verður til, svo þau skjöl eru enn til og hafa ekki verið afturkölluð. Yfirfarðu þau áður en þetta sniðmát er keyrt aftur. Undirliggjandi villa: %1';
+        NothingCreatedErr: Label 'No document was created and the proposal is unchanged. Message from Microsoft: ''%1''', Comment = '%1 = the underlying Business Central error||is-IS=Ekkert skjal var búið til og tillagan er óbreytt. Skilaboð frá Microsoft: ''%1''';
+        CorrectCauseTxt: Label 'Correct what the message from Microsoft names, then send the same request again.', Comment = 'is-IS=Leiðréttu það sem skilaboðin frá Microsoft nefna og sendu svo sömu beiðni aftur.';
+        CustomerBlockedTxt: Label 'Customer %1 is blocked. Remove the block, then send the same request again.', Comment = '%1 = customer number||is-IS=Viðskiptamaður %1 er lokaður. Fjarlægðu lokunina og sendu svo sömu beiðni aftur.';
+        VendorBlockedTxt: Label 'Vendor %1 is blocked. Remove the block, then send the same request again.', Comment = '%1 = vendor number||is-IS=Lánardrottinn %1 er lokaður. Fjarlægðu lokunina og sendu svo sömu beiðni aftur.';
         DescriptionLbl: Label 'Turns the unbilled Billing Line rows under a Billing Template into sales or purchase documents. Reports the documents created and how many proposal lines were processed.', MaxLength = 250, Comment = 'is-IS=Umbreytir óreikningsfærðum reikningslínum undir reikningssniðmáti í sölu- eða innkaupaskjöl. Skilar þeim skjölum sem urðu til og fjölda tillögulína sem unnið var úr.';
 
     procedure IsEnabled(): Boolean
@@ -155,8 +161,9 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := ('The run is not atomic. Business Central commits each document as it creates it, so a failure part way, such as a posting error on one document, ' +
-            'leaves the earlier documents standing. The call then answers status Error together with the surviving documents and rolledBack false. Errors raised ' +
+        Notes := ('The run is not atomic. When it fails, for example on a posting error on one document, Business Central may already have saved some documents; the documents list and rolledBack say what remains. ' +
+            'With documents in the list, the answer has status Error and rolledBack false, and those documents still exist. With an empty list, rolledBack is true: no document was created, the proposal is unchanged, ' +
+            'and nextStep names the customer or vendor whose block stops the document, if there is one. Errors raised ' +
             'before Business Central is called (an unknown template, mixed partners, an invalid groupBy) write nothing. A posted document is read back from ' +
             'the billing archive and carries posted true. A mix of customer and vendor proposal lines is always refused. ' +
             'Subscription.Billing.DeleteDocuments deletes the unposted documents and returns their lines to the proposal. ' +
@@ -210,6 +217,7 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         DocumentDate: Date;
         PostingDate: Date;
         PostDocuments: Boolean;
+        NothingCreated: Boolean;
         GroupBy: Text;
         FailureReason: Text;
         FailedDocumentNo: Text;
@@ -244,9 +252,14 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         UnbindSubscription(PostingContext);
         if FailureReason <> '' then begin
             ResponseJson.Add('status', 'Error');
-            ResponseJson.Add('error', StrSubstNo(NotRolledBackErr, FailureReason));
+            NothingCreated := DocumentsArray.Count() = 0;
+            if NothingCreated then
+                ResponseJson.Add('error', StrSubstNo(NothingCreatedErr, FailureReason))
+            else
+                ResponseJson.Add('error', StrSubstNo(NotRolledBackErr, FailureReason));
             ResponseJson.Add('code', 'BusinessCentralError');
-            if FailedDocumentNo <> '' then begin
+            // Without documents a number captured before the failure was rolled back, so it names nothing.
+            if (FailedDocumentNo <> '') and not NothingCreated then begin
                 ResponseJson.Add('parameter', 'documentNo');
                 ResponseJson.Add('received', FailedDocumentNo);
                 ResponseJson.Add('documentNo', FailedDocumentNo);
@@ -255,12 +268,15 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
                 ResponseJson.Add('received', BillingTemplateCode);
             end;
             ResponseJson.Add('expected', ExpectedPostTxt);
-            ResponseJson.Add('nextStep', ReviewDocumentTxt);
+            if NothingCreated then
+                ResponseJson.Add('nextStep', GetNothingCreatedNextStep(BillingTemplateCode, GroupBy))
+            else
+                ResponseJson.Add('nextStep', ReviewDocumentTxt);
             ResponseJson.Add('billingTemplateCode', BillingTemplateCode);
             ResponseJson.Add('billingLinesProcessed', BillingLinesProcessed);
             ResponseJson.Add('documentCount', DocumentCount);
             ResponseJson.Add('documents', DocumentsArray);
-            ResponseJson.Add('rolledBack', false);
+            ResponseJson.Add('rolledBack', NothingCreated);
             Argument.SetResponseJson(ResponseJson);
             Argument."Content Type" := Argument.GetContentTypeJson();
             exit;
@@ -274,6 +290,153 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         if PostDocuments then
             ResponseJson.Add('posted', true);
         Helper.RespondWithSuccess(Argument, ResponseJson);
+    end;
+
+    /// <summary>
+    /// Returns the next step for a run that failed without creating a document. The customers and vendors of the
+    /// pending lines are read in the order in which Microsoft creates the documents, and the first one that stops a
+    /// document decides: its block is named, unless it is a privacy block, which no text may advise removing.
+    /// </summary>
+    /// <param name="BillingTemplateCode">The Billing Template whose pending lines were run.</param>
+    /// <param name="GroupBy">The groupBy value of the request.</param>
+    /// <returns>The localized next step.</returns>
+    internal procedure GetNothingCreatedNextStep(BillingTemplateCode: Code[20]; GroupBy: Text) NextStep: Text
+    var
+        TempPendingDocument: Record "Billing Line" temporary;
+        PerCustomer: Boolean;
+    begin
+        PerCustomer := UpperCase(GroupBy) = 'CUSTOMER';
+        if not CollectPendingDocuments(BillingTemplateCode, PerCustomer, TempPendingDocument) then
+            exit(CorrectCauseTxt);
+
+        TempPendingDocument.Reset();
+        if PerCustomer then
+            TempPendingDocument.SetCurrentKey("Partner No.", "Currency Code", "Detail Overview")
+        else
+            TempPendingDocument.SetCurrentKey("Subscription Contract No.");
+        if TempPendingDocument.FindSet() then
+            repeat
+                if PartnerStopsDocument(TempPendingDocument, PerCustomer, NextStep) then
+                    exit(NextStep);
+            until TempPendingDocument.Next() = 0;
+        exit(CorrectCauseTxt);
+    end;
+
+    /// <summary>Collects one row per document Microsoft would create, with the total that decides between invoice and credit memo. Returns false when a contract cannot be read.</summary>
+    local procedure CollectPendingDocuments(BillingTemplateCode: Code[20]; PerCustomer: Boolean; var TempPendingDocument: Record "Billing Line" temporary): Boolean
+    var
+        BillingLine: Record "Billing Line";
+        CustomerContract: Record "Customer Subscription Contract";
+    begin
+        if PerCustomer and not CustomerContract.ReadPermission() then
+            exit(false);
+        CustomerContract.SetLoadFields("Bill-to Customer No.", "Currency Code", "Detail Overview");
+        BillingLine.SetCurrentKey("Billing Template Code", "Subscription Contract No.");
+        BillingLine.SetRange("Billing Template Code", BillingTemplateCode);
+        BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
+        BillingLine.SetLoadFields(Partner, "Subscription Contract No.", Amount);
+        if BillingLine.FindSet() then
+            repeat
+                if PerCustomer then begin
+                    if CustomerContract."No." <> BillingLine."Subscription Contract No." then
+                        if not CustomerContract.Get(BillingLine."Subscription Contract No.") then
+                            exit(false);
+                    TempPendingDocument.SetRange("Partner No.", CustomerContract."Bill-to Customer No.");
+                    TempPendingDocument.SetRange("Currency Code", CustomerContract."Currency Code");
+                    TempPendingDocument.SetRange("Detail Overview", CustomerContract."Detail Overview");
+                end else
+                    TempPendingDocument.SetRange("Subscription Contract No.", BillingLine."Subscription Contract No.");
+                if TempPendingDocument.FindFirst() then begin
+                    TempPendingDocument.Amount += BillingLine.Amount;
+                    TempPendingDocument.Modify(false);
+                end else begin
+                    TempPendingDocument.Init();
+                    TempPendingDocument."Entry No." := BillingLine."Entry No.";
+                    TempPendingDocument.Partner := BillingLine.Partner;
+                    TempPendingDocument."Subscription Contract No." := BillingLine."Subscription Contract No.";
+                    if PerCustomer then begin
+                        TempPendingDocument."Partner No." := CustomerContract."Bill-to Customer No.";
+                        TempPendingDocument."Currency Code" := CustomerContract."Currency Code";
+                        TempPendingDocument."Detail Overview" := CustomerContract."Detail Overview";
+                    end;
+                    TempPendingDocument.Amount := BillingLine.Amount;
+                    TempPendingDocument.Insert(false);
+                end;
+            until BillingLine.Next() = 0;
+        exit(true);
+    end;
+
+    /// <summary>Returns true when a partner of the document decides the next step, checked in the order in which Microsoft validates them on the document.</summary>
+    local procedure PartnerStopsDocument(PendingDocument: Record "Billing Line"; PerCustomer: Boolean; var NextStep: Text): Boolean
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        IsInvoice: Boolean;
+    begin
+        IsInvoice := PendingDocument.Amount >= 0;
+        if PerCustomer then
+            exit(CustomerStopsDocument(PendingDocument."Partner No.", IsInvoice, NextStep));
+
+        NextStep := CorrectCauseTxt;
+        if PendingDocument.Partner = Enum::"Service Partner"::Vendor then begin
+            if not VendorContract.ReadPermission() then
+                exit(true);
+            VendorContract.SetLoadFields("Pay-to Vendor No.", "Buy-from Vendor No.");
+            if not VendorContract.Get(PendingDocument."Subscription Contract No.") then
+                exit(true);
+            if VendorStopsDocument(VendorContract."Pay-to Vendor No.", NextStep) then
+                exit(true);
+            exit(VendorStopsDocument(VendorContract."Buy-from Vendor No.", NextStep));
+        end;
+
+        if not CustomerContract.ReadPermission() then
+            exit(true);
+        CustomerContract.SetLoadFields("Sell-to Customer No.", "Bill-to Customer No.");
+        if not CustomerContract.Get(PendingDocument."Subscription Contract No.") then
+            exit(true);
+        if CustomerStopsDocument(CustomerContract."Sell-to Customer No.", IsInvoice, NextStep) then
+            exit(true);
+        exit(CustomerStopsDocument(CustomerContract."Bill-to Customer No.", IsInvoice, NextStep));
+    end;
+
+    /// <summary>Applies the rule of Microsoft's Customer.CheckBlockedCustOnDocs for an unposted invoice or credit memo. A customer that cannot be read decides for the general next step.</summary>
+    local procedure CustomerStopsDocument(CustomerNo: Code[20]; IsInvoice: Boolean; var NextStep: Text): Boolean
+    var
+        Customer: Record Customer;
+    begin
+        NextStep := CorrectCauseTxt;
+        if not Customer.ReadPermission() then
+            exit(true);
+        Customer.SetLoadFields(Blocked, "Privacy Blocked");
+        if not Customer.Get(CustomerNo) then
+            exit(true);
+        if Customer."Privacy Blocked" then
+            exit(true);
+        if (Customer.Blocked = Customer.Blocked::All) or ((Customer.Blocked = Customer.Blocked::Invoice) and IsInvoice) then begin
+            NextStep := StrSubstNo(CustomerBlockedTxt, CustomerNo);
+            exit(true);
+        end;
+        exit(false);
+    end;
+
+    /// <summary>Applies the rule of Microsoft's Vendor.CheckBlockedVendOnDocs for an unposted document. A vendor that cannot be read decides for the general next step.</summary>
+    local procedure VendorStopsDocument(VendorNo: Code[20]; var NextStep: Text): Boolean
+    var
+        Vendor: Record Vendor;
+    begin
+        NextStep := CorrectCauseTxt;
+        if not Vendor.ReadPermission() then
+            exit(true);
+        Vendor.SetLoadFields(Blocked, "Privacy Blocked");
+        if not Vendor.Get(VendorNo) then
+            exit(true);
+        if Vendor."Privacy Blocked" then
+            exit(true);
+        if Vendor.Blocked = Vendor.Blocked::All then begin
+            NextStep := StrSubstNo(VendorBlockedTxt, VendorNo);
+            exit(true);
+        end;
+        exit(false);
     end;
 
     /// <summary>
@@ -373,8 +536,8 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         // would start a fresh instance instead, losing SetSkipRequestPageSelection and opening the
         // interactive "Create Customer Billing Docs" request page - which fails outright in an
         // unattended session, where no client is there to answer it.
-        // Microsoft's document creation commits each document as it goes, so a failure part way
-        // through - a posting error on the third of five documents, say - leaves the earlier ones
+        // Microsoft's document creation can commit documents before the run is over, so a failure part
+        // way through - a posting error on the third of five documents, say - can leave earlier ones
         // standing. An ordinary Error() here would roll back nothing but this codeunit's own work
         // and tell the caller nothing about what survived. Catch it instead, read back what was
         // created, and report both together.
