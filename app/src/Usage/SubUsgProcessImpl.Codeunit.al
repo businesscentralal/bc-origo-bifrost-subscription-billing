@@ -135,7 +135,8 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
     begin
         Notes := 'Each step commits before it runs, so a later failure does not undo an earlier step; rerun the remaining steps instead. A step that fails on its own ' +
             'data is still a successful call: read status and reason of each entry in steps, and processingStatus. The status and reason an earlier step left are ' +
-            'cleared before each step, so every entry reports its own outcome. Steps run in the order given, and a step named twice runs twice. ' +
+            'cleared before each step, so every entry reports its own outcome. A step is Error when it failed, or when the import, an imported line or a billing line is in Error after it; its reason is the import''s own, ' +
+            'else that of the first failed imported line, else that of the first failed billing line. Steps run in the order given, and a step named twice runs twice. ' +
             'CreateImportedLines parses the stored file again. It is not a default step, because Subscription.Usage.ImportData runs it already; ask for it after a ' +
             'setup problem, such as a Data Exchange Definition that did not match the file, to retry without sending the file again. ' +
             'A new supplier subscription must be connected to a Subscription before ProcessImportedLines can use it: run Subscription.Usage.ConnectSubscriptions first.';
@@ -183,7 +184,9 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
         StepsArray: JsonArray;
         StepNames: List of [Text];
         StepName: Text;
+        ReasonText: Text;
         EntryNo: Integer;
+        LastStepFailed: Boolean;
     begin
         Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
@@ -209,7 +212,7 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
         GetRequestedSteps(RequestJson, StepNames);
 
         foreach StepName in StepNames do
-            RunStep(UsageDataImport, StepName, StepsArray);
+            LastStepFailed := not RunStep(UsageDataImport, StepName, StepsArray);
 
         UsageDataImport.Get(EntryNo);
 
@@ -217,7 +220,7 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('usageDataImportEntryNo', EntryNo);
         ResponseJson.Add('steps', StepsArray);
-        ResponseJson.Add('processingStatus', Helper.FormatProcessingStatus(EffectiveStatus(UsageDataImport)));
+        ResponseJson.Add('processingStatus', Helper.FormatProcessingStatus(Helper.GetUsageImportOutcome(UsageDataImport, LastStepFailed, '', ReasonText)));
         ResponseJson.Add('usageDataBillingCount', UsageDataBilling.Count());
         UsageDataBilling.SetRange("Processing Status", UsageDataBilling."Processing Status"::Error);
         ResponseJson.Add('usageDataBillingErrorCount', UsageDataBilling.Count());
@@ -240,10 +243,12 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
         StepNames.Add(ProcessUsageDataBillingTok);
     end;
 
-    local procedure RunStep(var UsageDataImport: Record "Usage Data Import"; StepName: Text; var StepsArray: JsonArray)
+    /// <summary>Runs one step and adds its outcome to StepsArray; false when Microsoft's codeunit failed.</summary>
+    local procedure RunStep(var UsageDataImport: Record "Usage Data Import"; StepName: Text; var StepsArray: JsonArray) StepOk: Boolean
     var
         StepJson: JsonObject;
-        StepOk: Boolean;
+        StepStatus: Enum "Processing Status";
+        FailureText: Text;
         StepReason: Text;
     begin
         // Business Central leaves the status and reason of the previous step standing on the
@@ -288,36 +293,16 @@ codeunit 10035054 "Sub Usg Process Impl ori" implements "Msg Interface ori", "Ms
                 Helper.RaiseRefusal("Bifrost Error Code ori"::InvalidParameter, StrSubstNo(UnknownStepErr, StepName), 'steps', Format(StepName, 0, 9));
         end;
 
-        UsageDataImport.Get(UsageDataImport."Entry No.");
+        if not StepOk then
+            FailureText := GetLastErrorText();
 
-        StepReason := '';
-        if UsageDataImport."Processing Status" = UsageDataImport."Processing Status"::Error then
-            StepReason := UsageDataImport."Reason (Preview)";
-        if (not StepOk) and (StepReason = '') then
-            StepReason := GetLastErrorText();
+        UsageDataImport.Get(UsageDataImport."Entry No.");
+        StepStatus := Helper.GetUsageImportOutcome(UsageDataImport, not StepOk, FailureText, StepReason);
 
         StepJson.Add('step', StepName);
-        StepJson.Add('status', Helper.FormatProcessingStatus(EffectiveStatus(UsageDataImport)));
+        StepJson.Add('status', Helper.FormatProcessingStatus(StepStatus));
         StepJson.Add('reason', StepReason);
         StepsArray.Add(StepJson);
-    end;
-
-    local procedure EffectiveStatus(UsageDataImport: Record "Usage Data Import"): Enum "Processing Status"
-    var
-        ImportedLine: Record "Usage Data Generic Import";
-        BillingLine: Record "Usage Data Billing";
-    begin
-        if UsageDataImport."Processing Status" = UsageDataImport."Processing Status"::Error then
-            exit(UsageDataImport."Processing Status");
-        ImportedLine.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
-        ImportedLine.SetRange("Processing Status", ImportedLine."Processing Status"::Error);
-        if not ImportedLine.IsEmpty() then
-            exit(Enum::"Processing Status"::Error);
-        BillingLine.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
-        BillingLine.SetRange("Processing Status", BillingLine."Processing Status"::Error);
-        if not BillingLine.IsEmpty() then
-            exit(Enum::"Processing Status"::Error);
-        exit(UsageDataImport."Processing Status");
     end;
 
     /// <summary>Clears the status a previous step left on the Usage Data Import, so the next step reports its own outcome.</summary>

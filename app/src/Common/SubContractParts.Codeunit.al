@@ -606,16 +606,16 @@ codeunit 10035075 "Sub Contract Parts ori"
                 begin
                     Fields.Add(ContractMgt.ResponseField('usageDataImportEntryNo', 'integer', 'Entry No. of the created import, also present on an error after its file was committed.'));
                     Fields.Add(ContractMgt.ResponseField('importRetained', 'boolean', 'On an error after a committed import: true. Remove the import with Subscription.Usage.DeleteData or fix its setup and retry Subscription.Usage.Process.'));
-                    Fields.Add(ContractMgt.ResponseField('processingStatus', 'string', 'Processing Status of the import after the last step: None, Ok, Error or Closed.'));
-                    Fields.Add(ContractMgt.ResponseField('reason', 'string', 'The import''s reason text when processingStatus is Error; empty otherwise.'));
+                    Fields.Add(ContractMgt.ResponseField('processingStatus', 'string', 'Processing Status of the import after the last step: None, Ok, Error or Closed. Error also when an imported or billing line of the import is in Error.'));
+                    Fields.Add(ContractMgt.ResponseField('reason', 'string', 'Why processingStatus is Error: the import''s own reason, else that of the first failed imported line, else of the first failed billing line. Empty otherwise.'));
                     Fields.Add(ContractMgt.ResponseField('importedLineCount', 'integer', 'Usage Data Generic Import rows now standing for the import.'));
                 end;
             'Subscription.Usage.Process':
                 begin
                     Fields.Add(ContractMgt.ResponseField('usageDataImportEntryNo', 'integer', 'The processed Usage Data Import entry.'));
                     Children.Add(ContractMgt.ResponseField('step', 'string', 'The step name.'));
-                    Children.Add(ContractMgt.ResponseField('status', 'string', 'Processing Status after the step: None, Ok, Error or Closed.'));
-                    Children.Add(ContractMgt.ResponseField('reason', 'string', 'Why the step failed; empty when it did not.'));
+                    Children.Add(ContractMgt.ResponseField('status', 'string', 'Processing Status after the step: None, Ok, Error or Closed. Error also when the step failed or an imported or billing line of the entry is in Error.'));
+                    Children.Add(ContractMgt.ResponseField('reason', 'string', 'Why status is Error: the import''s own reason, else that of the first failed imported line, else of the first failed billing line. Empty otherwise.'));
                     Fields.Add(FieldWithChildren('steps', 'array', 'One entry per step, in the order they ran.', Children));
                     Fields.Add(ContractMgt.ResponseField('processingStatus', 'string', 'Processing status after the last step, including Error when an imported or billing line of this entry is in Error.'));
                     Fields.Add(ContractMgt.ResponseField('usageDataBillingCount', 'integer', 'Usage Data Billing rows of the entry.'));
@@ -625,12 +625,12 @@ codeunit 10035075 "Sub Contract Parts ori"
                 begin
                     Fields.Add(ContractMgt.ResponseField('supplierNo', 'string', 'The Usage Data Supplier.'));
                     Fields.Add(ContractMgt.ResponseField('connected', 'integer', 'Entries now connected to a Subscription Line. Zero is still a success.'));
-                    Fields.Add(ContractMgt.ResponseField('skipped', 'integer', 'Entries Microsoft could not connect; see reason.'));
+                    Fields.Add(ContractMgt.ResponseField('skipped', 'integer', 'Entries whose connection did not succeed; see reason. Processing Status and Reason on such an entry are what Microsoft recorded and can be blank.'));
                     Children.Add(ContractMgt.ResponseField('entryNo', 'integer', 'Entry No. of the Usage Data Supp. Subscription.'));
                     Children.Add(ContractMgt.ResponseField('connected', 'boolean', 'True when the entry is now connected.'));
                     Children.Add(ContractMgt.ResponseField('subscriptionHeaderNo', 'string', 'The Subscription it is connected to; empty when skipped.'));
                     Children.Add(ContractMgt.ResponseField('subscriptionLineEntryNo', 'integer', 'The Subscription Line it is connected to; 0 when skipped.'));
-                    Children.Add(ContractMgt.ResponseField('reason', 'string', 'Why Microsoft skipped the entry; empty when it was connected.'));
+                    Children.Add(ContractMgt.ResponseField('reason', 'string', 'What to check on a skipped entry, in the language of the call, with the text Microsoft stored with an Error, if any, quoted after it. Empty when the entry was connected.'));
                     Fields.Add(FieldWithChildren('entries', 'array', 'One entry per supplier subscription the call tried to connect.', Children));
                 end;
             'Subscription.Usage.DisconnectSubscription':

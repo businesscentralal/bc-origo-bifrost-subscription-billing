@@ -294,4 +294,152 @@ codeunit 95702 "Sub Helper Tst ori"
         // [THEN] The caller is told which values are allowed
         Assert.ExpectedError('partner');
     end;
+
+    /// <summary>#215 AC2: header reason first, then imported lines, then billing lines, each by Entry No.; blank reasons and other imports are passed over.</summary>
+    [Test]
+    procedure Scenario_215AC02_ReasonOrder_IsDeterministic()
+    var
+        UsageDataImport: Record "Usage Data Import";
+        OtherImport: Record "Usage Data Import";
+        Reason: Text;
+    begin
+        // [GIVEN] An import with a healthy header, and another import with a failed line and a failed billing line
+        CreateImport(UsageDataImport);
+        CreateImport(OtherImport);
+        AddImportedLine(OtherImport."Entry No.", 'other imported');
+        AddBillingLine(OtherImport."Entry No.", 'other billing');
+
+        // [THEN] The other import does not make this one an Error
+        Assert.AreEqual(Enum::"Processing Status"::None, Helper.GetUsageImportOutcome(UsageDataImport, false, '', Reason), 'Another import''s lines must not count.');
+        Assert.AreEqual('', Reason, 'No error, no reason.');
+
+        // [THEN] A billing line alone makes it an Error with the first stored billing reason
+        AddBillingLine(UsageDataImport."Entry No.", '');
+        AddBillingLine(UsageDataImport."Entry No.", 'billing 1');
+        AddBillingLine(UsageDataImport."Entry No.", 'billing 2');
+        AssertOutcome(UsageDataImport, true, 'caught text', 'billing 1');
+
+        // [THEN] A failed imported line without a reason does not hide the billing reason
+        AddImportedLine(UsageDataImport."Entry No.", '');
+        AssertOutcome(UsageDataImport, false, '', 'billing 1');
+
+        // [THEN] The first imported line that has a reason comes before the billing lines
+        AddImportedLine(UsageDataImport."Entry No.", 'imported 1');
+        AddImportedLine(UsageDataImport."Entry No.", 'imported 2');
+        AssertOutcome(UsageDataImport, true, 'caught text', 'imported 1');
+
+        // [THEN] An import in Error without a reason takes the line's reason, and its own reason wins once it has one
+        UsageDataImport."Processing Status" := UsageDataImport."Processing Status"::Error;
+        UsageDataImport.Modify(false);
+        AssertOutcome(UsageDataImport, false, '', 'imported 1');
+        UsageDataImport."Reason (Preview)" := 'import';
+        UsageDataImport.Modify(false);
+        AssertOutcome(UsageDataImport, true, 'caught text', 'import');
+
+        DeleteImport(UsageDataImport);
+        DeleteImport(OtherImport);
+    end;
+
+    /// <summary>#215 AC2: the whole stored reason is returned, every line of it, not the 80 character preview.</summary>
+    [Test]
+    procedure Scenario_215AC02_LongMultilineReason_IsReturnedWhole()
+    var
+        UsageDataImport: Record "Usage Data Import";
+        LongReason: Text;
+        LineFeed: Char;
+    begin
+        LineFeed := 10;
+        LongReason := PadStr('Fyrsta lína þæö', 200, 'x') + LineFeed + 'second line';
+        CreateImport(UsageDataImport);
+        AddImportedLine(UsageDataImport."Entry No.", LongReason);
+        AssertOutcome(UsageDataImport, false, '', LongReason);
+        DeleteImport(UsageDataImport);
+    end;
+
+    /// <summary>#215 AC2: without any stored reason the caught error text is used, and without that a translated instruction naming the import.</summary>
+    [Test]
+    procedure Scenario_215AC02_NoStoredReason_FallsBack_BothLanguages()
+    var
+        UsageDataImport: Record "Usage Data Import";
+        EnglishTxt: Label 'Usage Data Import %1 is in error and no reason is stored.', Locked = true;
+        IcelandicTxt: Label 'Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð.', Locked = true;
+        PreviousLanguage: Integer;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        CreateImport(UsageDataImport);
+        AssertOutcome(UsageDataImport, true, 'caught text', 'caught text');
+        AddImportedLine(UsageDataImport."Entry No.", '');
+
+        GlobalLanguage(1033);
+        AssertFallback(UsageDataImport, StrSubstNo(EnglishTxt, UsageDataImport."Entry No."));
+        GlobalLanguage(1039);
+        AssertFallback(UsageDataImport, StrSubstNo(IcelandicTxt, UsageDataImport."Entry No."));
+        GlobalLanguage(PreviousLanguage);
+        DeleteImport(UsageDataImport);
+    end;
+
+    local procedure AssertFallback(UsageDataImport: Record "Usage Data Import"; ExpectedStart: Text)
+    var
+        Reason: Text;
+    begin
+        Assert.AreEqual(Enum::"Processing Status"::Error, Helper.GetUsageImportOutcome(UsageDataImport, false, '', Reason), 'A failed line is an Error.');
+        Assert.IsTrue(Reason.StartsWith(ExpectedStart), Reason);
+        Assert.IsTrue(Reason.Contains('Subscription.Usage.Process'), 'The fallback must say how to retry: ' + Reason);
+    end;
+
+    local procedure AssertOutcome(UsageDataImport: Record "Usage Data Import"; StepFailed: Boolean; FailureText: Text; ExpectedReason: Text)
+    var
+        Reason: Text;
+    begin
+        Assert.AreEqual(Enum::"Processing Status"::Error, Helper.GetUsageImportOutcome(UsageDataImport, StepFailed, FailureText, Reason), 'The import must be reported as Error.');
+        Assert.AreEqual(ExpectedReason, Reason, 'Wrong reason selected.');
+    end;
+
+    local procedure CreateImport(var UsageDataImport: Record "Usage Data Import")
+    begin
+        Clear(UsageDataImport);
+        UsageDataImport.Init();
+        UsageDataImport.Insert(false);
+    end;
+
+    local procedure DeleteImport(var UsageDataImport: Record "Usage Data Import")
+    var
+        ImportedLine: Record "Usage Data Generic Import";
+        BillingLine: Record "Usage Data Billing";
+    begin
+        ImportedLine.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        ImportedLine.DeleteAll(false);
+        BillingLine.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        BillingLine.DeleteAll(false);
+        UsageDataImport.Delete(false);
+    end;
+
+    /// <summary>Adds an imported line in Error whose reason is stored in the Reason BLOB, or not at all when empty.</summary>
+    local procedure AddImportedLine(ImportEntryNo: Integer; Reason: Text)
+    var
+        ImportedLine: Record "Usage Data Generic Import";
+        ReasonStream: OutStream;
+    begin
+        ImportedLine.Init();
+        ImportedLine."Usage Data Import Entry No." := ImportEntryNo;
+        ImportedLine."Processing Status" := ImportedLine."Processing Status"::Error;
+        if Reason <> '' then begin
+            ImportedLine."Reason Preview" := CopyStr(Reason, 1, MaxStrLen(ImportedLine."Reason Preview"));
+            ImportedLine.Reason.CreateOutStream(ReasonStream, TextEncoding::UTF8);
+            ReasonStream.WriteText(Reason);
+        end;
+        ImportedLine.Insert(false);
+    end;
+
+    /// <summary>Adds a billing line in Error that has only the reason preview.</summary>
+    local procedure AddBillingLine(ImportEntryNo: Integer; Reason: Text)
+    var
+        BillingLine: Record "Usage Data Billing";
+    begin
+        BillingLine.Init();
+        BillingLine."Usage Data Import Entry No." := ImportEntryNo;
+        BillingLine."Processing Status" := BillingLine."Processing Status"::Error;
+        BillingLine."Reason (Preview)" := CopyStr(Reason, 1, MaxStrLen(BillingLine."Reason (Preview)"));
+        BillingLine.Insert(false);
+    end;
 }
