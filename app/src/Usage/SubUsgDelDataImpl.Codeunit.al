@@ -31,7 +31,7 @@ codeunit 10035069 "Sub Usg DelData Impl ori" implements "Msg Interface ori", "Ms
         InBillingErr: Label 'Usage Data Import entry %1 has usage billing on billing line %2. Clear that billing proposal first with Subscription.Billing.ClearProposal.', Comment = '%1 = entry number, %2 = billing line entry number||is-IS=Færsla %1 í innflutningi notkunargagna hefur reikningsgerð fyrir notkunargögn á reikningslínu %2. Hreinsaðu þá reikningstillögu fyrst með Subscription.Billing.ClearProposal.';
         ResetLinesTok: Label 'resetlines', Locked = true;
         DeleteImportTok: Label 'deleteimport', Locked = true;
-        DescriptionLbl: Label 'Deletes the imported lines and usage billing of a usage import so it can be processed again, or deletes the whole import. Refuses imports already on a billing line or document.', MaxLength = 250, Comment = 'is-IS=Eyðir innfluttum línum og reikningsgerð fyrir innflutt notkunargögn svo hægt sé að vinna hann aftur, eða eyðir öllum innflutningnum. Hafnar innflutningi sem er þegar á reikningslínu eða skjali.';
+        DescriptionLbl: Label 'Deletes the imported lines and usage billing of a usage import so it can be processed again, or deletes the whole import. Refuses imports already on a billing line or document.', MaxLength = 250, Comment = 'is-IS=Eyðir innfluttum línum og reikningsgerð eins notkunarinnflutnings svo hægt sé að vinna innflutninginn aftur, eða eyðir öllum innflutningnum. Hafnar innflutningi sem er þegar á reikningslínu eða skjali.';
 
     procedure IsEnabled(): Boolean
     var
@@ -59,7 +59,7 @@ codeunit 10035069 "Sub Usg DelData Impl ori" implements "Msg Interface ori", "Ms
 
     procedure GetSelectionDescription(): Text
     var
-        SelectionLbl: Label 'Delete usage data: deletes the imported lines and usage billing of one Usage Data Import so it can be processed again (resetLines), or deletes the whole import (deleteImport). Writes. Imports already on a billing line or document are refused. To process the import again use Subscription.Usage.Process.', Comment = 'is-IS=Eyða notkunargögnum: eyðir innfluttum línum og reikningsgerð fyrir gögn eins notkunarinnflutnings svo hægt sé að vinna hann aftur (resetLines), eða eyðir öllum innflutningnum (deleteImport). Skrifar og innflutningi sem er þegar á reikningslínu eða skjali er hafnað. Til að vinna innflutninginn aftur skal nota Subscription.Usage.Process.';
+        SelectionLbl: Label 'Delete usage data: deletes the imported lines and usage billing of one Usage Data Import so it can be processed again (resetLines), or deletes the whole import (deleteImport). Writes. Imports already on a billing line or document are refused. To process the import again use Subscription.Usage.Process.', Comment = 'is-IS=Eyða notkunargögnum: eyðir innfluttum línum og reikningsgerð eins notkunarinnflutnings svo hægt sé að vinna innflutninginn aftur (resetLines), eða eyðir öllum innflutningnum (deleteImport). Skrifar og innflutningi sem er þegar á reikningslínu eða skjali er hafnað. Til að vinna innflutninginn aftur skal nota Subscription.Usage.Process.';
     begin
         exit(SelectionLbl);
     end;

@@ -189,6 +189,10 @@ codeunit 95743 "Sub PU Perform Tst ori"
         BrokenLine: Record "Sub. Contr. Price Update Line";
         PriceUpdateTemplate: Record "Price Update Template";
         ResponseJson: JsonObject;
+        ResultsToken: JsonToken;
+        ResultToken: JsonToken;
+        OutcomeToken: JsonToken;
+        ResultsFailed: Integer;
     begin
         // #45 AC02 (PerformPriceUpdate keeps a line whose Codeunit.Run fails) | Time: WorkDate-relative | Risk: commits inside the test
         // [GIVEN] A proposal plus one line whose Subscription Line does not exist.
@@ -204,7 +208,21 @@ codeunit 95743 "Sub PU Perform Tst ori"
         ResponseJson := TestLib.InvokePerform(PriceUpdateTemplate.Code, false);
         // [THEN] The good lines are performed, the broken one stays, and the answer is a structured Error.
         Assert.AreEqual('Error', TestLib.ReadText(ResponseJson, 'status'), 'A failed line must make the answer an Error.');
+        Assert.AreEqual('BusinessCentralError', TestLib.ReadText(ResponseJson, 'code'), '#216 partial failures carry a code.');
         Assert.AreEqual(1, TestLib.ReadInteger(ResponseJson, 'linesFailed'), 'One line failed.');
+        Assert.IsTrue(ResponseJson.Get('results', ResultsToken), 'Per-line results are preserved.');
+        Assert.AreEqual(TestLib.ReadInteger(ResponseJson, 'linesProcessed'), ResultsToken.AsArray().Count(), 'Every processed line has a result.');
+        Assert.AreEqual(TestLib.ReadInteger(ResponseJson, 'linesProcessed'),
+            TestLib.ReadInteger(ResponseJson, 'subscriptionLinesUpdated') + TestLib.ReadInteger(ResponseJson, 'plannedSubscriptionLinesCreated') +
+            TestLib.ReadInteger(ResponseJson, 'linesSkipped') + TestLib.ReadInteger(ResponseJson, 'linesFailed'), 'Preserve all outcome counts.');
+        foreach ResultToken in ResultsToken.AsArray() do begin
+            ResultToken.AsObject().Get('outcome', OutcomeToken);
+            if OutcomeToken.AsValue().AsText() = 'Failed' then begin
+                ResultsFailed += 1;
+                Assert.IsTrue(ResultToken.AsObject().Contains('error'), 'Failed results retain their error.');
+            end;
+        end;
+        Assert.AreEqual(1, ResultsFailed, 'Keep the failed result.');
         Assert.AreEqual('false', TestLib.ReadText(ResponseJson, 'rolledBack'), 'Committed lines are not rolled back.');
         Assert.AreEqual(1, ContractPriceUpdateLine.Count(), 'Only the failed line may be left.');
         ContractPriceUpdateLine.FindFirst();
