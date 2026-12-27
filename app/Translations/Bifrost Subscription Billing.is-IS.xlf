@@ -1679,8 +1679,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1310317760 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Deletes the imported lines and usage billing of a usage import so it can be processed again, or deletes the whole import. Refuses imports already on a billing line or document.</source>
-          <target>Eyðir innfluttum línum og reikningsgerð fyrir innflutt notkunargögn svo hægt sé að vinna hann aftur, eða eyðir öllum innflutningnum. Hafnar innflutningi sem er þegar á reikningslínu eða skjali.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eyðir innfluttum línum og reikningsgerð fyrir innflutt notkunargögn svo hægt sé að vinna hann aftur, eða eyðir öllum innflutningnum. Hafnar innflutningi sem er þegar á reikningslínu eða skjali.</note>
+          <target>Eyðir innfluttum línum og reikningsgerð eins notkunarinnflutnings svo hægt sé að vinna innflutninginn aftur, eða eyðir öllum innflutningnum. Hafnar innflutningi sem er þegar á reikningslínu eða skjali.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyðir innfluttum línum og reikningsgerð eins notkunarinnflutnings svo hægt sé að vinna innflutninginn aftur, eða eyðir öllum innflutningnum. Hafnar innflutningi sem er þegar á reikningslínu eða skjali.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg DelData Impl ori - NamedType DescriptionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 1310317760 - NamedType 2414655595" size-unit="char" translate="yes" xml:space="preserve">
@@ -1721,8 +1721,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 1310317760 - Method 79446908 - NamedType 895773054" size-unit="char" translate="yes" xml:space="preserve">
           <source>Delete usage data: deletes the imported lines and usage billing of one Usage Data Import so it can be processed again (resetLines), or deletes the whole import (deleteImport). Writes. Imports already on a billing line or document are refused. To process the import again use Subscription.Usage.Process.</source>
-          <target>Eyða notkunargögnum: eyðir innfluttum línum og reikningsgerð fyrir gögn eins notkunarinnflutnings svo hægt sé að vinna hann aftur (resetLines), eða eyðir öllum innflutningnum (deleteImport). Skrifar og innflutningi sem er þegar á reikningslínu eða skjali er hafnað. Til að vinna innflutninginn aftur skal nota Subscription.Usage.Process.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Eyða notkunargögnum: eyðir innfluttum línum og reikningsgerð fyrir gögn eins notkunarinnflutnings svo hægt sé að vinna hann aftur (resetLines), eða eyðir öllum innflutningnum (deleteImport). Skrifar og innflutningi sem er þegar á reikningslínu eða skjali er hafnað. Til að vinna innflutninginn aftur skal nota Subscription.Usage.Process.</note>
+          <target>Eyða notkunargögnum: eyðir innfluttum línum og reikningsgerð eins notkunarinnflutnings svo hægt sé að vinna innflutninginn aftur (resetLines), eða eyðir öllum innflutningnum (deleteImport). Skrifar og innflutningi sem er þegar á reikningslínu eða skjali er hafnað. Til að vinna innflutninginn aftur skal nota Subscription.Usage.Process.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Eyða notkunargögnum: eyðir innfluttum línum og reikningsgerð eins notkunarinnflutnings svo hægt sé að vinna innflutninginn aftur (resetLines), eða eyðir öllum innflutningnum (deleteImport). Skrifar og innflutningi sem er þegar á reikningslínu eða skjali er hafnað. Til að vinna innflutninginn aftur skal nota Subscription.Usage.Process.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Usg DelData Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
         <trans-unit id="Codeunit 141567435 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">

@@ -182,4 +182,73 @@ codeunit 95778 "Sub Deferral Analysis Tst ori"
     begin
         // Microsoft's Create Billing Documents reports what it created; an API session shows no message.
     end;
+
+    /// <summary>#216 AC3: the decoded date-free example reaches confirmation and stale counts are refused.</summary>
+    [Test]
+    procedure Scenario_216_PublishedDeferralExample()
+    var
+        ReleaseImpl: Codeunit Origo.Bifrost.SubscriptionBilling."Sub Def Release Impl ori";
+        SetupPage: TestPage "Setup ori";
+        Examples: JsonArray;
+        ExampleToken: JsonToken;
+        RequestToken: JsonToken;
+        DataToken: JsonToken;
+        CodeToken: JsonToken;
+        CountToken: JsonToken;
+        Request: JsonObject;
+        Response: JsonObject;
+        MismatchResponse: JsonObject;
+        PreviousRequirement: Boolean;
+        ActualCount: Integer;
+    begin
+        // [GIVEN] The actual published example and confirmation enabled on the owned test tenant.
+        TestLibrary.InitSubscriptionBilling();
+        ReleaseImpl.GetExamples(Examples);
+        Examples.Get(0, ExampleToken);
+        ExampleToken.AsObject().Get('request', RequestToken);
+        RequestToken.AsObject().Get('data', DataToken);
+        Request := DataToken.AsObject();
+        Assert.AreEqual(0, Request.Keys().Count(), 'The published request must have no dated parameters.');
+        SetupPage.OpenEdit();
+        PreviousRequirement := SetupPage."Require Irreversible Confirm".AsBoolean();
+        SetupPage."Require Irreversible Confirm".SetValue(true);
+        SetupPage.Close();
+        Commit();
+        // [WHEN] The unmodified example is dispatched; no deferral is released.
+        Response := Dispatch216Release(Request);
+        Response.Get('expected', CountToken);
+        Evaluate(ActualCount, CountToken.AsValue().AsText(), 9);
+        Request.Add('expectedCount', ActualCount + 1);
+        MismatchResponse := Dispatch216Release(Request);
+        SetupPage.OpenEdit();
+        SetupPage."Require Irreversible Confirm".SetValue(PreviousRequirement);
+        SetupPage.Close();
+        Commit();
+        // [THEN] Missing and stale confirmation are refused without any dated precondition error.
+        Response.Get('code', CodeToken);
+        Assert.AreEqual('ConfirmationRequired', CodeToken.AsValue().AsText(), TestLibrary.AsText(Response));
+        MismatchResponse.Get('code', CodeToken);
+        Assert.AreEqual('ConfirmationMismatch', CodeToken.AsValue().AsText(), TestLibrary.AsText(MismatchResponse));
+    end;
+
+    local procedure Dispatch216Release(Request: JsonObject) Response: JsonObject
+    var
+        Dispatcher: Codeunit "Dispatcher ori";
+        RequestContent: BigText;
+        ResponseContent: BigText;
+        RequestText: Text;
+        ResponseText: Text;
+        ContentType: Text[100];
+        MessageId: Guid;
+        EmptyTaskId: Guid;
+        ResponseTime: Duration;
+    begin
+        Request.WriteTo(RequestText);
+        RequestContent.AddText(RequestText);
+        // The ordinary fixture helper automatically confirms; this test must observe the first response unchanged.
+        Dispatcher.EnqueueAndProcess(Enum::"Message Type ori"::"Subscription.Deferral.Release", Enum::"Message Version ori"::"1.0", '', 'X216', 'application/json',
+            RequestContent, EmptyTaskId, GlobalLanguage(), MessageId, ResponseContent, ContentType, ResponseTime);
+        ResponseContent.GetSubText(ResponseText, 1);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), ResponseText);
+    end;
 }

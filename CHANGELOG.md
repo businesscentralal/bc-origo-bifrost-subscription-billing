@@ -12,6 +12,12 @@
 - `PriceUpdate.CreateProposal` says how many matching lines could not be added.
 - Tests: new codeunit 95737 `Sub Refusal Texts Tst ori` (1033 and 1039), additions in 95723 and the PostDocuments tests.
 
+### Fixed (2026-12-26) - Subscription Billing help matches request behavior (#216)
+
+- Shared contract help distinguishes the 32 non-read types that always refuse unknown data keys from the read-only PreviewDocuments exception, while preserving preview warnings. Every error entry has a code; the three irreversible types document both confirmation refusals and Renewal.Extend documents missing contracts as MissingParameter.
+- Deferral.Release has a date-free example and explains confirmation. Usage.ImportData has a 16-column, CRLF-terminated, semicolon example with customer/subscription identifiers, matching import-definition prerequisites and processing enabled. Corrected the repeated article in billing archive notes and the Icelandic DeleteData description/selection text; regenerated its XLF entries.
+- PriceUpdate.Perform explicitly supplies BusinessCentralError on partial failure, preserving all counts, per-line results and rolledBack false. Bilingual regressions cover all 33 help contracts, both strict modes, restricted-role access, the published examples and partial-failure fields. No new object IDs.
+
 ### Fixed (2026-12-26) - Renewal.Extend refuses a supplier reference that does not exist (#214)
 
 - Codeunit 10035051 `Sub Ren Extend Impl ori`: `Subscription.Renewal.Extend` answers `RecordNotFound` for `supplierReferenceEntryNo` when no Usage Data Supplier Reference has that Entry No., negative numbers included, and writes nothing. Before, the number was written to the new Subscription Lines. `0` and a left-out value still mean no link; an existing reference of any type is assigned as before. A caller that sends a number now also needs read permission on Usage Data Supplier Reference. Lines already stored with an unknown number are not changed.
