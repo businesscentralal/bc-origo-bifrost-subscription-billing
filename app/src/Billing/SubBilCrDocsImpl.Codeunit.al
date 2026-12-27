@@ -109,7 +109,8 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         TemplateCode := Argument.Subject;
         if TemplateCode = '' then
             TemplateCode := Helper.GetText(Argument.GetRequestJson(), 'billingTemplateCode', false);
-        if (TemplateCode <> '') and (StrLen(TemplateCode) <= MaxStrLen(BillingTemplate.Code)) then
+        // This runs outside the isolated write. Without read permission the write itself answers with the missing permission.
+        if (TemplateCode <> '') and (StrLen(TemplateCode) <= MaxStrLen(BillingTemplate.Code)) and BillingTemplate.ReadPermission() then
             if not BillingTemplate.Get(CopyStr(TemplateCode, 1, MaxStrLen(BillingTemplate.Code))) then begin
                 Argument.RespondWithError("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(TemplateNotFoundErr, TemplateCode), 'billingTemplateCode', TemplateCode,
                     ExistingTemplateTxt, CorrectTemplateTxt);
