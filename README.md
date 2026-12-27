@@ -186,6 +186,14 @@ Subscription Billing permission sets, and the app is ready. Posting through
 `Subscription.Billing.PostDocuments` also needs `BIFROST SubPost ori`, which is assigned on its own
 and is not part of any other set.
 
+`BIFROST Read ori` does not grant the message types that change data, but it does not block them
+either. A user who also has a set that grants execute on all codeunits (Microsoft's D365 sets such as
+`D365 BUS FULL ACCESS`, or `BIFROST API ori`) can run them, on data the user has rights to change in
+Business Central. Posting with `Subscription.Billing.PostDocuments` still needs `BIFROST SubPost ori`.
+To stop a user, add the message types to **Disabled Message Types** on the user's Bifröst group. A
+user with no group follows the default group. A user's own group does not inherit the default group's
+disabled list.
+
 ## Confirming irreversible operations
 
 For an irreversible operation, read its `effect.changes` and `expectedCount` help before confirming. Each type names its count unit: it may be one named contract, template, supplier or import, or a count of selected lines, documents, deferrals, staging rows or Subscription Headers. A count of one template does not bound the number of invoices it can create.
