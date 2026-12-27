@@ -607,7 +607,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     Fields.Add(ContractMgt.ResponseField('usageDataImportEntryNo', 'integer', 'Entry No. of the created import, also present on an error after its file was committed.'));
                     Fields.Add(ContractMgt.ResponseField('importRetained', 'boolean', 'On an error after a committed import: true. Remove the import with Subscription.Usage.DeleteData or fix its setup and retry Subscription.Usage.Process.'));
                     Fields.Add(ContractMgt.ResponseField('processingStatus', 'string', 'Processing Status of the import after the last step: None, Ok, Error or Closed. Error also when an imported or billing line of the import is in Error.'));
-                    Fields.Add(ContractMgt.ResponseField('reason', 'string', 'Why processingStatus is Error: the import''s own reason, else that of the first failed line. Empty otherwise.'));
+                    Fields.Add(ContractMgt.ResponseField('reason', 'string', 'Why processingStatus is Error: the import''s own reason, else that of the first failed imported line, else of the first failed billing line. Empty otherwise.'));
                     Fields.Add(ContractMgt.ResponseField('importedLineCount', 'integer', 'Usage Data Generic Import rows now standing for the import.'));
                 end;
             'Subscription.Usage.Process':

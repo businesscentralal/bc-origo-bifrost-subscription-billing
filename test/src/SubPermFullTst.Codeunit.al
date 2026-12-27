@@ -95,7 +95,7 @@ codeunit 95771 "Sub Perm Full Tst ori"
         Assert.IsTrue(PermissionsMock.IsStarted(), 'The test runner must enable permission mocking.');
 
         // [THEN] The help says where the status and the reason come from, and no longer promises that Error is stored on a skip
-        AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.ImportData", 'response', 'else that of the first failed line');
+        AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.ImportData", 'response', 'else of the first failed billing line');
         AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.Process", 'response', 'else of the first failed billing line');
         AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions", 'response', 'are what Microsoft recorded and can be blank');
         AssertContractSays(Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions", 'notes', 'both can stay blank after a skip');

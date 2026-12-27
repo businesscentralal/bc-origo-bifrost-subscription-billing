@@ -1163,8 +1163,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 725208784 - NamedType 665064095" size-unit="char" translate="yes" xml:space="preserve">
           <source>Usage Data Import %1 is in error and no reason is stored. Look at its imported lines and billing lines with Processing Status Error, correct the usage data or the setup, and run Subscription.Usage.Process again.</source>
-          <target>Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar með vinnslustöðuna Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar með vinnslustöðuna Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</note>
+          <target>Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar þar sem vinnslustaðan er Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar þar sem vinnslustaðan er Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetUsageImportOutcome - NamedType NoReasonTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 2547863963 - NamedType 3150216693" size-unit="char" translate="yes" xml:space="preserve">

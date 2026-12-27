@@ -946,7 +946,7 @@ codeunit 10035058 "Sub Helper ori"
     var
         LineReason: Text;
         LineInError: Boolean;
-        NoReasonTxt: Label 'Usage Data Import %1 is in error and no reason is stored. Look at its imported lines and billing lines with Processing Status Error, correct the usage data or the setup, and run Subscription.Usage.Process again.', Comment = '%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar með vinnslustöðuna Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.';
+        NoReasonTxt: Label 'Usage Data Import %1 is in error and no reason is stored. Look at its imported lines and billing lines with Processing Status Error, correct the usage data or the setup, and run Subscription.Usage.Process again.', Comment = '%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar þar sem vinnslustaðan er Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.';
     begin
         Reason := '';
         LineInError := FindUsageLineError(UsageDataImport."Entry No.", LineReason);
