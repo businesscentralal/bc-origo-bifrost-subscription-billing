@@ -9,6 +9,12 @@
 - No permission is widened and no message contract changes.
 - Tests: codeunit 95738 `Sub Perm Refusal Tst ori` and test-only permission set 95739 `Sub Perm Refusal ori`. For 31 types a caller without the Business Central right is refused, the answer holds no record data and nothing is written; two types also in Icelandic. The same requests are sent with both rights as control. The Bifrost read set grants none of the 31 handlers.
 
+### Fixed (2026-12-26) - Subscription Billing help matches request behavior (#216)
+
+- Shared contract help distinguishes the 32 non-read types that always refuse unknown data keys from the read-only PreviewDocuments exception, while preserving preview warnings. Every error entry has a code; the three irreversible types document both confirmation refusals and Renewal.Extend documents missing contracts as MissingParameter.
+- Deferral.Release has a date-free example and explains confirmation. Usage.ImportData has a 16-column, CRLF-terminated, semicolon example with customer/subscription identifiers, matching import-definition prerequisites and processing enabled. Corrected the repeated article in billing archive notes and the Icelandic DeleteData description/selection text; regenerated its XLF entries.
+- PriceUpdate.Perform explicitly supplies BusinessCentralError on partial failure, preserving all counts, per-line results and rolledBack false. Bilingual regressions cover all 33 help contracts, both strict modes, restricted-role access, the published examples and partial-failure fields. No new object IDs.
+
 ### Fixed (2026-12-26) - Renewal.Extend refuses a supplier reference that does not exist (#214)
 
 - Codeunit 10035051 `Sub Ren Extend Impl ori`: `Subscription.Renewal.Extend` answers `RecordNotFound` for `supplierReferenceEntryNo` when no Usage Data Supplier Reference has that Entry No., negative numbers included, and writes nothing. Before, the number was written to the new Subscription Lines. `0` and a left-out value still mean no link; an existing reference of any type is assigned as before. A caller that sends a number now also needs read permission on Usage Data Supplier Reference. Lines already stored with an unknown number are not changed.

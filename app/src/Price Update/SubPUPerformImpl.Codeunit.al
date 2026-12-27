@@ -226,6 +226,7 @@ codeunit 10035050 "Sub PU Perform Impl ori" implements "Msg Interface ori", "Msg
 
         if FailedCount > 0 then begin
             ResponseJson.Add('status', 'Error');
+            ResponseJson.Add('code', 'BusinessCentralError');
             ResponseJson.Add('error', StrSubstNo(PartlyFailedErr, FailedCount, Results.Count()));
             ResponseJson.Add('rolledBack', false);
         end else

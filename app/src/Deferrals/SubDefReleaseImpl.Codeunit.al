@@ -148,8 +148,8 @@ codeunit 10035055 "Sub Def Release Impl ori" implements "Msg Interface ori", "Ms
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Examples.Add(ContractMgt.Example('Release up to the work date',
-            '{"type":"Subscription.Deferral.Release","data":{"postingDate":"2026-08-31","postUntilDate":"2026-08-31"}}',
-            '{"status":"Success","postingDate":"2026-08-31","postUntilDate":"2026-08-31","customerDeferralsReleased":8,"vendorDeferralsReleased":3,"totalDeferralsReleased":11}'));
+            '{"type":"Subscription.Deferral.Release","data":{}}',
+            '{"status":"Error","code":"ConfirmationRequired","expected":"11"}'));
         exit(true);
     end;
 
@@ -167,7 +167,9 @@ codeunit 10035055 "Sub Def Release Impl ori" implements "Msg Interface ori", "Ms
             'applied to it. postingDate and postUntilDate are therefore a guard, not instructions: the call refuses to run when the release would reach further ' +
             'than the caller asked. To release up to an earlier date, set the session work date first. The release is not scoped to a contract and cannot be ' +
             'undone except by the normal deferral correction. If deferrals outside the window are released anyway, the answer carries ' +
-            'releasedOutsideRequestedWindow and a warning.';
+            'releasedOutsideRequestedWindow and a warning. In the example, both dates default to the session work date. With Require Confirmation for Irreversible Messages enabled, ' +
+            'the first request returns ConfirmationRequired without releasing anything; 11 is an illustrative count. Review expected and resend the same request with data.expectedCount set to that count. ' +
+            'A changed count returns ConfirmationMismatch. With confirmation disabled, the first request can succeed. A successful response reports the resolved work dates and actual release counts.';
         exit(true);
     end;
 
