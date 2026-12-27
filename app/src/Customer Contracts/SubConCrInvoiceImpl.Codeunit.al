@@ -242,6 +242,8 @@ codeunit 10035038 "Sub Con CrInvoice Impl ori" implements "Msg Interface ori", "
             exit;
         end;
 
+        Helper.AssertInvoicingUnits(TempSubscriptionLine, Enum::"Service Partner"::Customer, ContractNo, BillingToDate, 'contractNo', ContractNo);
+
         // Note where the Billing Line table ends before the proposal runs, so the response reports
         // exactly the rows this call produced. Counting every blank-template row for the contract
         // instead would re-report rows from an earlier run and name a document that already

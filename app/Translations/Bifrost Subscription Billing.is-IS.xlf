@@ -1149,6 +1149,24 @@
           <note from="Developer" annotates="general" priority="2">%1 = contract number||is-IS=Áskriftarsamningurinn '%1' er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method AssertContractKnown - NamedType UnknownContractErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 1426979709 - NamedType 4109500470" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Subscription %1 has no Unit of Measure, so item %2 cannot be invoiced.</source>
+          <target>Áskriftin %1 er ekki með mælieiningu, svo ekki er hægt að reikningsfæra vöruna %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = Subscription number, %2 = item number||is-IS=Áskriftin %1 er ekki með mælieiningu, svo ekki er hægt að reikningsfæra vöruna %2.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method AssertInvoicingUnits - NamedType NoUnitErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 1426979709 - NamedType 3824336702" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Subscription %1 has Unit of Measure %2, which item %3 does not have, so the item cannot be invoiced.</source>
+          <target>Áskriftin %1 er með mælieininguna %2, sem varan %3 hefur ekki, svo ekki er hægt að reikningsfæra vöruna.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = Subscription number, %2 = unit of measure code, %3 = item number||is-IS=Áskriftin %1 er með mælieininguna %2, sem varan %3 hefur ekki, svo ekki er hægt að reikningsfæra vöruna.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method AssertInvoicingUnits - NamedType UnitNotOnItemErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 1426979709 - NamedType 222135456" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Number of other Subscriptions with the same fault: %1.</source>
+          <target>Fjöldi annarra áskrifta með sömu villu: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of other Subscriptions||is-IS=Fjöldi annarra áskrifta með sömu villu: %1.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method AssertInvoicingUnits - NamedType OtherSubscriptionsTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 1815913811 - NamedType 1545003169" size-unit="char" translate="yes" xml:space="preserve">
           <source>You are not authorized to clear billing proposals or delete billing documents while a Billing Template bills automatically. Set Auto Contract Billing on your user in User Setup.</source>
           <target>Þú hefur ekki heimild til að hreinsa reikningstillögur eða eyða reikningsskjölum á meðan reikningssniðmát gerir reikninga sjálfvirkt. Merktu við Reikningsregla samnings á notandanum þínum í Uppsetningu notanda.</target>
@@ -1160,12 +1178,6 @@
           <target>Sendu a.m.k. eina af: %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = accepted parameter names||is-IS=Sendu a.m.k. eina af: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method CollectAlternativeSelections - NamedType OneOfExpectedTxt</note>
-        </trans-unit>
-        <trans-unit id="Codeunit 2964411042 - Method 725208784 - NamedType 665064095" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Usage Data Import %1 is in error and no reason is stored. Look at its imported lines and billing lines with Processing Status Error, correct the usage data or the setup, and run Subscription.Usage.Process again.</source>
-          <target>Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar þar sem vinnslustaðan er Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar þar sem vinnslustaðan er Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetUsageImportOutcome - NamedType NoReasonTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 2547863963 - NamedType 3150216693" size-unit="char" translate="yes" xml:space="preserve">
           <source>Send %1 as "%2" and resend.</source>
@@ -1220,6 +1232,30 @@
           <target>Business Central verður að geta lokið aðgerðinni fyrir %1.</target>
           <note from="Developer" annotates="general" priority="2">%1 = parameter||is-IS=Business Central verður að geta lokið aðgerðinni fyrir %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetExpectedText - NamedType BusinessOperationTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 725208784 - NamedType 665064095" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Usage Data Import %1 is in error and no reason is stored. Look at its imported lines and billing lines with Processing Status Error, correct the usage data or the setup, and run Subscription.Usage.Process again.</source>
+          <target>Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar þar sem vinnslustaðan er Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = entry number||is-IS=Innflutningsfærsla %1 fyrir notkunargögn er í villu og engin ástæða er vistuð. Skoðaðu innfluttar línur og reikningslínur hennar þar sem vinnslustaðan er Villa, leiðréttu notkunargögnin eða uppsetninguna og keyrðu Subscription.Usage.Process aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetUsageImportOutcome - NamedType NoReasonTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2448059057 - NamedType 2194337826" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Fill in Unit of Measure on Subscription %1 with a unit that item %2 has, then send the same request again.</source>
+          <target>Fylltu út mælieiningu á áskriftinni %1 með einingu sem varan %2 hefur og sendu síðan sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = Subscription number, %2 = item number||is-IS=Fylltu út mælieiningu á áskriftinni %1 með einingu sem varan %2 hefur og sendu síðan sömu beiðni aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method InvoicingUnitNextStep - NamedType FillInUnitTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2448059057 - NamedType 3482350425" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add unit %1 to item %2, or choose a unit on Subscription %3 that both items have, then send the same request again.</source>
+          <target>Bættu einingunni %1 við vöruna %2, eða veldu einingu á áskriftinni %3 sem báðar vörurnar hafa, og sendu síðan sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = unit of measure code, %2 = invoicing item number, %3 = Subscription number||is-IS=Bættu einingunni %1 við vöruna %2, eða veldu einingu á áskriftinni %3 sem báðar vörurnar hafa, og sendu síðan sömu beiðni aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method InvoicingUnitNextStep - NamedType AddUnitTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 2964411042 - Method 2448059057 - NamedType 1178671850" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Add a unit of item %1 to item %2, fill it in on Subscription %3, then send the same request again.</source>
+          <target>Bættu einingu vörunnar %1 við vöruna %2, fylltu hana út á áskriftinni %3 og sendu síðan sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = source item number, %2 = invoicing item number, %3 = Subscription number||is-IS=Bættu einingu vörunnar %1 við vöruna %2, fylltu hana út á áskriftinni %3 og sendu síðan sömu beiðni aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method InvoicingUnitNextStep - NamedType AddSharedUnitTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 3024861985 - NamedType 4271795982" size-unit="char" translate="yes" xml:space="preserve">
           <source>Contract '%1' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.</source>
