@@ -138,6 +138,13 @@ SOFTWARE.
 - **What it does:** when any Billing Template has Automation set, only a user whose User Setup has Auto Contract Billing may clear a proposal or delete billing documents.
 - **Change we want from Microsoft:** make `DeleteBillingProposal(BillingTemplateCode)` and `DeleteBillingDocuments(BillingTemplateCode)` public with an overload that takes the scope (all proposals of the partner, or the current template only) as a parameter instead of asking with `Dialog.StrMenu`. The check would then come with them and this copy could be deleted.
 
+### Lines an invoice would bill, and their unit (#222)
+
+- **Microsoft source:** codeunit 8062 "Billing Proposal", local procedures `ProcessServiceCommitment` and `UpdateBillingLine` (which Subscription Lines get no billing line), and codeunit 8060 "Create Billing Documents", local procedure `CheckBillingLineData` with `ErrorIfItemUnitOfMeasureCodeDoesNotExist` (the unit check).
+- **Our copy:** `Sub Helper ori.AssertInvoicingUnits` (`app/src/Common/SubHelper.Codeunit.al`), used by the customer and vendor `CreateInvoice` and `PreviewInvoice` and by `Subscription.VendorContract.AddLinesToInvoice`. It is rewritten, not copied, and reads only.
+- **Why:** Microsoft makes the check after the billing proposal is written, and its text gives no way to correct the fault. A preview never reaches it.
+- **Differences:** subscribers to `OnCheckSkipSubscriptionLineOnElse`, `OnProcessSubscriptionLineOnAfterFilterUsageDataBilling` and `OnCheckBillingLinesOnBeforeDataChecks` are not seen. The billing period uses the public `CalculateNextBillingToDateForServiceCommitment`.
+
 ### Disconnect a Subscription Line from a supplier subscription (#38)
 
 - **Microsoft source:** codeunit 8029 "Usage Based Billing Mgmt.", public `procedure DisconnectServiceCommitmentFromSubscription` and its `local procedure ResetSupplierReferenceEntryNoForServiceObject`, in `Usage Based Billing/Codeunits/UsageBasedBillingMgmt.Codeunit.al`; table 8016 "Usage Data Supp. Subscription", `internal procedure ResetServiceObjectAndServiceCommitment`, in `Usage Based Billing/Tables/UsageDataSuppSubscription.Table.al`.
