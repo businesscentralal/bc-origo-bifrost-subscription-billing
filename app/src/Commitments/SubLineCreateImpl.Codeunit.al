@@ -17,6 +17,8 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
     var
         Helper: Codeunit "Sub Helper ori";
         ContractParts: Codeunit "Sub Contract Parts ori";
+        NoSourceErr: Label 'Subscription ''%1'' has no customer in Source No., so no Subscription Line can be created on it.', Comment = '%1 = Subscription number||is-IS=Áskriftin ''%1'' hefur engan viðskiptamann í Upprunanúmeri og því er ekki hægt að stofna áskriftarlínu á henni.';
+        NoSourceNextStepTxt: Label 'Fill in the source (Source No.) on Subscription ''%1'' and resend the request.', Comment = '%1 = Subscription number||is-IS=Fylltu út upprunann (Upprunanúmer) á áskriftinni ''%1'' og sendu beiðnina aftur.';
         HeaderNotFoundErr: Label 'The Subscription Header ''%1'' does not exist.', Comment = '%1 = subscription header no.||is-IS=Áskriftarhausinn ''%1'' er ekki til.';
         PackageNotFoundErr: Label 'The Subscription Package ''%1'' does not exist.', Comment = '%1 = subscription package code||is-IS=Áskriftarpakkinn ''%1'' er ekki til.';
         EndBeforeStartErr: Label 'The parameter ''subscriptionLineEndDate'' (%1) must not be before the resolved subscription line start date (%2).', Comment = '%1 = supplied end date, %2 = resolved start date||is-IS=Færibreytan ''subscriptionLineEndDate'' (%1) má ekki vera á undan reiknaðri upphafsdagsetningu áskriftarlínu (%2).';
@@ -192,7 +194,8 @@ codeunit 10035036 "Sub Line Create Impl ori" implements "Msg Interface ori", "Ms
 
         if not SubscriptionHeader.Get(SubscriptionHeaderNo) then
             Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(HeaderNotFoundErr, SubscriptionHeaderNo), 'subscriptionHeaderNo', Format(SubscriptionHeaderNo, 0, 9));
-        SubscriptionHeader.TestField("Source No.");
+        if SubscriptionHeader."Source No." = '' then
+            Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoSourceErr, SubscriptionHeaderNo), 'subscriptionHeaderNo', SubscriptionHeaderNo, StrSubstNo(NoSourceNextStepTxt, SubscriptionHeaderNo));
 
         if not SubscriptionPackage.Get(SubscriptionPackageCode) then
             Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PackageNotFoundErr, SubscriptionPackageCode), 'subscriptionPackageCode', Format(SubscriptionPackageCode, 0, 9));

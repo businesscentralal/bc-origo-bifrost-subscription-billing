@@ -19,7 +19,6 @@ codeunit 10035038 "Sub Con CrInvoice Impl ori" implements "Msg Interface ori", "
         ContractParts: Codeunit "Sub Contract Parts ori";
         Helper: Codeunit "Sub Helper ori";
         ContractNotFoundErr: Label 'The Customer Subscription Contract ''%1'' does not exist.', Comment = '%1 = contract no.||is-IS=Áskriftarsamningur viðskiptamanns ''%1'' er ekki til.';
-        ForeignPendingErr: Label 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. Clear or complete that proposal before billing this contract, because creating this invoice would also convert those lines.', Comment = '%1 = foreign contract no., %2 = row count||is-IS=Samningur ''%1'' er með %2 óafgreiddar reikningslínur án úthlutaðs reikningssniðmáts. Ljúktu við eða hreinsaðu þá tillögu áður en þessi samningur er reikningsfærður, því annars myndi þessi aðgerð einnig umbreyta þessum línum.';
         NothingDueMsg: Label 'No Subscription Lines were due for billing on or before %1 for contract %2.', Comment = '%1 = billing date, %2 = contract no.||is-IS=Engar áskriftarlínur voru komnar á gjalddaga til reikningsfærslu á eða fyrir %1 fyrir samning %2.';
         NothingNewMsg: Label 'Nothing new could be billed for contract %1. Its due Subscription Lines already sit on a billing proposal or on an unposted document - post or clear those first.', Comment = '%1 = contract number||is-IS=Ekkert nýtt var hægt að reikningsfæra fyrir samning %1. Gjaldfallnar áskriftarlínur hans eru þegar á reikningstillögu eða óbókuðu skjali - bókaðu þær eða hreinsaðu þær fyrst.';
         DescriptionLbl: Label 'Bills one customer Subscription Contract to an unposted sales invoice, or a credit memo when a line calls for one. Returns the documents created.', MaxLength = 250, Comment = 'is-IS=Reikningsfærir einn áskriftarsamning viðskiptamanns á óbókaðan sölureikning, eða kreditreikning þegar lína krefst þess. Skilar þeim skjölum sem urðu til.';
@@ -206,7 +205,6 @@ codeunit 10035038 "Sub Con CrInvoice Impl ori" implements "Msg Interface ori", "
         DocumentJson: JsonObject;
         SeenDocuments: List of [Text];
         DocumentKey: Text;
-        ForeignCount: Integer;
         BillingLineCount: Integer;
         WatermarkEntryNo: Integer;
     begin
@@ -217,11 +215,8 @@ codeunit 10035038 "Sub Con CrInvoice Impl ori" implements "Msg Interface ori", "
         BillingLine.SetFilter("Subscription Contract No.", '<>%1', ContractNo);
         // Lines already turned into a document are no longer pending and do not block this run.
         BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
-        ForeignCount := BillingLine.Count();
-        if ForeignCount > 0 then begin
-            BillingLine.FindFirst();
-            Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(ForeignPendingErr, BillingLine."Subscription Contract No.", ForeignCount), 'contractNo', Format(BillingLine."Subscription Contract No.", 0, 9));
-        end;
+        if not BillingLine.IsEmpty() then
+            Helper.RaisePendingProposal(BillingLine, 'contractNo', ContractNo);
 
         SubscriptionLine.SetRange(Partner, Enum::"Service Partner"::Customer);
         SubscriptionLine.SetRange("Subscription Contract No.", ContractNo);

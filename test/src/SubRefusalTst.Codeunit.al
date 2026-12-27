@@ -605,7 +605,7 @@ codeunit 95723 "Sub Refusal Tst ori"
         Request.Add('currencyFactorDate', Helper.FormatDate(WorkDate()));
         Request.Add('currencyFactor', 0);
         // The write runs through the dispatcher: the Impl refuses unlicensed direct callers (#147).
-        AssertRefusalFields(TestSubLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.UpdateExchangeRates", CustomerContract."No.", Request, false), 'PreconditionFailed', 'currencyFactorDate', Helper.FormatDate(WorkDate()));
+        AssertRefusalFields(TestSubLib.Invoke(Enum::"Message Type ori"::"Subscription.Contract.UpdateExchangeRates", CustomerContract."No.", Request, false), 'PreconditionFailed', 'currencyFactor', Helper.FormatDecimal(0));
 
         SubscriptionHeader.Init();
         SubscriptionHeader."No." := CopyStr('X' + Format(CreateGuid(), 0, 4), 1, 20);

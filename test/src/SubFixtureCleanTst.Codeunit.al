@@ -218,7 +218,7 @@ codeunit 95735 "Sub Fixture Clean Tst ori"
         PurchaseHeader.Modify(true);
         Before := SeedForeignLine();
         Response := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.VendorContract.AddLinesToInvoice", PurchaseHeader."No.", Request, false);
-        TestLib.AssertRefused(Response, 'pending billing proposal line');
+        TestLib.AssertRefused(Response, 'pending billing line(s)');
         Assert.AreEqual('PreconditionFailed', TestLib.GetText(Response, 'code'), 'The refusal code is unchanged.');
         AssertForeignLineAndRemove(Before);
     end;

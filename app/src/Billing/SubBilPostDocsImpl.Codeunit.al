@@ -36,7 +36,10 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
         ForeignVendorErr: Label 'Document %1 %2 was not created by Subscription Billing. Post it with Purchase.Document.Post.', Comment = '%1 = document type, %2 = document number||is-IS=Skjal %1 %2 var ekki búið til af áskriftarreikningagerð. Bókaðu það með Purchase.Document.Post.';
         AlreadyPostedErr: Label 'Document %1 %2 is already posted.', Comment = '%1 = document type, %2 = document number||is-IS=Skjal %1 %2 er þegar bókað.';
         NotOpenErr: Label 'Billing document %1 %2 is not an open sales or purchase document.', Comment = '%1 = document type, %2 = document number||is-IS=Reikningsskjalið %1 %2 er ekki opið sölu- eða innkaupaskjal.';
-        PostFailedErr: Label 'Posting document %1 failed. Documents this call already posted stay posted. %2', Comment = '%1 = document number, %2 = the underlying error||is-IS=Bókun skjals %1 mistókst. Skjöl sem þetta kall hefur þegar bókað standa áfram bókuð. %2';
+        PostFailedErr: Label 'Posting document %1 failed. Documents this call already posted stay posted. Message from Microsoft: ''%2''', Comment = '%1 = document number, %2 = the underlying error||is-IS=Bókun skjals %1 mistókst. Skjöl sem þetta kall hefur þegar bókað standa áfram bókuð. Skilaboð frá Microsoft: ''%2''';
+        NoSuchDocumentErr: Label 'Billing document %1 %2 does not exist.', Comment = '%1 = document type, %2 = document number||is-IS=Reikningsskjalið %1 %2 er ekki til.';
+        NotFoundNextStepTxt: Label 'Check the document number (Subscription.Billing.PreviewDocuments lists the documents of a proposal) and resend.', Comment = 'is-IS=Athugaðu skjalsnúmerið (Subscription.Billing.PreviewDocuments sýnir skjöl tillögu) og sendu aftur.';
+        AlreadyPostedNextStepTxt: Label 'Document %1 is already posted. Remove it from documents and resend the request.', Comment = '%1 = document number||is-IS=Skjal %1 er þegar bókað. Fjarlægðu það úr documents og sendu beiðnina aftur.';
         MissingVendorInvoiceNoErr: Label 'Purchase %1 %2 has no vendor document number. Nothing was posted.', Comment = '%1 = document type, %2 = document number||is-IS=Innkaupaskjalið %1 %2 hefur ekkert skjalanúmer lánardrottins. Ekkert var bókað.';
         MissingVendorInvoiceNoExpectedTxt: Label 'The vendor''s own invoice or credit memo number, at most 35 characters.', Comment = 'is-IS=Eigið reiknings- eða kreditnótunúmer lánardrottins, í mesta lagi 35 stafir.';
         MissingVendorInvoiceNoNextStepTxt: Label 'Send vendorInvoiceNo on the document entry with the number on the vendor''s invoice or credit memo, then call again.', Comment = 'is-IS=Sendu vendorInvoiceNo á færslu skjalsins með númerinu á reikningi eða kreditnótu lánardrottins og kallaðu svo aftur.';
@@ -131,7 +134,7 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
             exit(false);
         end;
         if Counted then
-            Summary := ContractParts.GetConfirmationHelp(ContractType())
+            Summary := ContractParts.GetConfirmSummary(ContractType())
         else begin
             Count := 0;
             Summary := DefaultConfirm.NoSubjectText();
@@ -444,17 +447,21 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
             OnArchive := BillingArchiveExists(Partner, BillingDocumentType, PostedNo);
         end;
 
-        if (not OnBillingLine) and (not OnArchive) then
+        if OpenHeader then begin
+            if OnBillingLine or OnArchive then
+                exit;
             if Partner = Enum::"Service Partner"::Customer then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(ForeignCustomerErr, DocumentTypeCaption(DocumentTypeText), DocumentNo), 'documentNo', DocumentNo)
             else
                 Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(ForeignVendorErr, DocumentTypeCaption(DocumentTypeText), DocumentNo), 'documentNo', DocumentNo);
+        end;
 
-        if OpenHeader then
-            exit;
         if (PostedNo <> '') or OnArchive then
-            Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(AlreadyPostedErr, DocumentTypeCaption(DocumentTypeText), DocumentNo), 'documentNo', DocumentNo);
-        Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NotOpenErr, DocumentTypeCaption(DocumentTypeText), DocumentNo), 'documentNo', DocumentNo);
+            Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(AlreadyPostedErr, DocumentTypeCaption(DocumentTypeText), DocumentNo), 'documentNo', DocumentNo,
+                StrSubstNo(AlreadyPostedNextStepTxt, DocumentNo));
+        if OnBillingLine then
+            Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NotOpenErr, DocumentTypeCaption(DocumentTypeText), DocumentNo), 'documentNo', DocumentNo, NotFoundNextStepTxt);
+        Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(NoSuchDocumentErr, DocumentTypeCaption(DocumentTypeText), DocumentNo), 'documentNo', DocumentNo, NotFoundNextStepTxt);
     end;
 
     local procedure PostedNoOf(Partner: Enum "Service Partner"; BillingDocumentType: Enum "Rec. Billing Document Type"; DocumentNo: Code[20]): Code[20]
@@ -528,7 +535,7 @@ codeunit 10035085 "Sub Bil PostDocs Impl ori" implements "Msg Interface ori", "M
     begin
         PurchaseDocumentType := PurchaseDocumentTypeFromText(DocumentTypeText);
         PurchaseHeader.Get(PurchaseDocumentType, DocumentNo);
-        // Validate, not a direct assignment: OnValidate runs the vendor's duplicate document number check.
+        // OnValidate warns about a duplicate vendor number; Purch.-Post refuses it below.
         if VendorInvoiceNo <> '' then
             if PurchaseDocumentType = PurchaseDocumentType::"Credit Memo" then
                 PurchaseHeader.Validate("Vendor Cr. Memo No.", VendorInvoiceNo)

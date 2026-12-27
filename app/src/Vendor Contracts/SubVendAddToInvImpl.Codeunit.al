@@ -26,7 +26,6 @@ codeunit 10035068 "Sub Vend AddToInv Impl ori" implements "Msg Interface ori", "
         LineNotFoundErr: Label 'Subscription Line %1 does not exist.', Comment = '%1 = subscription line entry number||is-IS=Áskriftarlína %1 er ekki til.';
         OtherVendorErr: Label 'Subscription Line %1 belongs to a vendor contract of another vendor than ''%2'', the Buy-from Vendor No. of the purchase invoice.', Comment = '%1 = subscription line entry number, %2 = vendor number||is-IS=Áskriftarlína %1 tilheyrir samningi annars lánardrottins en ''%2'', sem er lánardrottinn innkaupareikningsins.';
         NotBillableErr: Label 'Subscription Line %1 cannot be added: it must be a vendor line invoiced through a contract, open, and without a pending billing line.', Comment = '%1 = subscription line entry number||is-IS=Ekki er hægt að bæta áskriftarlínu %1 við: hún verður að vera lína lánardrottins sem er reikningsfærð í gegnum samning, opin og án óafgreiddrar reikningslínu.';
-        ForeignPendingProposalErr: Label 'There are %1 pending billing proposal line(s) without a Billing Template for contract ''%2''. Microsoft would add them to this invoice too. Bill or clear that proposal first.', Comment = '%1 = row count, %2 = contract number||is-IS=Það eru %1 óafgreiddar línur í reikningstillögu án reikningssniðmáts fyrir samning ''%2''. Microsoft myndi bæta þeim við þennan reikning líka. Reikningsfærðu eða hreinsaðu þá tillögu fyrst.';
         DescriptionLbl: Label 'Adds the due vendor contract lines of the invoice''s vendor to an existing unposted purchase invoice, like Get Vendor Contract Lines, and returns the lines added.', MaxLength = 250, Comment = 'is-IS=Bætir gjaldföllnum samningslínum lánardrottins reikningsins við óbókaðan innkaupareikning, eins og Sækja samningslínur lánardrottins, og skilar línunum sem bættust við.';
 
     procedure IsEnabled(): Boolean
@@ -331,9 +330,8 @@ codeunit 10035068 "Sub Vend AddToInv Impl ori" implements "Msg Interface ori", "
     begin
         BillingLine.SetRange("Billing Template Code", '');
         BillingLine.SetRange("Document No.", '');
-        BillingLine.SetLoadFields("Subscription Contract No.");
-        if BillingLine.FindFirst() then
-            Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(ForeignPendingProposalErr, BillingLine.Count(), BillingLine."Subscription Contract No."), 'purchaseInvoiceNo', Format(InvoiceNo, 0, 9));
+        if not BillingLine.IsEmpty() then
+            Helper.RaisePendingProposal(BillingLine, 'purchaseInvoiceNo', InvoiceNo);
     end;
 
     /// <summary>
