@@ -118,8 +118,8 @@ codeunit 10035053 "Sub Usg Import Impl ori" implements "Msg Interface ori", "Msg
         ContractMgt: Codeunit "Msg Contract Mgt ori";
     begin
         Examples.Add(ContractMgt.Example('Import a CSV and process it',
-            '{"type":"Subscription.Usage.ImportData","subject":"USUP0010","data":{"fileName":"august-usage.csv","content":"SubscriptionID,ProductID,Quantity\n1001,PROD1,10","runProcessing":true}}',
-            '{"status":"Success","usageDataImportEntryNo":137,"processingStatus":"Ok","reason":"","importedLineCount":10}'));
+            '{"type":"Subscription.Usage.ImportData","subject":"USUP0010","data":{"fileName":"august-usage.csv","content":"SubscriptionHeaderNo;CustomerId;CustomerName;SubscriptionId;SubscriptionName;SubscriptionStart;SubscriptionEnd;PeriodStart;PeriodEnd;ProductId;ProductName;Cost;Price;Quantity;CostAmount;Amount\r\nSUB00010;CUST0010;XUSAGE CUSTOMER;XSUB0010;XUSAGE SUBSCRIPTION;2026-08-01;2026-08-31;2026-08-01;2026-08-31;XPRODUCT;XUSAGE PRODUCT;6;10;10;60;100\r\n","runProcessing":true}}',
+            '{"status":"Success","usageDataImportEntryNo":137,"processingStatus":"None","reason":"","importedLineCount":1}'));
         exit(true);
     end;
 
@@ -136,7 +136,13 @@ codeunit 10035053 "Sub Usg Import Impl ori" implements "Msg Interface ori", "Msg
         Notes := ('The call commits the import and the blob before Microsoft''s step runs, and commits again before Process Imported Lines, so an error after that leaves ' +
             'the import entry in place. An error answer includes usageDataImportEntryNo, importRetained true and a deletion or retry nextStep. A file that parses with row-level problems is still a success: check processingStatus and reason. ' +
             'processingStatus is Error when the import or any of its lines is in Error, and reason is then the import''s own reason or else that of the first failed line; see the import in the client for every row. The blob is stamped Import Status Ok with the hash of its data, as Microsoft''s own file import does, because the Create Imported Lines step reads only Ok blobs. ' +
-            ContractParts.BooleanNote()).TrimEnd();
+            ContractParts.BooleanNote()).TrimEnd() +
+            ' The example requires a supplier Data Exchange Definition for UTF-8 semicolon-separated text, one header row and CRLF (\r\n) line endings, including the final row. ' +
+            'Its 16 columns, in order, are SubscriptionHeaderNo;CustomerId;CustomerName;SubscriptionId;SubscriptionName;SubscriptionStart;SubscriptionEnd;PeriodStart;PeriodEnd;ProductId;ProductName;Cost;Price;Quantity;CostAmount;Amount. ' +
+            'Map these columns to the corresponding Usage Data Generic Import fields. Other suppliers use the columns and separator in their own Data Exchange Definition. ' +
+            'Before processing, CustomerId must identify the supplier customer and SubscriptionId must reference a connected supplier subscription linked to the Subscription Line and contract. ' +
+            'Replace the supplier, Subscription Header, customer and supplier-subscription identifiers with matching records. The example period is August 2026; align the fixture and session work date with that period. ' +
+            'The generic processor can leave the import header processingStatus as None while its imported rows are Ok; inspect row status in Business Central. Counts and entry numbers in the response are illustrative.';
         exit(true);
     end;
 

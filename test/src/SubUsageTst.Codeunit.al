@@ -800,4 +800,69 @@ codeunit 95777 "Sub Usage Tst ori"
                 Error(UnsupportedLanguageErr, GlobalLanguage());
         end;
     end;
+
+    /// <summary>#216 AC3: execute the actual decoded published example, replacing identifiers only.</summary>
+    [Test]
+    procedure Scenario_216_PublishedUsageExample()
+    var
+        UsageDataSupplier: Record "Usage Data Supplier";
+        CustomerContract: Record "Customer Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        GenericImport: Record "Usage Data Generic Import";
+        ImportImpl: Codeunit "Sub Usg Import Impl ori";
+        Examples: JsonArray;
+        ExampleToken: JsonToken;
+        RequestToken: JsonToken;
+        DataToken: JsonToken;
+        ContentToken: JsonToken;
+        Request: JsonObject;
+        Response: JsonObject;
+        DeleteRequest: JsonObject;
+        Content: Text;
+        SupplierSubscriptionId: Text[80];
+        PreviousWorkDate: Date;
+        ImportEntryNo: Integer;
+    begin
+        // [GIVEN] The fixture and work date match the published August 2026 period.
+        PreviousWorkDate := WorkDate();
+        WorkDate(20260801D);
+        CreateUsageBasedContract(CustomerContract, SubscriptionHeader, SubscriptionLine);
+        CreateGenericSupplier(UsageDataSupplier);
+        SupplierSubscriptionId := CopyStr(LowerCase('X216-' + SubscriptionHeader."No."), 1, MaxStrLen(SupplierSubscriptionId));
+        LinkSupplierSubscription(UsageDataSupplier."No.", SupplierSubscriptionId, SubscriptionLine);
+        ImportImpl.GetExamples(Examples);
+        Examples.Get(0, ExampleToken);
+        ExampleToken.AsObject().Get('request', RequestToken);
+        RequestToken.AsObject().Get('data', DataToken);
+        Request := DataToken.AsObject();
+        Request.Get('content', ContentToken);
+        Content := ContentToken.AsValue().AsText();
+        // Only record identifiers change; dates, line endings and numeric values are the published ones.
+        Content := Content.Replace('SUB00010', SubscriptionHeader."No.");
+        Content := Content.Replace('CUST0010', CustomerContract."Sell-to Customer No.");
+        Content := Content.Replace('XSUB0010', SupplierSubscriptionId);
+        Request.Replace('content', Content);
+        // [WHEN] The public dispatcher imports and processes the decoded example.
+        Response := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Usage.ImportData", UsageDataSupplier."No.", Request, false, GlobalLanguage());
+        // [THEN] The actual parsed row is processed and connected, without a row-level error.
+        Assert.AreEqual('Success', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
+        Assert.AreEqual('None', TestLibrary.ReadText(Response, 'processingStatus'), 'The generic processor sets line status, not the import header status.');
+        Assert.AreEqual(1, TestLibrary.ReadInteger(Response, 'importedLineCount'), 'The published example contains one data row.');
+        ImportEntryNo := TestLibrary.ReadInteger(Response, 'usageDataImportEntryNo');
+        GenericImport.SetRange("Usage Data Import Entry No.", ImportEntryNo);
+        Assert.RecordCount(GenericImport, 1);
+        GenericImport.FindFirst();
+        Assert.AreEqual(Enum::"Processing Status"::Ok, GenericImport."Processing Status", 'The actual imported row must be processed without errors.');
+        Assert.AreEqual(10, GenericImport.Quantity, 'Keep the published quantity.');
+        Assert.AreEqual(100, GenericImport.Amount, 'Keep the published amount.');
+        Assert.AreEqual(SubscriptionHeader."No.", GenericImport."Subscription Header No.", 'Resolve the connected subscription.');
+        // [THEN] The documented delete operation removes the import and its derived rows.
+        DeleteRequest.Add('usageDataImportEntryNo', ImportEntryNo);
+        DeleteRequest.Add('mode', 'deleteImport');
+        Response := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Usage.DeleteData", '', DeleteRequest, false, GlobalLanguage());
+        Assert.AreEqual('Success', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
+        Assert.RecordIsEmpty(GenericImport);
+        WorkDate(PreviousWorkDate);
+    end;
 }
