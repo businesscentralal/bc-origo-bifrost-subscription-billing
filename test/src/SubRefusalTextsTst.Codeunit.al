@@ -154,7 +154,8 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
         TestSubLib.AssertSuccess(Response);
         QuoteNo := TestSubLib.GetText(Response, 'salesQuoteNo');
         Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", Request);
-        AssertRefusal(Response, 'PreconditionFailed', 'contractNo', Pick('already renews contract', 'endurnýjar nú þegar'), QuoteNo);
+        AssertRefusal(Response, 'PreconditionFailed', 'contractNo', Pick('already renews contract', 'endurnýjar nú þegar'),
+            Pick(StrSubstNo('Finish or delete sales document ''%1'', then resend the request.', QuoteNo), StrSubstNo('Ljúktu við söluskjalið ''%1'' eða eyddu því og sendu síðan beiðnina aftur.', QuoteNo)));
         Stop();
     end;
 
@@ -219,7 +220,8 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
         Request.Add('priceUpdateTemplateCode', PUTemplate.Code);
         Response := Call(Enum::"Message Type ori"::"Subscription.PriceUpdate.CreateProposal", Request);
         PULib.AssertSuccess(Response, 'The proposal answers Success.');
-        Assert.IsTrue(PULib.ReadText(Response, 'message').Contains(Pick('1 matching Subscription Line(s) could not be added', 'Ekki var hægt að bæta við 1')), PULib.ReadText(Response, 'message'));
+        Assert.IsTrue(PULib.ReadText(Response, 'message').Contains(Pick('1 matching Subscription Line(s) could not be added', 'Stofnaðar verðuppfærslulínur: 0.')), PULib.ReadText(Response, 'message'));
+        Assert.IsTrue(PULib.ReadText(Response, 'message').Contains(Pick('1 matching Subscription Line(s) could not be added', 'því nýi reiknigrunnurinn yrði ekki hærri en núll: 1.')), PULib.ReadText(Response, 'message'));
         Stop();
     end;
 
@@ -433,7 +435,20 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
         EntryNos.Add('abc');
         Request.Add('subscriptionLineEntryNos', EntryNos);
         Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.GetLines", Request);
-        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('a whole number', 'heil tala')), TestLibrary.AsText(Response));
+        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('Expected a whole number.', 'Væntanlegt gildi: heil tala.')), TestLibrary.AsText(Response));
+
+        Clear(Request);
+        Clear(EntryNos);
+        EntryNos.Add('');
+        Request.Add('subscriptionHeaderNo', 'X217');
+        Request.Add('subscriptionPackageCodes', EntryNos);
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", Request);
+        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('Expected a Subscription Package code of at most 20 characters.', 'Væntanlegt gildi: kóði áskriftarpakka, 20 stafir að hámarki.')), TestLibrary.AsText(Response));
+
+        Clear(Request);
+        Request.Add('lines', EntryNos);
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Contract.MergeLines", Request);
+        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('Expected an object with a whole number in lineNo.', 'Væntanlegt gildi: hlutur með heila tölu í lineNo.')), TestLibrary.AsText(Response));
 
         Clear(Request);
         Request.Add('contractNo', 'X217');
@@ -578,9 +593,10 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
     local procedure AssertPending(Response: JsonObject; Parameter: Text; BlockingContractNo: Code[20])
     begin
         AssertRefusal(Response, 'PreconditionFailed', Parameter,
-            Pick(StrSubstNo('Contract ''%1'' has 1 pending', BlockingContractNo), StrSubstNo('Samningurinn ''%1'' á 1 óafgreidda', BlockingContractNo)),
+            Pick(StrSubstNo('Contract ''%1'' has 1 pending', BlockingContractNo), StrSubstNo('Samningurinn ''%1'' á óafgreiddar reikningslínur án reikningssniðmáts. Fjöldi lína: 1.', BlockingContractNo)),
             'Subscription.Billing.ClearProposal');
-        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('1 more contract(s)', '1 aðrir samningar')), TestLibrary.AsText(Response));
+        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('This request would also include those lines.', 'Þessi beiðni myndi líka taka þær línur með.')), TestLibrary.AsText(Response));
+        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('1 more contract(s)', 'Aðrir samningar með óafgreiddar línur: 1.')), TestLibrary.AsText(Response));
     end;
 
     local procedure InsertPendingLine(ContractNo: Code[20])

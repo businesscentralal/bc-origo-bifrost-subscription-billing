@@ -1079,8 +1079,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - NamedType 2510853505" size-unit="char" translate="yes" xml:space="preserve">
           <source>The parameter %1 has an invalid value. Expected %2.</source>
-          <target>Færibreytan %1 hefur ógilt gildi. Væntanlegt er %2.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = expected format||is-IS=Færibreytan %1 hefur ógilt gildi. Væntanlegt er %2.</note>
+          <target>Færibreytan %1 hefur ógilt gildi. Væntanlegt gildi: %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = parameter, %2 = expected format||is-IS=Færibreytan %1 hefur ógilt gildi. Væntanlegt gildi: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - NamedType InvalidValueErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - NamedType 806955483" size-unit="char" translate="yes" xml:space="preserve">
@@ -1216,15 +1216,15 @@
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method GetExpectedText - NamedType BusinessOperationTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 3024861985 - NamedType 4271795982" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Contract '%1' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.</source>
-          <target>Samningurinn '%1' á %2 óafgreidda reikningslínu/r án reikningssniðmáts. Stofnun þessa reiknings myndi líka reikningsfæra þær línur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = contract number, %2 = line count||is-IS=Samningurinn '%1' á %2 óafgreidda reikningslínu/r án reikningssniðmáts. Stofnun þessa reiknings myndi líka reikningsfæra þær línur.</note>
+          <source>Contract '%1' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.</source>
+          <target>Samningurinn '%1' á óafgreiddar reikningslínur án reikningssniðmáts. Fjöldi lína: %2. Þessi beiðni myndi líka taka þær línur með.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = contract number, %2 = line count||is-IS=Samningurinn '%1' á óafgreiddar reikningslínur án reikningssniðmáts. Fjöldi lína: %2. Þessi beiðni myndi líka taka þær línur með.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaisePendingProposal - NamedType PendingErr</note>
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 3024861985 - NamedType 352242007" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 more contract(s) also have pending lines.</source>
-          <target>%1 aðrir samningar eiga einnig óafgreiddar línur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = number of other contracts||is-IS=%1 aðrir samningar eiga einnig óafgreiddar línur.</note>
+          <target>Aðrir samningar með óafgreiddar línur: %1.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = number of other contracts||is-IS=Aðrir samningar með óafgreiddar línur: %1.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Helper ori - Method RaisePendingProposal - NamedType OtherContractsTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2964411042 - Method 3024861985 - NamedType 761809759" size-unit="char" translate="yes" xml:space="preserve">
@@ -1361,8 +1361,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 439992956 - NamedType 606560432" size-unit="char" translate="yes" xml:space="preserve">
           <source>%1 price update line(s) were created. %2 matching Subscription Line(s) could not be added for Price Update Template '%3' because the new calculation base would not be above zero.</source>
-          <target>%1 verðuppfærslulína/ur voru stofnaðar. Ekki var hægt að bæta við %2 samsvarandi áskriftarlínu/m fyrir verðuppfærslusniðmátið '%3' því nýi reiknigrunnurinn yrði ekki hærri en núll.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = created, %2 = not created, %3 = template code||is-IS=%1 verðuppfærslulína/ur voru stofnaðar. Ekki var hægt að bæta við %2 samsvarandi áskriftarlínu/m fyrir verðuppfærslusniðmátið '%3' því nýi reiknigrunnurinn yrði ekki hærri en núll.</note>
+          <target>Stofnaðar verðuppfærslulínur: %1. Áskriftarlínur sem ekki var hægt að bæta við fyrir verðuppfærslusniðmátið '%3' því nýi reiknigrunnurinn yrði ekki hærri en núll: %2.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = created, %2 = not created, %3 = template code||is-IS=Stofnaðar verðuppfærslulínur: %1. Áskriftarlínur sem ekki var hægt að bæta við fyrir verðuppfærslusniðmátið '%3' því nýi reiknigrunnurinn yrði ekki hærri en núll: %2.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub PU CrProposal Impl ori - NamedType LinesSkippedMsg</note>
         </trans-unit>
         <trans-unit id="Codeunit 439992956 - NamedType 1945031727" size-unit="char" translate="yes" xml:space="preserve">
@@ -1547,8 +1547,8 @@
         </trans-unit>
         <trans-unit id="Codeunit 2514670414 - Method 262183105 - NamedType 2140487417" size-unit="char" translate="yes" xml:space="preserve">
           <source>Finish or delete sales document '%1', then resend the request.</source>
-          <target>Ljúktu við eða eyddu söluskjalinu '%1' og sendu síðan beiðnina aftur.</target>
-          <note from="Developer" annotates="general" priority="2">%1 = sales quote or order number||is-IS=Ljúktu við eða eyddu söluskjalinu '%1' og sendu síðan beiðnina aftur.</note>
+          <target>Ljúktu við söluskjalið '%1' eða eyddu því og sendu síðan beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = sales quote or order number||is-IS=Ljúktu við söluskjalið '%1' eða eyddu því og sendu síðan beiðnina aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren CrQuote Impl ori - Method AssertNoRenewalQuote - NamedType QuoteExistsNextStepTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 2514670414 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">

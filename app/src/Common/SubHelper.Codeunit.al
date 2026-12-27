@@ -19,7 +19,7 @@ codeunit 10035058 "Sub Helper ori"
         CorrectParameterTxt: Label 'Correct %1 and resend the request.', Comment = '%1 = parameter||is-IS=Leiðréttu %1 og sendu beiðnina aftur.';
         MaximumLengthTxt: Label '%1 characters at most.', Comment = '%1 = maximum length||is-IS=Að hámarki %1 stafir.';
         ExpectedValueTxt: Label 'A valid value for %1.', Comment = '%1 = parameter||is-IS=Gilt gildi fyrir %1.';
-        InvalidValueErr: Label 'The parameter %1 has an invalid value. Expected %2.', Comment = '%1 = parameter, %2 = expected format||is-IS=Færibreytan %1 hefur ógilt gildi. Væntanlegt er %2.';
+        InvalidValueErr: Label 'The parameter %1 has an invalid value. Expected %2.', Comment = '%1 = parameter, %2 = expected format||is-IS=Færibreytan %1 hefur ógilt gildi. Væntanlegt gildi: %2.';
         TextValueTxt: Label 'A text value for %1.', Comment = '%1 = parameter||is-IS=Textagildi fyrir %1.';
         JsonObjectTxt: Label 'A JSON object.', Comment = 'is-IS=JSON-hlutur.';
         JsonArrayTxt: Label 'A JSON array.', Comment = 'is-IS=JSON-fylki.';
@@ -168,8 +168,8 @@ codeunit 10035058 "Sub Helper ori"
         ContractNo: Code[20];
         LineCount: Integer;
         MessageText: Text;
-        PendingErr: Label 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. Creating this invoice would also invoice those lines.', Comment = '%1 = contract number, %2 = line count||is-IS=Samningurinn ''%1'' á %2 óafgreidda reikningslínu/r án reikningssniðmáts. Stofnun þessa reiknings myndi líka reikningsfæra þær línur.';
-        OtherContractsTxt: Label '%1 more contract(s) also have pending lines.', Comment = '%1 = number of other contracts||is-IS=%1 aðrir samningar eiga einnig óafgreiddar línur.';
+        PendingErr: Label 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', Comment = '%1 = contract number, %2 = line count||is-IS=Samningurinn ''%1'' á óafgreiddar reikningslínur án reikningssniðmáts. Fjöldi lína: %2. Þessi beiðni myndi líka taka þær línur með.';
+        OtherContractsTxt: Label '%1 more contract(s) also have pending lines.', Comment = '%1 = number of other contracts||is-IS=Aðrir samningar með óafgreiddar línur: %1.';
         NextStepTxt: Label 'Clear the proposal of contract ''%1'' with Subscription.Billing.ClearProposal and contractNo ''%1'' (or create its documents), then resend the same request.', Comment = '%1 = contract number||is-IS=Hreinsaðu tillögu samningsins ''%1'' með Subscription.Billing.ClearProposal og contractNo ''%1'' (eða stofnaðu skjöl hennar) og sendu síðan sömu beiðni aftur.';
     begin
         BillingLine.SetLoadFields("Subscription Contract No.");

@@ -255,7 +255,7 @@ codeunit 10035052 "Sub Ren CrQuote Impl ori" implements "Msg Interface ori", "Ms
     var
         SalesSubscriptionLine: Record "Sales Subscription Line";
         QuoteExistsErr: Label 'Sales document ''%1'' already renews contract ''%2''.', Comment = '%1 = sales quote or order number, %2 = contract number||is-IS=Söluskjalið ''%1'' endurnýjar nú þegar samninginn ''%2''.';
-        QuoteExistsNextStepTxt: Label 'Finish or delete sales document ''%1'', then resend the request.', Comment = '%1 = sales quote or order number||is-IS=Ljúktu við eða eyddu söluskjalinu ''%1'' og sendu síðan beiðnina aftur.';
+        QuoteExistsNextStepTxt: Label 'Finish or delete sales document ''%1'', then resend the request.', Comment = '%1 = sales quote or order number||is-IS=Ljúktu við söluskjalið ''%1'' eða eyddu því og sendu síðan beiðnina aftur.';
     begin
         SalesSubscriptionLine.SetRange("Document Type", SalesSubscriptionLine."Document Type"::Quote, SalesSubscriptionLine."Document Type"::Order);
         SalesSubscriptionLine.SetRange(Partner, Enum::"Service Partner"::Customer);

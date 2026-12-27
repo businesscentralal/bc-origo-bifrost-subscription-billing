@@ -10,6 +10,7 @@
 - `Billing.ClearProposal` and `Billing.DeleteDocuments` refuse an unknown `contractNo` with `RecordNotFound`.
 - Date errors give the ISO value for a `dd.MM.yyyy` input; wrong array entries say what is expected; confirmations name a short unit; `Billing.CreateDocuments` refuses an unknown template before asking for confirmation (`Sub Bil CrDocs Impl ori` now implements `Msg Confirm ori`).
 - `PriceUpdate.CreateProposal` says how many matching lines could not be added.
+- Wording amendment: pending refusals describe the request across invoice creation, preview and add-lines; Icelandic line/contract counts use count-neutral sentences, expected values avoid gender agreement, and the renewal-quote next step uses the correct cases.
 - Tests: new codeunit 95737 `Sub Refusal Texts Tst ori` (1033 and 1039), additions in 95723 and the PostDocuments tests.
 
 ### Fixed (2026-12-26) - Subscription Billing help matches request behavior (#216)
