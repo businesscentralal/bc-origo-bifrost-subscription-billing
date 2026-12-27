@@ -9,6 +9,17 @@
 - No permission is widened and no message contract changes.
 - Tests: codeunit 95738 `Sub Perm Refusal Tst ori` and test-only permission set 95739 `Sub Perm Refusal ori`. For 31 types a caller without the Business Central right is refused, the answer holds no record data and nothing is written; two types also in Icelandic. The same requests are sent with both rights as control. Test codeunit 95701 `Sub Bifrost Refusal Tst ori` calls the same 31 types with Microsoft's role `Sub. Billing Admin` and `BIFROST Read ori`: each call is refused at the handler of the type. It must run first in the session, so it takes the lowest number and `Sub Msg Type Tst ori` moves from 95701 to 95745.
 
+### Fixed (2026-12-26) - refusals name the parameter, speak the caller's language and give a next step that works (#217)
+
+- Refused by the app before Microsoft's logic, with `parameter` and `nextStep`: `Line.Create` on a Subscription without Source No.; `Contract.UpdateExchangeRates` without a rate for the date (`currencyFactorDate`) or with a `currencyFactor` of 0 or less (`currencyFactor`); `Renewal.Extend` onto another customer's contract (`ConflictingIdentifiers`); `Renewal.CreateQuote` when a renewal quote or order exists; `PriceUpdate.CreateProposal` without any include-up-to date (`MissingParameter`); `Contract.MergeLines` on a closed line. A wrong `referenceLineNo` names `referenceLineNo`.
+- Pending proposal refusals (customer and vendor `CreateInvoice`, `PreviewInvoice`, `AddLinesToInvoice`) name the first blocking contract with its own count, say how many more are blocked, and give the clearing step.
+- `Billing.PostDocuments`: a posted document says so; a number that does not exist is `RecordNotFound`. Microsoft's posting and usage-import texts are marked `Message from Microsoft:`.
+- `Billing.ClearProposal` and `Billing.DeleteDocuments` refuse an unknown `contractNo` with `RecordNotFound`.
+- Date errors give the ISO value for a `dd.MM.yyyy` input; wrong array entries say what is expected; confirmations name a short unit; `Billing.CreateDocuments` refuses an unknown template before asking for confirmation (`Sub Bil CrDocs Impl ori` now implements `Msg Confirm ori`).
+- `PriceUpdate.CreateProposal` says how many matching lines could not be added.
+- Wording amendment: pending refusals describe the request across invoice creation, preview and add-lines; Icelandic line/contract counts use count-neutral sentences, expected values avoid gender agreement, and the renewal-quote next step uses the correct cases.
+- Tests: new codeunit 95737 `Sub Refusal Texts Tst ori` (1033 and 1039), additions in 95723 and the PostDocuments tests.
+
 ### Fixed (2026-12-26) - Subscription Billing help matches request behavior (#216)
 
 - Shared contract help distinguishes the 32 non-read types that always refuse unknown data keys from the read-only PreviewDocuments exception, while preserving preview warnings. Every error entry has a code; the three irreversible types document both confirmation refusals and Renewal.Extend documents missing contracts as MissingParameter.

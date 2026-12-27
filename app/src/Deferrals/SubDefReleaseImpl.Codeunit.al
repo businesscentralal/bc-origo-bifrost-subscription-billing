@@ -106,7 +106,7 @@ codeunit 10035055 "Sub Def Release Impl ori" implements "Msg Interface ori", "Ms
             exit(false);
         end;
         if Counted then
-            Summary := ContractParts.GetConfirmationHelp(ContractType())
+            Summary := ContractParts.GetConfirmSummary(ContractType())
         else begin
             Count := 0;
             Summary := DefaultConfirm.NoSubjectText();

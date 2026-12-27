@@ -24,6 +24,8 @@ codeunit 10035073 "Sub Con Merge Impl ori" implements "Msg Interface ori", "Msg 
         MissingLinesErr: Label 'The request is missing the required parameter ''%1''.', Comment = '%1 = parameter name||is-IS=Beiðnina vantar nauðsynlega færibreytu ''%1''.';
         LineShapeErr: Label 'Each entry of ''lines'' must be a JSON object with lineNo.', Comment = 'is-IS=Hver færsla í ''lines'' verður að vera JSON-hlutur með lineNo.';
         LineNoShapeErr: Label 'The parameter ''lineNo'' must be a whole number.', Comment = 'is-IS=Færibreytan ''lineNo'' verður að vera heil tala.';
+        ClosedLineErr: Label 'Contract line %1 of contract ''%2'' is closed, so it cannot be merged.', Comment = '%1 = line number, %2 = contract number||is-IS=Samningslína %1 í samningnum ''%2'' er lokuð og því ekki hægt að sameina hana.';
+        ClosedLineNextStepTxt: Label 'Send only open contract lines in lines.', Comment = 'is-IS=Sendu aðeins opnar samningslínur í lines.';
         ReferenceNotInSetErr: Label 'referenceLineNo %1 is not one of the lines to merge.', Comment = '%1 = line number||is-IS=referenceLineNo %1 er ekki meðal línanna sem á að sameina.';
         ValueTooLongErr: Label 'The parameter ''%1'' is longer than the %2 characters allowed.', Comment = '%1 = parameter name, %2 = maximum length||is-IS=Færibreytan ''%1'' er lengri en leyfilegur hámarksfjöldi stafa, %2.';
 
@@ -223,6 +225,8 @@ codeunit 10035073 "Sub Con Merge Impl ori" implements "Msg Interface ori", "Msg 
                 Helper.RaiseRefusal("Bifrost Error Code ori"::ConflictingIdentifiers, DifferentContractErr, 'lines', '');
             if not CustomerContractLine.Get(LineContractNo, LineNo) then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(LineNotFoundErr, LineNo, LineContractNo), 'lineNo', Format(LineNo, 0, 9));
+            if CustomerContractLine.Closed then
+                Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(ClosedLineErr, LineNo, LineContractNo), 'lines', Format(LineNo, 0, 9), ClosedLineNextStepTxt);
             CustomerContractLine.Mark(true);
             if LineNo = ReferenceLineNo then begin
                 ReferenceLine := CustomerContractLine;
@@ -231,7 +235,7 @@ codeunit 10035073 "Sub Con Merge Impl ori" implements "Msg Interface ori", "Msg 
         end;
 
         if not ReferenceFound then
-            Helper.RaiseRefusal("Bifrost Error Code ori"::ConflictingIdentifiers, StrSubstNo(ReferenceNotInSetErr, ReferenceLineNo), 'lines', Format(ReferenceLineNo, 0, 9));
+            Helper.RaiseRefusal("Bifrost Error Code ori"::ConflictingIdentifiers, StrSubstNo(ReferenceNotInSetErr, ReferenceLineNo), 'referenceLineNo', Format(ReferenceLineNo, 0, 9));
 
         CustomerContractLine.MarkedOnly(true);
     end;

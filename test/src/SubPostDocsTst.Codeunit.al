@@ -2,6 +2,7 @@ namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Customer;
@@ -132,6 +133,11 @@ codeunit 95718 "Sub PostDocs Tst ori"
         TestLibrary.ReadArray(Response, 'failedDocuments').Get(0, Token);
         Assert.AreEqual(SecondNo, TestLibrary.ReadText(Token.AsObject(), 'documentNo'), 'The failed invoice must be named.');
         Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, SecondNo), 'The failed invoice must remain open.');
+        // #217: the Microsoft text is marked as such, after an app sentence in the caller's language.
+        if LanguageId = 1039 then
+            Assert.IsTrue(TestLibrary.AsText(Response).Contains('Skilaboð frá Microsoft: '''), TestLibrary.AsText(Response))
+        else
+            Assert.IsTrue(TestLibrary.AsText(Response).Contains('Message from Microsoft: '''), TestLibrary.AsText(Response));
         GlobalLanguage(PreviousLanguage);
     end;
 
@@ -497,6 +503,69 @@ codeunit 95718 "Sub PostDocs Tst ori"
         Assert.IsTrue(SalesHeader.Get(SalesHeader."Document Type"::Invoice, DocumentNo), 'The sales invoice must stay unposted.');
     end;
 
+    [Test]
+    [HandlerFunctions('BillingMessageHandler')]
+    procedure UsedVendorInvoiceNo_MarksMicrosoftText_EN()
+    begin
+        AssertUsedVendorInvoiceNo(1033, 'Message from Microsoft: ''');
+    end;
+
+    [Test]
+    [HandlerFunctions('BillingMessageHandler')]
+    procedure UsedVendorInvoiceNo_MarksMicrosoftText_IS()
+    begin
+        AssertUsedVendorInvoiceNo(1039, 'Skilaboð frá Microsoft: ''');
+    end;
+
+    local procedure AssertUsedVendorInvoiceNo(LanguageId: Integer; Marker: Text)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        Document: JsonObject;
+        Documents: JsonArray;
+        Request: JsonObject;
+        Response: JsonObject;
+        DocumentNo: Code[20];
+        EntryNo: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // Story #217, AC2 | Time: WorkDate from the billing fixture | Risk: Microsoft duplicate-number posting check.
+        // [GIVEN] A billing purchase invoice and a posted vendor entry that already carries the number (#217).
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        DocumentNo := CreateUnpostedVendorBillingInvoice();
+        GlobalLanguage(LanguageId);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo);
+        if VendorLedgerEntry.FindLast() then
+            EntryNo := VendorLedgerEntry."Entry No.";
+        VendorLedgerEntry.Init();
+        VendorLedgerEntry."Entry No." := EntryNo + 1;
+        VendorLedgerEntry."Vendor No." := PurchaseHeader."Pay-to Vendor No.";
+        VendorLedgerEntry."Document Type" := VendorLedgerEntry."Document Type"::Invoice;
+        VendorLedgerEntry."Document Date" := PurchaseHeader."Document Date";
+        VendorLedgerEntry."External Document No." := 'X217USED';
+        VendorLedgerEntry.Insert(false);
+        Document.Add('partner', 'Vendor');
+        Document.Add('documentType', 'Invoice');
+        Document.Add('documentNo', DocumentNo);
+        Document.Add('vendorInvoiceNo', 'X217USED');
+        Documents.Add(Document);
+        Request.Add('documents', Documents);
+
+        // [WHEN] The invoice is posted with the used number.
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.PostDocuments", Request);
+
+        // [THEN] The refusal is an app sentence followed by the marked Microsoft text.
+        Assert.AreEqual('Error', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
+        Assert.AreEqual('BusinessCentralError', TestLibrary.ReadText(Response, 'code'), TestLibrary.AsText(Response));
+        Assert.IsTrue(TestLibrary.AsText(Response).Contains(Marker), TestLibrary.AsText(Response));
+        Assert.IsTrue(TestLibrary.ReadText(Response, 'error').Contains('X217USED'), TestLibrary.AsText(Response));
+        Assert.AreEqual(0, TestLibrary.ReadInteger(Response, 'postedCount'), TestLibrary.AsText(Response));
+        Assert.AreEqual(1, TestLibrary.ReadArray(Response, 'failedDocuments').Count(), TestLibrary.AsText(Response));
+        Assert.IsTrue(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo), 'The duplicate vendor invoice must remain open.');
+        GlobalLanguage(PreviousLanguage);
+    end;
+
     local procedure CreateUnpostedVendorBillingInvoice() DocumentNo: Code[20]
     var
         VendorContract: Record "Vendor Subscription Contract";
@@ -515,6 +584,7 @@ codeunit 95718 "Sub PostDocs Tst ori"
         RequestJson := TemplateRequest(BillingTemplate.Code);
         RequestJson.Add('postDocuments', true);
         ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Billing.CreateDocuments", RequestJson);
+        Assert.AreNotEqual(0, TestLibrary.ReadArray(ResponseJson, 'documents').Count(), TestLibrary.AsText(ResponseJson));
         TestLibrary.ReadArray(ResponseJson, 'documents').Get(0, DocumentToken);
         DocumentNo := CopyStr(TestLibrary.ReadText(DocumentToken.AsObject(), 'documentNo'), 1, MaxStrLen(DocumentNo));
         Assert.IsTrue(PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, DocumentNo), 'The purchase invoice must still be open.');

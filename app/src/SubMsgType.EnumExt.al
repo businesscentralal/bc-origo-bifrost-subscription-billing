@@ -85,7 +85,7 @@ enumextension 10035035 "Sub Msg Type ori" extends "Message Type ori"
     value(10035046; "Subscription.Billing.CreateDocuments")
     {
         Caption = 'Subscription.Billing.CreateDocuments', Locked = true;
-        Implementation = "Msg Interface ori" = "Sub Bil CrDocs Impl ori", "Msg Discovery ori" = "Sub Bil CrDocs Impl ori", "Msg Contract ori" = "Sub Bil CrDocs Impl ori";
+        Implementation = "Msg Interface ori" = "Sub Bil CrDocs Impl ori", "Msg Discovery ori" = "Sub Bil CrDocs Impl ori", "Msg Contract ori" = "Sub Bil CrDocs Impl ori", "Msg Confirm ori" = "Sub Bil CrDocs Impl ori";
     }
 
     /// <summary>Previews the bulk billing run without writing anything.</summary>

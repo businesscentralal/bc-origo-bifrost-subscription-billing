@@ -307,9 +307,10 @@ codeunit 10035053 "Sub Usg Import Impl ori" implements "Msg Interface ori", "Msg
     var
         ResponseJson: JsonObject;
         NextStepTxt: Label 'The import and its file remain stored. Use usageDataImportEntryNo with Subscription.Usage.DeleteData to remove them, or fix the setup and retry Subscription.Usage.Process.', Comment = 'is-IS=Innflutningurinn og skrá hans eru enn vistuð. Notaðu usageDataImportEntryNo með Subscription.Usage.DeleteData til að fjarlægja þau eða lagfærðu uppsetninguna og reyndu Subscription.Usage.Process aftur.';
+        ImportFailedErr: Label 'The usage data file could not be imported. Message from Microsoft: ''%1''', Comment = '%1 = Microsoft error text||is-IS=Ekki tókst að flytja inn notkunargagnaskrána. Skilaboð frá Microsoft: ''%1''';
         ExpectedTxt: Label 'Valid usage data and supplier import settings.', Comment = 'is-IS=Gild notkunargögn og innflutningsstillingar birgis.';
     begin
-        Argument.RespondWithError("Bifrost Error Code ori"::BusinessCentralError, FailureText,
+        Argument.RespondWithError("Bifrost Error Code ori"::BusinessCentralError, StrSubstNo(ImportFailedErr, FailureText),
             'usageDataImportEntryNo', Format(EntryNo, 0, 9), ExpectedTxt, NextStepTxt);
         ResponseJson := Argument.GetResponseJson();
         ResponseJson.Add('usageDataImportEntryNo', EntryNo);

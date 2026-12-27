@@ -37,6 +37,10 @@ codeunit 10035041 "Sub Con UpdFCY Impl ori" implements "Msg Interface ori", "Msg
         CustomerContractNotFoundErr: Label 'The Customer Subscription Contract ''%1'' does not exist.', Comment = '%1 = contract number||is-IS=Áskriftarsamningur viðskiptamanns ''%1'' er ekki til.';
         VendorContractNotFoundErr: Label 'The Vendor Subscription Contract ''%1'' does not exist.', Comment = '%1 = contract number||is-IS=Áskriftarsamningur lánardrottins ''%1'' er ekki til.';
         LocalCurrencyErr: Label 'Subscription Contract ''%1'' uses local currency and has no foreign-currency exchange rate to update.', Comment = '%1 = contract number||is-IS=Áskriftarsamningur ''%1'' notar staðbundinn gjaldmiðil og hefur ekkert erlent gengi til að uppfæra.';
+        SentFactorErr: Label 'currencyFactor must be greater than zero. You sent %1.', Comment = '%1 = the sent factor||is-IS=currencyFactor verður að vera stærri en núll. Þú sendir %1.';
+        SentFactorNextStepTxt: Label 'Send a currencyFactor greater than zero, or leave it out to use the exchange rate of currencyFactorDate.', Comment = 'is-IS=Sendu currencyFactor sem er stærri en núll, eða slepptu henni til að nota gengi currencyFactorDate.';
+        NoExchangeRateErr: Label 'There is no exchange rate for currency ''%1'' on %2.', Comment = '%1 = currency code, %2 = date||is-IS=Ekkert gengi er til fyrir gjaldmiðilinn ''%1'' þann %2.';
+        NoExchangeRateNextStepTxt: Label 'Use a currencyFactorDate that has an exchange rate, set one up for that date, or send currencyFactor.', Comment = 'is-IS=Notaðu currencyFactorDate sem á gengi, skráðu gengi fyrir þann dag eða sendu currencyFactor.';
         ZeroExchangeRateErr: Label 'The exchange rate for currency ''%1'' on %2 is %3. Send a currencyFactor greater than zero, or set up an exchange rate for that date.', Comment = '%1 = currency code, %2 = date, %3 = the rate||is-IS=Gengi gjaldmiðilsins ''%1'' þann %2 er %3. Sendu currencyFactor sem er stærri en núll, eða settu upp gengi fyrir þá dagsetningu.';
         DescriptionLbl: Label 'Recalculates the currency data of a Subscription Contract''s Subscription Lines with a new exchange rate, like Update Exchange Rates, for customer or vendor contracts.', MaxLength = 250, Comment = 'is-IS=Endurreiknar gjaldmiðilsgögn áskriftarlína áskriftarsamnings með nýju gengi, eins og Uppfæra gengi, fyrir samninga viðskiptamanna eða lánardrottna.';
 
@@ -215,10 +219,17 @@ codeunit 10035041 "Sub Con UpdFCY Impl ori" implements "Msg Interface ori", "Msg
             Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(LocalCurrencyErr, ContractNo), 'contractNo', Format(ContractNo, 0, 9));
 
         // Exchange Rate Selection.SetData proposes the rate of the key date; the caller may override it.
-        if Helper.HasValue(RequestJson, 'currencyFactor') then
-            CurrencyFactor := Helper.GetDecimal(RequestJson, 'currencyFactor', true)
-        else
+        if Helper.HasValue(RequestJson, 'currencyFactor') then begin
+            CurrencyFactor := Helper.GetDecimal(RequestJson, 'currencyFactor', true);
+            if CurrencyFactor <= 0 then
+                Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(SentFactorErr, Helper.FormatDecimal(CurrencyFactor)), 'currencyFactor', Helper.FormatDecimal(CurrencyFactor), SentFactorNextStepTxt);
+        end else begin
+            CurrencyExchangeRate.SetRange("Currency Code", CurrencyCode);
+            CurrencyExchangeRate.SetRange("Starting Date", 0D, CurrencyFactorDate);
+            if CurrencyExchangeRate.IsEmpty() then
+                Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(NoExchangeRateErr, CurrencyCode, Helper.FormatDate(CurrencyFactorDate)), 'currencyFactorDate', Helper.FormatDate(CurrencyFactorDate), NoExchangeRateNextStepTxt);
             CurrencyFactor := CurrencyExchangeRate.ExchangeRate(CurrencyFactorDate, CurrencyCode);
+        end;
         if CurrencyFactor <= 0 then
             Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(ZeroExchangeRateErr, CurrencyCode, Helper.FormatDate(CurrencyFactorDate), Helper.FormatDecimal(CurrencyFactor)), 'currencyFactorDate', Helper.FormatDate(CurrencyFactorDate));
 
