@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.SubscriptionBilling.Test;
 
+using Microsoft.Inventory.Item;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
@@ -20,6 +21,7 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         PrefixTok: Label 'XSBA38', Locked = true;
         SupplierNoTok: Label 'XSBA38SUP', Locked = true;
         HeaderNoTok: Label 'XSBA38SUB', Locked = true;
+        ItemNoTok: Label 'XSBA38ITEM', Locked = true;
         ContractNoTok: Label 'XSBA38CC', Locked = true;
         LicenceRequiredEnLbl: Label 'This operation requires a valid license.', Locked = true;
 
@@ -160,6 +162,275 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         Assert.AreEqual(1, TestLib.GetInteger(ResponseJson, 'skipped'), 'The entry must be skipped.');
         ResponseJson.WriteTo(ResponseText);
         Assert.IsFalse(ResponseText.Contains('"reason":""'), 'A skipped entry must carry a reason: ' + ResponseText);
+    end;
+
+    /// <summary>#215 AC3: Microsoft skips silently when the item has no Subscription Package; the answer still says what to do, and the entry is not changed.</summary>
+    [Test]
+    procedure Scenario_215AC03_SilentSkip_GivesLocalizedReason()
+    var
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        ReasonStream: OutStream;
+        EarlierReasonTok: Label 'Earlier attempt: the date must contain a value.', Locked = true;
+        LanguageId: Integer;
+        ReferenceEntryNo: Integer;
+        EntryNo: Integer;
+        ReasonText: Text;
+    begin
+        foreach LanguageId in TestLanguages() do begin
+            // [GIVEN] A Subscription without a usage based line, whose item has no package, and an entry set to New Subscription Lines
+            Initialize();
+            CreateUsageSubscription(false);
+            CreateFixtureItem();
+            EntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"New Service Commitments", ReferenceEntryNo);
+            UsageDataSubscription.Get(EntryNo);
+            UsageDataSubscription."Connect to Sub. Header at Date" := WorkDate();
+            UsageDataSubscription.Modify(false);
+
+            // [WHEN] The entries are connected in the language
+            ReasonText := ConnectAndGetSkipReason(EntryNo, LanguageId);
+
+            // [THEN] The reason is in that language, names the Subscription and quotes nothing
+            Assert.IsTrue(ReasonText.Contains(StrSubstNo(NoLineText(LanguageId), EntryNo, HeaderNoTok)), ReasonText);
+            Assert.IsTrue(ReasonText.Contains('Subscription.Usage.ConnectSubscriptions'), ReasonText);
+            Assert.IsFalse(ReasonText.Contains(MarkerText(LanguageId)), 'Nothing is stored, so nothing may be quoted: ' + ReasonText);
+
+            // [THEN] The entry keeps the blank status and reasons Microsoft left
+            AssertStored(EntryNo, Enum::"Processing Status"::None, '');
+
+            // [WHEN] A reason of an earlier attempt still stands on the entry after its status was cleared, and the entry is skipped again
+            UsageDataSubscription.Get(EntryNo);
+            UsageDataSubscription."Reason (Preview)" := CopyStr(EarlierReasonTok, 1, MaxStrLen(UsageDataSubscription."Reason (Preview)"));
+            Clear(UsageDataSubscription.Reason);
+            UsageDataSubscription.Reason.CreateOutStream(ReasonStream, TextEncoding::UTF8);
+            ReasonStream.WriteText(EarlierReasonTok);
+            UsageDataSubscription.Modify(false);
+            Commit();
+            ReasonText := ConnectAndGetSkipReason(EntryNo, LanguageId);
+
+            // [THEN] The earlier text is not given as the reason of this skip, and it stays on the entry
+            Assert.IsTrue(ReasonText.StartsWith(StrSubstNo(NoLineText(LanguageId), EntryNo, HeaderNoTok)), ReasonText);
+            Assert.IsFalse(ReasonText.Contains(EarlierReasonTok), 'An outdated text must not be quoted: ' + ReasonText);
+            AssertStored(EntryNo, Enum::"Processing Status"::None, EarlierReasonTok);
+        end;
+        Initialize();
+    end;
+
+    /// <summary>#215 AC3: a reason Microsoft stored is quoted whole after the localized guidance, and stays on the entry.</summary>
+    [Test]
+    procedure Scenario_215AC03_RecordedError_IsQuotedAfterLocalizedReason()
+    var
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        LanguageId: Integer;
+        ReferenceEntryNo: Integer;
+        EntryNo: Integer;
+        ReasonText: Text;
+        StoredText: Text;
+    begin
+        foreach LanguageId in TestLanguages() do begin
+            // [GIVEN] An entry set to Existing Subscription Lines for a Subscription without a usage based line
+            Initialize();
+            CreateUsageSubscription(false);
+            EntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"Existing Service Commitments", ReferenceEntryNo);
+
+            // [WHEN] The entries are connected in the language
+            ReasonText := ConnectAndGetSkipReason(EntryNo, LanguageId);
+
+            // [THEN] The guidance comes first, then Microsoft's whole text as a quotation
+            StoredText := StoredReason(EntryNo);
+            Assert.AreNotEqual('', StoredText, 'Microsoft must record a reason for this skip.');
+            Assert.IsTrue(ReasonText.StartsWith(StrSubstNo(NoLineText(LanguageId), EntryNo, HeaderNoTok)), ReasonText);
+            Assert.IsTrue(ReasonText.EndsWith(StrSubstNo('%1 ''%2''', MarkerText(LanguageId), StoredText)), ReasonText);
+            UsageDataSubscription.Get(EntryNo);
+            Assert.AreEqual(Enum::"Processing Status"::Error, UsageDataSubscription."Processing Status", 'Microsoft records Error for this skip.');
+            Assert.AreEqual(CopyStr(StoredText, 1, MaxStrLen(UsageDataSubscription."Reason (Preview)")), UsageDataSubscription."Reason (Preview)", 'The preview must be Microsoft''s.');
+        end;
+        Initialize();
+    end;
+
+    /// <summary>#215 AC3: a text stored earlier in the other language is quoted unchanged; the guidance follows the caller, and the stored values stay.</summary>
+    [Test]
+    procedure Scenario_215AC03_StoredOtherLanguage_IsQuotedUnchanged()
+    var
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        ReasonStream: OutStream;
+        LanguageId: Integer;
+        ReferenceEntryNo: Integer;
+        EntryNo: Integer;
+        ReasonText: Text;
+        StoredText: Text;
+    begin
+        foreach LanguageId in TestLanguages() do begin
+            // [GIVEN] An entry already in Error with a long text in the other language, for a Subscription that has a free usage based line
+            Initialize();
+            CreateUsageSubscription(true);
+            EntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"Existing Service Commitments", ReferenceEntryNo);
+            if LanguageId = 1033 then
+                StoredText := PadStr('Engin áskriftarlína fannst fyrir þessa færslu.', 150, '.')
+            else
+                StoredText := PadStr('No Subscription Line was found for this entry.', 150, '.');
+            UsageDataSubscription.Get(EntryNo);
+            UsageDataSubscription."Processing Status" := Enum::"Processing Status"::Error;
+            UsageDataSubscription."Reason (Preview)" := CopyStr(StoredText, 1, MaxStrLen(UsageDataSubscription."Reason (Preview)"));
+            UsageDataSubscription.Reason.CreateOutStream(ReasonStream, TextEncoding::UTF8);
+            ReasonStream.WriteText(StoredText);
+            UsageDataSubscription.Modify(false);
+            Commit();
+
+            // [WHEN] The entries are connected in the language
+            ReasonText := ConnectAndGetSkipReason(EntryNo, LanguageId);
+
+            // [THEN] No missing line is claimed, the way to retry is given, and the text is quoted as stored
+            Assert.IsTrue(ReasonText.StartsWith(StrSubstNo(CheckText(LanguageId), EntryNo)), ReasonText);
+            Assert.IsTrue(ReasonText.Contains(ClearStatusText(LanguageId)), 'An entry in error is not retried until its status is cleared: ' + ReasonText);
+            Assert.IsTrue(ReasonText.EndsWith(StrSubstNo('%1 ''%2''', MarkerText(LanguageId), StoredText)), ReasonText);
+            AssertStored(EntryNo, Enum::"Processing Status"::Error, StoredText);
+
+            // [THEN] Following the advice connects the entry, and a connected entry has no reason
+            UsageDataSubscription.Get(EntryNo);
+            UsageDataSubscription."Processing Status" := Enum::"Processing Status"::None;
+            UsageDataSubscription.Modify(false);
+            Commit();
+            Assert.AreEqual('', ConnectAndGetReason(EntryNo, LanguageId, true), 'A connected entry has no reason.');
+        end;
+        Initialize();
+    end;
+
+    /// <summary>#215 AC3: in one call every skipped entry has its own reason and the connected one has none.</summary>
+    [Test]
+    procedure Scenario_215AC03_MixedEntries_EachHasItsOwnReason()
+    var
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        ResponseJson: JsonObject;
+        RequestJson: JsonObject;
+        EntriesToken: JsonToken;
+        EntryToken: JsonToken;
+        ReferenceEntryNo: Integer;
+        ConnectedEntryNo: Integer;
+        SkippedEntryNo: Integer;
+        LanguageId: Integer;
+        ResponseText: Text;
+        ReasonText: Text;
+    begin
+        foreach LanguageId in TestLanguages() do begin
+            // [GIVEN] One entry that can be connected and one that names no Subscription
+            Initialize();
+            CreateUsageSubscription(true);
+            ConnectedEntryNo := CreateSupplierSubscription(Enum::"Connect To SO Method"::"Existing Service Commitments", ReferenceEntryNo);
+            UsageDataSubscription.Init();
+            UsageDataSubscription."Entry No." := 0;
+            UsageDataSubscription."Supplier No." := SupplierNoTok;
+            UsageDataSubscription."Connect to Sub. Header Method" := Enum::"Connect To SO Method"::"Existing Service Commitments";
+            UsageDataSubscription.Insert(false);
+            SkippedEntryNo := UsageDataSubscription."Entry No.";
+            Commit();
+
+            // [WHEN] Every entry of the supplier is connected in one call
+            ResponseJson := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions", SupplierNoTok, RequestJson, false, LanguageId);
+
+            // [THEN] Only the skipped entry has a reason, and it names that entry
+            TestLib.AssertSuccess(ResponseJson);
+            ResponseJson.WriteTo(ResponseText);
+            Assert.AreEqual(1, TestLib.GetInteger(ResponseJson, 'connected'), ResponseText);
+            Assert.AreEqual(1, TestLib.GetInteger(ResponseJson, 'skipped'), ResponseText);
+            ResponseJson.Get('entries', EntriesToken);
+            foreach EntryToken in EntriesToken.AsArray() do begin
+                ReasonText := TestLib.GetText(EntryToken.AsObject(), 'reason');
+                if TestLib.GetInteger(EntryToken.AsObject(), 'entryNo') = ConnectedEntryNo then
+                    Assert.AreEqual('', ReasonText, ResponseText)
+                else
+                    Assert.IsTrue(ReasonText.StartsWith(StrSubstNo(CheckText(LanguageId), SkippedEntryNo)), ResponseText);
+            end;
+        end;
+        Initialize();
+    end;
+
+    local procedure ConnectAndGetSkipReason(EntryNo: Integer; LanguageId: Integer) ReasonText: Text
+    begin
+        ReasonText := ConnectAndGetReason(EntryNo, LanguageId, false);
+        Assert.AreNotEqual('', ReasonText, 'A skipped entry must have a reason.');
+    end;
+
+    local procedure ConnectAndGetReason(EntryNo: Integer; LanguageId: Integer; ExpectConnected: Boolean): Text
+    var
+        ResponseJson: JsonObject;
+        RequestJson: JsonObject;
+        EntryNos: JsonArray;
+        EntriesToken: JsonToken;
+        EntryToken: JsonToken;
+        ResponseText: Text;
+    begin
+        EntryNos.Add(EntryNo);
+        RequestJson.Add('entryNos', EntryNos);
+        ResponseJson := TestLib.Invoke(Enum::"Message Type ori"::"Subscription.Usage.ConnectSubscriptions", SupplierNoTok, RequestJson, false, LanguageId);
+        TestLib.AssertSuccess(ResponseJson);
+        ResponseJson.WriteTo(ResponseText);
+        ResponseJson.Get('entries', EntriesToken);
+        Assert.AreEqual(1, EntriesToken.AsArray().Count(), ResponseText);
+        EntriesToken.AsArray().Get(0, EntryToken);
+        Assert.AreEqual(ExpectConnected, TestLib.GetBoolean(EntryToken.AsObject(), 'connected'), ResponseText);
+        exit(TestLib.GetText(EntryToken.AsObject(), 'reason'));
+    end;
+
+    local procedure AssertStored(EntryNo: Integer; ExpectedStatus: Enum "Processing Status"; ExpectedReason: Text)
+    var
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+    begin
+        UsageDataSubscription.Get(EntryNo);
+        Assert.AreEqual(ExpectedStatus, UsageDataSubscription."Processing Status", 'The stored status must not be changed.');
+        Assert.AreEqual(CopyStr(ExpectedReason, 1, MaxStrLen(UsageDataSubscription."Reason (Preview)")), UsageDataSubscription."Reason (Preview)", 'The stored preview must not be changed.');
+        Assert.AreEqual(ExpectedReason, StoredReason(EntryNo), 'The stored reason must not be changed.');
+    end;
+
+    local procedure StoredReason(EntryNo: Integer) ReasonText: Text
+    var
+        UsageDataSubscription: Record "Usage Data Supp. Subscription";
+        ReasonStream: InStream;
+    begin
+        UsageDataSubscription.Get(EntryNo);
+        UsageDataSubscription.CalcFields(Reason);
+        if not UsageDataSubscription.Reason.HasValue() then
+            exit('');
+        UsageDataSubscription.Reason.CreateInStream(ReasonStream, TextEncoding::UTF8);
+        ReasonStream.ReadText(ReasonText);
+    end;
+
+    /// <summary>The item of the fixture Subscription, without any Subscription Package.</summary>
+    local procedure CreateFixtureItem()
+    var
+        Item: Record Item;
+    begin
+        Item.Init();
+        Item."No." := ItemNoTok;
+        Item.Insert(false);
+        Commit();
+    end;
+
+    local procedure NoLineText(LanguageId: Integer): Text
+    begin
+        if LanguageId = 1033 then
+            exit('Entry %1 was not connected: Subscription ''%2'' has no usage based Subscription Line that is free to connect.');
+        exit('Færsla %1 var ekki tengd: Áskriftin ''%2'' hefur enga notkunartengda áskriftarlínu sem er laus til tengingar.');
+    end;
+
+    local procedure CheckText(LanguageId: Integer): Text
+    begin
+        if LanguageId = 1033 then
+            exit('Entry %1 was not connected. Check that it names the right Subscription');
+        exit('Færsla %1 var ekki tengd. Athugaðu að hún vísi á rétta áskrift');
+    end;
+
+    local procedure ClearStatusText(LanguageId: Integer): Text
+    begin
+        if LanguageId = 1033 then
+            exit('clear Processing Status on the entry');
+        exit('Hreinsaðu síðan vinnslustöðu færslunnar');
+    end;
+
+    local procedure MarkerText(LanguageId: Integer): Text
+    begin
+        if LanguageId = 1033 then
+            exit('Message from Microsoft:');
+        exit('Skilaboð frá Microsoft:');
     end;
 
     /// <summary>AC03, AC06: a listed entry without a connect method is refused by name.</summary>
@@ -458,7 +729,10 @@ codeunit 95713 "Sub Usg Connect Tst ori"
         UsageDataGenericImport: Record "Usage Data Generic Import";
         UsageDataBilling: Record "Usage Data Billing";
         GenericImportSettings: Record "Generic Import Settings";
+        Item: Record Item;
     begin
+        Item.SetRange("No.", ItemNoTok);
+        Item.DeleteAll(false);
         UsageDataImport.SetRange("Supplier No.", SupplierNoTok);
         if UsageDataImport.FindSet() then
             repeat
@@ -527,7 +801,7 @@ codeunit 95713 "Sub Usg Connect Tst ori"
             TestLib.CreateSubscriptionHeader(HeaderNoTok);
             SubscriptionHeader.Get(HeaderNoTok);
             SubscriptionHeader.Type := SubscriptionHeader.Type::Item;
-            SubscriptionHeader."Source No." := 'XSBA38ITEM';
+            SubscriptionHeader."Source No." := ItemNoTok;
             SubscriptionHeader.Modify(false);
             TestLib.CreateCustomerContract(ContractNoTok, '');
         end;

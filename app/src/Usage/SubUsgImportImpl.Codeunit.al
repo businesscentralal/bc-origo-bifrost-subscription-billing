@@ -134,8 +134,8 @@ codeunit 10035053 "Sub Usg Import Impl ori" implements "Msg Interface ori", "Msg
     procedure GetNotes(var Notes: Text): Boolean
     begin
         Notes := ('The call commits the import and the blob before Microsoft''s step runs, and commits again before Process Imported Lines, so an error after that leaves ' +
-            'the import entry in place. An error answer includes usageDataImportEntryNo, importRetained true and a deletion or retry nextStep. A file that parses with row-level problems is still a success: check processingStatus and reason, and the import in the ' +
-            'client for row detail. The blob is stamped Import Status Ok with the hash of its data, as Microsoft''s own file import does, because the Create Imported Lines step reads only Ok blobs. ' +
+            'the import entry in place. An error answer includes usageDataImportEntryNo, importRetained true and a deletion or retry nextStep. A file that parses with row-level problems is still a success: check processingStatus and reason. ' +
+            'processingStatus is Error when the import or any of its lines is in Error, and reason is then the import''s own reason, else that of the first failed imported line, else that of the first failed billing line; see the import in the client for every row. The blob is stamped Import Status Ok with the hash of its data, as Microsoft''s own file import does, because the Create Imported Lines step reads only Ok blobs. ' +
             ContractParts.BooleanNote()).TrimEnd() +
             ' The example requires a supplier Data Exchange Definition for UTF-8 semicolon-separated text, one header row and CRLF (\r\n) line endings, including the final row. ' +
             'Its 16 columns, in order, are SubscriptionHeaderNo;CustomerId;CustomerName;SubscriptionId;SubscriptionName;SubscriptionStart;SubscriptionEnd;PeriodStart;PeriodEnd;ProductId;ProductName;Cost;Price;Quantity;CostAmount;Amount. ' +
@@ -216,6 +216,7 @@ codeunit 10035053 "Sub Usg Import Impl ori" implements "Msg Interface ori", "Msg
         ContentBase64: Text;
         RunProcessing: Boolean;
         ReasonText: Text;
+        ImportStatus: Enum "Processing Status";
     begin
         Argument.AssertIsLicensed();
         RequestJson := Argument.GetRequestJson();
@@ -289,15 +290,13 @@ codeunit 10035053 "Sub Usg Import Impl ori" implements "Msg Interface ori", "Msg
 
         UsageDataImport.Get(UsageDataImport."Entry No.");
 
-        ReasonText := '';
-        if UsageDataImport."Processing Status" = UsageDataImport."Processing Status"::Error then
-            ReasonText := UsageDataImport."Reason (Preview)";
+        ImportStatus := Helper.GetUsageImportOutcome(UsageDataImport, false, '', ReasonText);
 
         UsageDataGenericImport.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
 
         ResponseJson.Add('status', 'Success');
         ResponseJson.Add('usageDataImportEntryNo', UsageDataImport."Entry No.");
-        ResponseJson.Add('processingStatus', Helper.FormatProcessingStatus(UsageDataImport."Processing Status"));
+        ResponseJson.Add('processingStatus', Helper.FormatProcessingStatus(ImportStatus));
         ResponseJson.Add('reason', ReasonText);
         ResponseJson.Add('importedLineCount', UsageDataGenericImport.Count());
         Helper.RespondWithSuccess(Argument, ResponseJson);

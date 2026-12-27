@@ -425,6 +425,170 @@ codeunit 95777 "Sub Usage Tst ori"
         Assert.AreEqual(CustomerContract."No.", BillingLine."Subscription Contract No.", 'The Billing Line must belong to the contract.');
     end;
 
+    /// <summary>#215 AC1, AC2: an import whose supplier subscriptions are not linked is an Error with the first failed line's reason, from both types.</summary>
+    [Test]
+    procedure Scenario_215AC01AC02_UnlinkedImport_ReportsFirstLineReason_EN()
+    begin
+        AssertUnlinkedImportReported(1033);
+    end;
+
+    [Test]
+    procedure Scenario_215AC01AC02_UnlinkedImport_ReportsFirstLineReason_IS()
+    begin
+        AssertUnlinkedImportReported(1039);
+    end;
+
+    local procedure AssertUnlinkedImportReported(LanguageId: Integer)
+    var
+        UsageDataSupplier: Record "Usage Data Supplier";
+        UsageDataImport: Record "Usage Data Import";
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        CustomerContract: Record "Customer Subscription Contract";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Steps: JsonArray;
+        FirstId: Text[80];
+        SecondId: Text[80];
+        LineReason: Text;
+        SecondRow: Text;
+        ImportEntryNo: Integer;
+        PreviousLanguage: Integer;
+    begin
+        // [GIVEN] A file with two rows whose supplier subscriptions are not linked to a Subscription Line
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        CreateUsageBasedContract(CustomerContract, SubscriptionHeader, SubscriptionLine);
+        CreateGenericSupplier(UsageDataSupplier);
+        FirstId := CopyStr('XSUB215A-' + SubscriptionHeader."No.", 1, MaxStrLen(FirstId));
+        SecondId := CopyStr('XSUB215B-' + SubscriptionHeader."No.", 1, MaxStrLen(SecondId));
+        SecondRow := UsageFile(SubscriptionHeader."No.", CustomerContract."Sell-to Customer No.", SecondId, 4);
+        SecondRow := SecondRow.Substring(SecondRow.IndexOf('Amount' + LineEnd()) + 8);
+        RequestJson.Add('supplierNo', UsageDataSupplier."No.");
+        RequestJson.Add('content', UsageFile(SubscriptionHeader."No.", CustomerContract."Sell-to Customer No.", FirstId, 5) + SecondRow);
+        RequestJson.Add('runProcessing', true);
+
+        // [WHEN] ImportData imports and processes it
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.ImportData", RequestJson);
+
+        // [THEN] The call succeeds, and reports the error with the whole reason of the first failed line
+        TestLib.AssertSuccess(ResponseJson);
+        Assert.AreEqual(2, TestLibrary.ReadInteger(ResponseJson, 'importedLineCount'), TestLibrary.AsText(ResponseJson));
+        ImportEntryNo := TestLibrary.ReadInteger(ResponseJson, 'usageDataImportEntryNo');
+        LineReason := FirstLineReason(ImportEntryNo);
+        Assert.IsTrue(LineReason.ToLower().Contains(FirstId.ToLower()), 'The line reason must name the unlinked supplier subscription: ' + LineReason);
+        Assert.AreEqual('Error', TestLibrary.ReadText(ResponseJson, 'processingStatus'), TestLibrary.AsText(ResponseJson));
+        Assert.AreEqual(LineReason, TestLibrary.ReadText(ResponseJson, 'reason'), 'ImportData must return the first failed line''s reason.');
+        UsageDataImport.Get(ImportEntryNo);
+        Assert.AreNotEqual(Enum::"Processing Status"::Error, UsageDataImport."Processing Status", 'The reported error must come from the line; the stored import is not changed.');
+
+        // [WHEN] Process runs Process Imported Lines on the same import
+        Clear(RequestJson);
+        Steps.Add('ProcessImportedLines');
+        RequestJson.Add('usageDataImportEntryNo', ImportEntryNo);
+        RequestJson.Add('steps', Steps);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.Process", RequestJson);
+
+        // [THEN] The step is an Error with the same kind of reason
+        TestLib.AssertSuccess(ResponseJson);
+        AssertStep(ResponseJson, 0, 'Error', FirstLineReason(ImportEntryNo));
+        Assert.AreEqual('Error', TestLibrary.ReadText(ResponseJson, 'processingStatus'), TestLibrary.AsText(ResponseJson));
+
+        // [WHEN] Only the first supplier subscription is linked
+        LinkSupplierSubscription(UsageDataSupplier."No.", FirstId, SubscriptionLine);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.Process", RequestJson);
+
+        // [THEN] The reason is now that of the second line, the only failed one
+        LineReason := FirstLineReason(ImportEntryNo);
+        Assert.IsTrue(LineReason.ToLower().Contains(SecondId.ToLower()), 'The second line must be the failed one: ' + LineReason);
+        AssertStep(ResponseJson, 0, 'Error', LineReason);
+
+        // [WHEN] The failed row is removed and the default steps run
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", ImportEntryNo);
+        UsageDataGenericImport.SetRange("Processing Status", Enum::"Processing Status"::Error);
+        UsageDataGenericImport.DeleteAll(false);
+        Clear(RequestJson);
+        RequestJson.Add('usageDataImportEntryNo', ImportEntryNo);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.Process", RequestJson);
+
+        // [THEN] No step is in Error and every reason is empty
+        AssertStep(ResponseJson, 0, '', '');
+        AssertStep(ResponseJson, 1, '', '');
+        AssertStep(ResponseJson, 2, '', '');
+        Assert.AreNotEqual('Error', TestLibrary.ReadText(ResponseJson, 'processingStatus'), TestLibrary.AsText(ResponseJson));
+        GlobalLanguage(PreviousLanguage);
+    end;
+
+    /// <summary>#215 AC2: when Microsoft's codeunit itself fails and nothing is stored, the step is an Error with the caught error text.</summary>
+    [Test]
+    procedure Scenario_215AC02_NativeFailure_IsErrorWithCaughtText()
+    var
+        UsageDataImport: Record "Usage Data Import";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        Steps: JsonArray;
+        StepsToken: JsonToken;
+        StepToken: JsonToken;
+    begin
+        // [GIVEN] An import whose supplier does not exist, so Microsoft's dispatcher raises an error
+        UsageDataImport.Init();
+        UsageDataImport."Supplier No." := 'XS215NOSUPPLIER';
+        UsageDataImport.Insert(false);
+        Steps.Add('ProcessImportedLines');
+        RequestJson.Add('usageDataImportEntryNo', UsageDataImport."Entry No.");
+        RequestJson.Add('steps', Steps);
+
+        // [WHEN] The step runs
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.Process", RequestJson);
+
+        // [THEN] The failed run is not hidden behind the blank stored status
+        TestLib.AssertSuccess(ResponseJson);
+        ResponseJson.Get('steps', StepsToken);
+        StepsToken.AsArray().Get(0, StepToken);
+        Assert.AreEqual('Error', TestLibrary.ReadText(StepToken.AsObject(), 'status'), TestLibrary.AsText(ResponseJson));
+        Assert.IsTrue(TestLibrary.ReadText(StepToken.AsObject(), 'reason').Contains('XS215NOSUPPLIER'), TestLibrary.AsText(ResponseJson));
+        Assert.AreEqual('Error', TestLibrary.ReadText(ResponseJson, 'processingStatus'), TestLibrary.AsText(ResponseJson));
+        UsageDataImport.Get(UsageDataImport."Entry No.");
+        Assert.AreEqual(Enum::"Processing Status"::None, UsageDataImport."Processing Status", 'The stored status must stay as Microsoft left it.');
+        UsageDataImport.Delete(false);
+    end;
+
+    /// <summary>Checks one reported step; an empty status means any status but Error.</summary>
+    local procedure AssertStep(ResponseJson: JsonObject; Index: Integer; ExpectedStatus: Text; ExpectedReason: Text)
+    var
+        StepsToken: JsonToken;
+        StepToken: JsonToken;
+    begin
+        Assert.IsTrue(ResponseJson.Get('steps', StepsToken), 'Steps must be reported: ' + TestLibrary.AsText(ResponseJson));
+        StepsToken.AsArray().Get(Index, StepToken);
+        if ExpectedStatus = '' then
+            Assert.AreNotEqual('Error', TestLibrary.ReadText(StepToken.AsObject(), 'status'), TestLibrary.AsText(ResponseJson))
+        else
+            Assert.AreEqual(ExpectedStatus, TestLibrary.ReadText(StepToken.AsObject(), 'status'), TestLibrary.AsText(ResponseJson));
+        Assert.AreEqual(ExpectedReason, TestLibrary.ReadText(StepToken.AsObject(), 'reason'), TestLibrary.AsText(ResponseJson));
+    end;
+
+    local procedure FirstLineReason(ImportEntryNo: Integer) ReasonText: Text
+    var
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+        ReasonStream: InStream;
+    begin
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", ImportEntryNo);
+        UsageDataGenericImport.SetRange("Processing Status", Enum::"Processing Status"::Error);
+        Assert.IsTrue(UsageDataGenericImport.FindFirst(), 'An imported line must be in Error.');
+        UsageDataGenericImport.CalcFields(Reason);
+        UsageDataGenericImport.Reason.CreateInStream(ReasonStream, TextEncoding::UTF8);
+        ReasonStream.ReadText(ReasonText);
+        Assert.AreNotEqual('', ReasonText, 'Microsoft must store a reason on the failed line.');
+    end;
+
+    local procedure LineEnd() Result: Text[2]
+    begin
+        Result[1] := 13;
+        Result[2] := 10;
+    end;
+
     local procedure PrepareSupplierSubscriptionToConnect(SupplierNo: Code[20]; SupplierSubscriptionId: Text[80]; SubscriptionHeaderNo: Code[20]; var UsageDataSubscription: Record "Usage Data Supp. Subscription")
     var
         UsageDataSupplierReference: Record "Usage Data Supplier Reference";
