@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-26) - a missing table permission is answered, not raised (#218)
+
+- Codeunit 10035058 `Sub Helper ori`: the check that a billing template exists runs before the isolated write. A caller without read permission on Billing Template got a raised platform error there; the check is now skipped for that caller and the write answers `BusinessCentralError` with the missing permission. Applies to the six types that take `billingTemplateCode` as subject.
+- Codeunits `Sub Con PrvInvoice Impl ori` and `Sub Vend PrvInv Impl ori`: the same for a caller of the two invoice previews without read permission on Billing Line.
+- Codeunit 10035046 `Sub Bil CrDocs Impl ori`: the same in the confirmation count of `Billing.CreateDocuments`, which #217 made read Billing Template.
+- No permission is widened and no message contract changes.
+- Tests: codeunit 95738 `Sub Perm Refusal Tst ori` and test-only permission set 95739 `Sub Perm Refusal ori`. For 31 types a caller without the Business Central right is refused, the answer holds no record data and nothing is written; two types also in Icelandic. The same requests are sent with both rights as control. Test codeunit 95701 `Sub Bifrost Refusal Tst ori` calls the same 31 types with Microsoft's role `Sub. Billing Admin` and `BIFROST Read ori`: each call is refused at the handler of the type. It must run first in the session, so it takes the lowest number and `Sub Msg Type Tst ori` moves from 95701 to 95745.
+
 ### Fixed (2026-12-26) - usage types report that a line failed, and why (#215)
 
 - `Subscription.Usage.ImportData` returns `processingStatus` `Error` when the import, an imported line or a billing line of it is in Error. Before, only the import itself counted, and Microsoft leaves that at None when a line fails.

@@ -319,6 +319,9 @@ codeunit 10035058 "Sub Helper ori"
         Parts.GetSubjectKey(GetTypeName(Argument), SubjectKey, SubjectForm);
         if SubjectKey <> 'billingTemplateCode' then
             exit;
+        // This runs outside the isolated write. Without read permission the write itself answers with the missing permission.
+        if not BillingTemplate.ReadPermission() then
+            exit;
         Request := Argument.GetRequestJson();
         Received := GetText(Request, SubjectKey, false);
         if Argument.Subject <> '' then

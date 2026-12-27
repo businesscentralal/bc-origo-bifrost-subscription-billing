@@ -169,8 +169,12 @@ codeunit 10035044 "Sub Vend PrvInv Impl ori" implements "Msg Interface ori", "Ms
 
         ContractNo := Helper.GetSubjectOr(Argument.GetRequestJson(), 'contractNo', Argument, false);
         BillingLine.SetLoadFields("Entry No.");
-        if BillingLine.FindLast() then
-            WatermarkEntryNo := BillingLine."Entry No.";
+        if not BillingLine.ReadPermission() then
+            // The isolated run below answers with the missing permission, and there is nothing to clean up.
+            ContractNo := ''
+        else
+            if BillingLine.FindLast() then
+                WatermarkEntryNo := BillingLine."Entry No.";
 
         if not Codeunit.Run(Codeunit::"Sub Vend PrvInv Impl ori", Argument) then begin
             // The proposal commits internally, so a rolled-back failure can still leave rows
