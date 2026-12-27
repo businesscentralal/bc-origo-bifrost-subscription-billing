@@ -10,6 +10,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
+using System.Reflection;
 using System.Security.AccessControl;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
@@ -20,8 +21,8 @@ using System.Threading;
 /// Subscription types that had no such test, the refusal holds no record data, and nothing is written.
 /// The missing Business Central right is tested with live calls: a valid request for a seeded record through the public
 /// dispatcher. The control tests send the same requests with both rights, so a refusal can only come from the missing right.
-/// The missing Bifrost right is tested on the permission sets. Business Central checks execute on a codeunit only at its
-/// first use in a session, so a live call would depend on which tests ran before.
+/// The missing Bifrost right is tested with the same requests in codeunit 95701 "Sub Bifrost Refusal Tst ori",
+/// which uses the fixtures and checks of this codeunit.
 /// </summary>
 codeunit 95738 "Sub Perm Refusal Tst ori"
 {
@@ -100,7 +101,7 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
     end;
 
     /// <summary>
-    /// Case B, independent of test order: the Bifrost read set and Microsoft's Subscription Billing role grant execute on none
+    /// Case B on the permission sets: the Bifrost read set and Microsoft's Subscription Billing role grant execute on none
     /// of the 31 handlers, and the full Bifrost set grants each of them. The value of a type is the number of its handler.
     /// </summary>
     [Test]
@@ -252,6 +253,64 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         CheckNothingWritten(TypeName, Before, Failures);
     end;
 
+    /// <summary>Case B for a list of types: Business Central rights without the Bifrost right.</summary>
+    /// <param name="TypeNames">The types to call.</param>
+    internal procedure CheckBifrostRefusals(TypeNames: List of [Text])
+    var
+        NoParameters: JsonObject;
+        Failures: TextBuilder;
+        TypeName: Text;
+    begin
+        Initialize();
+        // The read set does not grant Foundation's own message processing either. It is used once with full rights here, so the
+        // refusals below come from the handler of each type and not from Foundation.
+        TestLib.AssertSuccess(TestLib.Invoke(Enum::"Message Type ori"::"Help.WhoAmI.Get", '', NoParameters, false));
+        foreach TypeName in TypeNames do
+            CheckBifrostRefusal(TypeName, Failures);
+        Assert.AreEqual('', Failures.ToText(), 'Every type must refuse a caller without the Bifrost right, show no record data and write nothing.');
+    end;
+
+    /// <summary>Case B: a caller with the Subscription Billing tables and only the Bifrost read set sends a valid request for a seeded record.</summary>
+    local procedure CheckBifrostRefusal(TypeName: Text; var Failures: TextBuilder)
+    var
+        Before: Dictionary of [Integer, Text];
+        MessageType: Enum "Message Type ori";
+        Request: JsonObject;
+        ErrorText: Text;
+        ShownText: Text;
+    begin
+        // [GIVEN] A valid request for a seeded record
+        MessageType := TypeByName(TypeName);
+        Seed(MessageType, Request);
+        TakeSnapshot(Before);
+
+        // [WHEN] The caller without the Bifrost right sends it
+        ErrorText := Call(MessageType, Request, SubscriptionBillingTok, BifrostReadTok, 0);
+
+        // [THEN] It is refused, as an Error answer with the keys of a refusal or as an error raised by the dispatcher
+        ShownText := ErrorText;
+        if ErrorText = AnsweredTok then begin
+            ShownText := AsText(Answer);
+            if ReadText(Answer, 'status') <> 'Error' then
+                AddFailure(Failures, TypeName, 'was not refused', ShownText);
+            CheckKeys(TypeName, Answer, Failures);
+        end;
+        // [THEN] The refusal names the handler of the type and shows no record data, and nothing is written
+        if not ShownText.Contains(HandlerName(MessageType)) then
+            AddFailure(Failures, TypeName, 'does not name its handler', ShownText);
+        CheckNoRecordData(TypeName, Request, ShownText, Failures);
+        CheckNothingWritten(TypeName, Before, Failures);
+    end;
+
+    /// <summary>The value of a type is the number of its handler.</summary>
+    local procedure HandlerName(MessageType: Enum "Message Type ori"): Text
+    var
+        AllObjWithCaption: Record AllObjWithCaption;
+    begin
+        AllObjWithCaption.Get(AllObjWithCaption."Object Type"::Codeunit, MessageType.AsInteger());
+        exit(AllObjWithCaption."Object Name");
+    end;
+
     local procedure CheckPermitted(TypeNames: List of [Text])
     var
         MessageType: Enum "Message Type ori";
@@ -331,7 +390,10 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         CheckNoRecordData(TypeName, Request, AnswerText, Failures);
     end;
 
-    /// <summary>Only the keys of a refusal are allowed, at every level; hint is Foundation's pointer to the help of the type.</summary>
+    /// <summary>
+    /// Only the keys of a refusal are allowed, at every level. Foundation adds hint to every error answer; it is allowed only
+    /// as the pointer to the help of the type, which holds nothing but the type name the caller sent.
+    /// </summary>
     local procedure CheckKeys(TypeName: Text; Json: JsonObject; var Failures: TextBuilder)
     var
         ErrorToken: JsonToken;
@@ -340,8 +402,11 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
     begin
         foreach KeyName in Json.Keys() do
             case KeyName of
-                'status', 'code', 'error', 'parameter', 'received', 'expected', 'nextStep', 'hint':
+                'status', 'code', 'error', 'parameter', 'received', 'expected', 'nextStep':
                     ;
+                'hint':
+                    if not IsHelpPointer(TypeName, ReadText(Json, KeyName)) then
+                        AddFailure(Failures, TypeName, 'has another hint than the pointer to its help', ReadText(Json, KeyName));
                 'errors':
                     begin
                         Json.Get(KeyName, Token);
@@ -351,6 +416,12 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
                 else
                     AddFailure(Failures, TypeName, 'answers with key', KeyName);
             end;
+    end;
+
+    /// <summary>Names the help type and the called type, and holds no digit, so no number, date or amount.</summary>
+    local procedure IsHelpPointer(TypeName: Text; HintText: Text): Boolean
+    begin
+        exit(HintText.Contains('"Help.Implementation.Get"') and HintText.Contains('"' + TypeName + '"') and (DelChr(HintText, '=', '0123456789') = HintText));
     end;
 
     /// <summary>No seeded value may be in the text unless the caller sent it.</summary>
@@ -962,7 +1033,9 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         Assert.AreEqual(31, Types.Count(), 'Issue #218 names 31 types.');
     end;
 
-    local procedure BillingTypes() Types: List of [Text]
+    /// <summary>The types of the group Billing.</summary>
+    /// <returns>The type names.</returns>
+    internal procedure BillingTypes() Types: List of [Text]
     begin
         Types.Add('Subscription.Billing.ClearProposal');
         Types.Add('Subscription.Billing.CreateDocuments');
@@ -972,7 +1045,9 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         Types.Add('Subscription.Billing.SetTemplateFilter');
     end;
 
-    local procedure CustomerContractTypes() Types: List of [Text]
+    /// <summary>The types of the group CustomerContract.</summary>
+    /// <returns>The type names.</returns>
+    internal procedure CustomerContractTypes() Types: List of [Text]
     begin
         Types.Add('Subscription.Contract.CreateInvoice');
         Types.Add('Subscription.Contract.GetLines');
@@ -982,7 +1057,9 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         Types.Add('Subscription.Contract.UpdateExchangeRates');
     end;
 
-    local procedure VendorContractTypes() Types: List of [Text]
+    /// <summary>The types of the group VendorContract.</summary>
+    /// <returns>The type names.</returns>
+    internal procedure VendorContractTypes() Types: List of [Text]
     begin
         Types.Add('Subscription.VendorContract.AddLinesToInvoice');
         Types.Add('Subscription.VendorContract.CreateInvoice');
@@ -990,7 +1067,9 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         Types.Add('Subscription.VendorContract.PreviewInvoice');
     end;
 
-    local procedure UsageTypes() Types: List of [Text]
+    /// <summary>The types of the group Usage.</summary>
+    /// <returns>The type names.</returns>
+    internal procedure UsageTypes() Types: List of [Text]
     begin
         Types.Add('Subscription.Usage.ConnectSubscriptions');
         Types.Add('Subscription.Usage.DeleteData');
@@ -999,7 +1078,9 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         Types.Add('Subscription.Usage.Process');
     end;
 
-    local procedure PriceUpdateAndRenewalTypes() Types: List of [Text]
+    /// <summary>The types of the group PriceUpdateAndRenewal.</summary>
+    /// <returns>The type names.</returns>
+    internal procedure PriceUpdateAndRenewalTypes() Types: List of [Text]
     begin
         Types.Add('Subscription.PriceUpdate.CreateProposal');
         Types.Add('Subscription.PriceUpdate.Perform');
@@ -1008,7 +1089,9 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         Types.Add('Subscription.Renewal.Extend');
     end;
 
-    local procedure LineImportDeferralAnalysisTypes() Types: List of [Text]
+    /// <summary>The types of the group LineImportDeferralAnalysis.</summary>
+    /// <returns>The type names.</returns>
+    internal procedure LineImportDeferralAnalysisTypes() Types: List of [Text]
     begin
         Types.Add('Subscription.Analysis.Recalculate');
         Types.Add('Subscription.Deferral.Release');

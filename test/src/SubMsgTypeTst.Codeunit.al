@@ -12,7 +12,7 @@ using System.TestLibraries.Utilities;
 /// discovery surface depends on, and they hold without subscription contracts in the company.
 /// The enabled check seeds one number series, because an unconfigured company hides the types (#98).
 /// </summary>
-codeunit 95701 "Sub Msg Type Tst ori"
+codeunit 95745 "Sub Msg Type Tst ori"
 {
     Subtype = Test;
     TestPermissions = Disabled;

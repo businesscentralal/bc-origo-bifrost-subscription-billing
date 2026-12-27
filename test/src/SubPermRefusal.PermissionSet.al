@@ -14,6 +14,7 @@ permissionset 95739 "Sub Perm Refusal ori"
 
     Permissions =
         codeunit "Library Assert" = X,
+        codeunit "Sub Bifrost Refusal Tst ori" = X,
         codeunit "Sub Perm Refusal Tst ori" = X,
         codeunit "Sub Test Lib ori" = X;
 }
