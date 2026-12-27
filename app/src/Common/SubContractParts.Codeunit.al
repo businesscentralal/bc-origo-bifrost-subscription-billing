@@ -1365,11 +1365,20 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The parameter ''subscriptionLineEndDate'' (%1) must not be before the resolved subscription line start date (%2).', 'The supplied end date is before the explicit start date or a default start date of an included package line. No lines are created.', 'Send subscriptionLineEndDate on or after every included line''s start date, or omit it for an open-ended line.');
                 end;
             'Subscription.Contract.CreateInvoice', 'Subscription.Contract.PreviewInvoice':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
+                begin
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
+                    AddUnitOfMeasureErrors(Errors);
+                end;
             'Subscription.VendorContract.CreateInvoice':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
+                begin
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
+                    AddUnitOfMeasureErrors(Errors);
+                end;
             'Subscription.VendorContract.PreviewInvoice':
-                AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
+                begin
+                    AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
+                    AddUnitOfMeasureErrors(Errors);
+                end;
             'Subscription.Billing.CreateDocuments':
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'You can create documents only for one type of partner at a time. Billing Template ''%1'' currently has both customer and vendor proposal lines pending.', 'The template''s unbilled proposal lines mix customers and vendors.', 'Clear the lines of one partner type, or split them over two templates.');
@@ -1430,6 +1439,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'Subscription Line %1 belongs to a vendor contract of another vendor than ''%2'', ...', 'A listed line is on a contract of another vendor.', 'List only lines of the invoice''s vendor.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Subscription Line %1 cannot be added: ...', 'A listed line is not a vendor contract line, is closed, or is already on a billing line.', 'List only open vendor contract lines without a pending billing line.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Contract ''%1'' has %2 pending billing line(s) with no billing template assigned. This request would also include those lines.', 'Another contract (for AddLinesToInvoice: any contract) has template-less billing proposal lines that are not on a document yet. The first blocking contract is named with its own line count, followed by how many more contracts are blocked.', 'Clear the named contract''s proposal with Subscription.Billing.ClearProposal and contractNo (or create its documents), then resend the same request.');
+                    AddUnitOfMeasureErrors(Errors);
                 end;
             'Subscription.Usage.DeleteData':
                 begin
@@ -1535,6 +1545,12 @@ codeunit 10035075 "Sub Contract Parts ori"
     local procedure AddNotFoundError(var Errors: JsonArray; ErrorText: Text; When: Text)
     begin
         AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, ErrorText, When, 'Use an existing number or code.');
+    end;
+
+    local procedure AddUnitOfMeasureErrors(var Errors: JsonArray)
+    begin
+        AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Subscription %1 has no Unit of Measure, so item %2 cannot be invoiced.', 'A line that would be billed belongs to an item Subscription with an empty Unit of Measure. The first Subscription is named, followed by how many others have the same fault. Nothing is written.', 'Fill in Unit of Measure on the Subscription with a unit that the invoicing item has, then send the same request again. When the items share no unit, nextStep says which item needs one.');
+        AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Subscription %1 has Unit of Measure %2, which item %3 does not have, so the item cannot be invoiced.', 'The invoicing item of a line that would be billed (Invoicing Item No. of the Subscription Line, or else Source No. of the Subscription) does not have the unit. Nothing is written.', 'Add the unit to the item, or choose a unit on the Subscription that the item has, then send the same request again.');
     end;
 
     local procedure AddTypedError(var Errors: JsonArray; ErrorCode: Enum "Bifrost Error Code ori"; ErrorText: Text; When: Text; Fix: Text)

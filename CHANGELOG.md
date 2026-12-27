@@ -10,6 +10,20 @@
 - Help: one error entry for each case, `rolledBack` is described, and the notes and effect no longer say that every document is always committed as it is created.
 - Tests: new codeunit 95747 `Sub CrDocs Empty Tst ori` and test-only permission set 95746 `Sub CrDocs Empty ori`.
 
+### Fixed (2026-12-27) - what the read-only Bifröst set does not stop (#226)
+
+- The comments of `BIFROST SubBRead ori` (10035064) and `BIFROST SubBil ori` (10035062), the README and the setup help page (en-US and is-IS) now say that a user who also has a set granting execute on all codeunits (Microsoft's D365 sets such as `D365 BUS FULL ACCESS`, or `BIFROST API ori`) can run the message types that change data, on data the user has rights to change in Business Central. The comment in `BIFROST SubBRead ori` said that such a user could not. Posting still needs `BIFROST SubPost ori`.
+- The README and the setup help page say how an administrator stops a user: **Disabled Message Types** on the user's Bifröst group.
+- No permission, message type or object ID changes.
+### Fixed (2026-12-27) - an invoice preview refuses a Subscription whose unit cannot be invoiced (#222)
+
+- `Contract.PreviewInvoice`, `Contract.CreateInvoice`, `VendorContract.PreviewInvoice`, `VendorContract.CreateInvoice` (`parameter` `contractNo`) and `VendorContract.AddLinesToInvoice` (`parameter` `purchaseInvoiceNo`) answer `PreconditionFailed` when a line to be billed belongs to an item Subscription whose Unit of Measure is empty or missing on the invoicing item. Before, the previews answered Success with an amount, and the others gave Business Central's raw `BusinessCentralError`. Nothing is written.
+- The text names the first Subscription and item in Microsoft's order and counts the other Subscriptions with the fault. `nextStep` depends on whether the invoicing item is the source item and whether the two share a unit.
+- Only lines that Business Central would really bill are checked: not an ended line, a line with a billing line, a usage-based line without unbilled usage, or a line whose billing period ends before its Next Billing Date. The contract's own pending lines without a Billing Template are checked too when a line is due.
+- The two previews now also read Item Unit of Measure, so a caller needs read permission on it.
+- Codeunit `Sub Helper ori` (internal): new `AssertInvoicingUnits`. The help of the five types lists the two errors.
+- Tests: new codeunit 95744 `Sub Invoicing Unit Tst ori` (1033 and 1039).
+
 ### Fixed (2026-12-26) - a missing table permission is answered, not raised (#218)
 
 - Codeunit 10035058 `Sub Helper ori`: the check that a billing template exists runs before the isolated write. A caller without read permission on Billing Template got a raised platform error there; the check is now skipped for that caller and the write answers `BusinessCentralError` with the missing permission. Applies to the six types that take `billingTemplateCode` as subject.

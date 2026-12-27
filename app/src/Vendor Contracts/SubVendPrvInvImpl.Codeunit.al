@@ -262,6 +262,8 @@ codeunit 10035044 "Sub Vend PrvInv Impl ori" implements "Msg Interface ori", "Ms
             exit;
         end;
 
+        Helper.AssertInvoicingUnits(TempSubscriptionLine, Enum::"Service Partner"::Vendor, ContractNo, BillingToDate, 'contractNo', ContractNo);
+
         BillingLine.Reset();
         if BillingLine.FindLast() then
             WatermarkEntryNo := BillingLine."Entry No."
