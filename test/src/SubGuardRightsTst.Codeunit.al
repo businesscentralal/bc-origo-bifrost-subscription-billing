@@ -1,4 +1,4 @@
-namespace Origo.Bifrost.SubscriptionBilling.Test;
+﻿namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
@@ -13,8 +13,8 @@ using System.TestLibraries.Utilities;
 /// <summary>
 /// Issue #228: Business Central runs an automatic subscriber with the rights of the caller, so a subscriber on
 /// Foundation's Message Argument must be executable by a user who has no permission set of this app.
-/// The test permission mock does not enforce execute on a codeunit, so the two tests with a reduced caller show
-/// the behaviour of the write and the guard but do not fail without the properties; Scenario_228AC03 does.
+/// The test role grants execute on every codeunit except those of the excluded set of this app, so without the
+/// inherent properties Scenario_228AC01 and AC02 fail on the subscriber, and Scenario_228AC03 on its metadata.
 /// </summary>
 codeunit 95798 "Sub Guard Rights Tst ori"
 {

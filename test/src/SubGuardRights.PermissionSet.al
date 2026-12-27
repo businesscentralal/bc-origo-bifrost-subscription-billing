@@ -1,12 +1,13 @@
-namespace Origo.Bifrost.SubscriptionBilling.Test;
+﻿namespace Origo.Bifrost.SubscriptionBilling.Test;
 
 using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
+using System.Diagnostics;
 using System.TestLibraries.Utilities;
 
 /// <summary>
 /// The caller of the tests of issue #228: Foundation's full role without the set this app adds to it, one unrelated
-/// table and the test codeunits. It grants nothing of Bifrost Subscription Billing and is never a product role.
+/// table, indirect read of the Change Log setup and execute on codeunits. It grants nothing of Bifrost Subscription Billing and is never a product role.
 /// </summary>
 permissionset 95799 "Sub Guard Rights ori"
 {
@@ -19,7 +20,8 @@ permissionset 95799 "Sub Guard Rights ori"
     Permissions =
         tabledata "Sub MCP Fixture ori" = RIMD,
         table "Sub MCP Fixture ori" = X,
-        codeunit "Library Assert" = X,
-        codeunit "Sub Guard Rights Tst ori" = X,
-        codeunit "Sub Test Lib ori" = X;
+        tabledata "Change Log Setup" = r,
+        tabledata "Change Log Setup (Table)" = r,
+        tabledata "Change Log Setup (Field)" = r,
+        codeunit * = X;
 }
