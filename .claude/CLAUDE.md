@@ -36,7 +36,7 @@ App:
   `Sub PU Price Update Mgt ori`, `Sub PU Calc Base By Perc ori`, `Sub PU Price By Percent ori`,
   `Sub PU Recent Item Price ori`, `Sub PU Process Price Upd ori`, `Sub PU Line Mgt ori` (plus the interface
   `Sub PU Contract Price Upd ori`, which has no id)
-- 10035082 codeunit `Sub Con Ccy Restrict ori` (#51; Foundation field-restriction subscriber for contract Currency Code)
+- 10035082 codeunit `Sub Con Ccy Restrict ori` (#51; Foundation field-restriction subscriber for contract Currency Code; #233: open in setup mode, refused there on contracts with lines)
 - 10035083 table `Sub Posting ori`, 10035084 codeunit `Sub Posting Gate ori` (#52)
 - 10035073 codeunit `Sub Con Merge Impl ori` and enum value `Subscription.Contract.MergeLines` (#50)
 - 10035074 codeunit `Sub Con Merge Mgt ori` (Microsoft merge copy, #50)
@@ -84,6 +84,7 @@ Tests:
 - 95735 `Sub Fixture Clean Tst ori`, 95736 `Sub Fixture Run ori` (#208; fixtures leave a used company unchanged)
 - 95738 `Sub Perm Refusal Tst ori`, permission set 95739 `Sub Perm Refusal ori` (#218; callers without the Business Central or Bifrost right are refused by 31 types; 95701 makes the calls without the Bifrost right)
 - 95744 `Sub Invoicing Unit Tst ori` (#222; unit of measure refusal of the five invoice types, 1033 and 1039)
+- 95748 `Sub Setup Mode Lib ori` (sends a message inside a prepared setup mode window and restores it), 95749 `Sub Con Ccy Setup Tst ori`, permission set 95752 `Sub Ccy Setup ori`, enum 95753 `Sub Setup Mode State ori` (#233)
 - Free: 95737, 95746-95749, 95752-95757, 95760-95764, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799 (also check open sibling PRs)
 - Free: 95737, 95746-95749, 95752-95757, 95760-95766, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799
 - Free: 95737, 95746-95766, 95769, 95781-95799

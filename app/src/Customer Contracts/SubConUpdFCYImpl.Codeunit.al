@@ -152,8 +152,8 @@ codeunit 10035041 "Sub Con UpdFCY Impl ori" implements "Msg Interface ori", "Msg
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := ('Microsoft''s own update cannot be called from outside Business Central. Data.Records.Set refuses Currency Code on a subscription contract, because Microsoft''s validation would ' +
-            'recalculate the lines with a currency factor of zero when the exchange rate page cannot open. This type rebuilds Microsoft''s steps instead. ' +
+        Notes := ('Microsoft''s own update cannot be called from outside Business Central. Data.Records.Set refuses Currency Code on a subscription contract, except in Setup Mode, ' +
+            'where it can be set before the contract has lines, or blanked. Business Central asks for the exchange rate on a page, and without that page the amounts of the lines would be wrong. This type rebuilds Microsoft''s steps instead. ' +
             'Each line is saved with its modify trigger, which flags its billing lines Update Required and archives the old ' +
             'amounts, as Microsoft does. A line whose contract line is closed is skipped and counted under linesSkipped, because Business Central does not allow ' +
             'such a line to be changed. currencyFactor is the factor Business Central stores: foreign currency per unit of local currency. Running the type again ' +
