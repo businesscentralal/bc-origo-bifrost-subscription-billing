@@ -11,11 +11,17 @@
 - The notes of `Subscription.Contract.UpdateExchangeRates`, the README and `docs/microsoft-dependencies.md` state the new rule.
 - Tests: codeunits 95749 `Sub Con Ccy Setup Tst ori` and 95748 `Sub Setup Mode Lib ori`, permission set 95752 `Sub Ccy Setup ori` and enum 95753 `Sub Setup Mode State ori`. No new app object IDs.
 
+### Fixed (2026-12-27) - the currency guard runs for a user without the app's permission sets (#228)
+
+- Codeunit 10035082 `Sub Con Ccy Restrict ori`: `InherentPermissions = X` and `InherentEntitlements = X`. Its subscribers on Foundation's `Message Argument ori` run with the caller's rights, so a user without this app's permission sets could get "the current permissions prevented the action" on writes and field-help calls for unrelated tables. The guard refuses the same fields as before; no permission set changes and no data access is widened.
+- Tests: codeunit 95798 `Sub Guard Rights Tst ori` and test-only permission set 95799 `Sub Guard Rights ori`.
+
 ### Fixed (2026-12-27) - what the read-only Bifröst set does not stop (#226)
 
 - The comments of `BIFROST SubBRead ori` (10035064) and `BIFROST SubBil ori` (10035062), the README and the setup help page (en-US and is-IS) now say that a user who also has a set granting execute on all codeunits (Microsoft's D365 sets such as `D365 BUS FULL ACCESS`, or `BIFROST API ori`) can run the message types that change data, on data the user has rights to change in Business Central. The comment in `BIFROST SubBRead ori` said that such a user could not. Posting still needs `BIFROST SubPost ori`.
 - The README and the setup help page say how an administrator stops a user: **Disabled Message Types** on the user's Bifröst group.
 - No permission, message type or object ID changes.
+
 ### Fixed (2026-12-27) - an invoice preview refuses a Subscription whose unit cannot be invoiced (#222)
 
 - `Contract.PreviewInvoice`, `Contract.CreateInvoice`, `VendorContract.PreviewInvoice`, `VendorContract.CreateInvoice` (`parameter` `contractNo`) and `VendorContract.AddLinesToInvoice` (`parameter` `purchaseInvoiceNo`) answer `PreconditionFailed` when a line to be billed belongs to an item Subscription whose Unit of Measure is empty or missing on the invoicing item. Before, the previews answered Success with an amount, and the others gave Business Central's raw `BusinessCentralError`. Nothing is written.
