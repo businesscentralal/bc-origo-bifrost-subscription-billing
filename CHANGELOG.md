@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-28) - setup mode opens Currency Code on subscription contracts (#233)
+
+- While Foundation's setup mode is active and the calling session source was approved in that window, `Data.Records.Set` writes Currency Code on Customer Subscription Contract and Vendor Subscription Contract. Set the currency first, then add the lines. Outside setup mode, with an expired window or with a source approved only before the window, the field is refused as before, with `PermissionDenied` and the same hint. A Field Access row that closes the field still closes it.
+- On a contract that has lines, setup mode allows a blank code, and the lines go back to their local currency amounts. Another code is refused with `BusinessCentralError` and a translated text, because Business Central asks for the exchange rate on a page and the lines would otherwise get wrong amounts with an answer of Success. On a vendor contract the code it already has is refused too, because Microsoft's validation then resets the lines to local currency; on a customer contract the same code changes nothing and is allowed.
+- Business Central also validates Currency Code when Bill-to Customer No. or Pay-to Vendor No. is written. In setup mode such a write is therefore refused, under the same conditions, on a contract that has lines. The customer contract is checked when Bill-to Customer No. is validated, because Microsoft saves the contract before it validates the currency when the default dimensions of the new customer differ. The contract card and everything outside setup mode are not affected.
+- Codeunit 10035082 `Sub Con Ccy Restrict ori`: checks `Bifrost Setup Mode ori`.`IsActive()`, subscribes to the validation of Currency Code on both contract tables and of Bill-to Customer No. on the customer contract, and adds the app's lines to the setup mode scope text (en-US and is-IS). It has inherent execute rights, because the validation also runs for users without a Bifröst permission set.
+- The notes of `Subscription.Contract.UpdateExchangeRates`, the README and `docs/microsoft-dependencies.md` state the new rule.
+- Tests: codeunits 95749 `Sub Con Ccy Setup Tst ori` and 95748 `Sub Setup Mode Lib ori`, permission set 95752 `Sub Ccy Setup ori` and enum 95753 `Sub Setup Mode State ori`. No new app object IDs. The two tests that validate the currency outside any message approve another source than `XSBA`, because an earlier test codeunit of the same session can leave an `XSBA` message registered as running.
+
 ### Fixed (2026-12-27) - the currency guard runs for a user without the app's permission sets (#228)
 
 - Codeunit 10035082 `Sub Con Ccy Restrict ori`: `InherentPermissions = X` and `InherentEntitlements = X`. Its subscribers on Foundation's `Message Argument ori` run with the caller's rights, so a user without this app's permission sets could get "the current permissions prevented the action" on writes and field-help calls for unrelated tables. The guard refuses the same fields as before; no permission set changes and no data access is widened.

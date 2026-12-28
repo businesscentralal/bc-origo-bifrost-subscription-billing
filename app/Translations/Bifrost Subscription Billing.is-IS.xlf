@@ -549,11 +549,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Setja síu á reikningssniðmát: sannreynir og vistar samningssíuna sem ákveður hvaða samninga Subscription.Billing.CreateProposal reikningsfærir fyrir sniðmátið. Skrifar eingöngu sniðmátið. Fyrir verðuppfærslusniðmát skal nota Subscription.PriceUpdate.SetTemplateFilter.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil SetFilter Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1123923673 - NamedType 1358290572" size-unit="char" translate="yes" xml:space="preserve">
+          <source>This write would set Currency Code %1 on Subscription Contract %2, which already has lines, and the amounts of the lines would be wrong. Set the currency before the lines are added, or change it on the contract card.</source>
+          <target>Þessi skráning myndi setja gjaldmiðilskóðann %1 á áskriftarsamning %2, sem er þegar með línur, og upphæðir línanna yrðu rangar. Settu gjaldmiðilinn áður en línunum er bætt við eða breyttu honum á samningsspjaldinu.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = currency code, %2 = contract number||is-IS=Þessi skráning myndi setja gjaldmiðilskóðann %1 á áskriftarsamning %2, sem er þegar með línur, og upphæðir línanna yrðu rangar. Settu gjaldmiðilinn áður en línunum er bætt við eða breyttu honum á samningsspjaldinu.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con Ccy Restrict ori - NamedType ContractHasLinesErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1123923673 - NamedType 1766126403" size-unit="char" translate="yes" xml:space="preserve">
           <source>Change Currency Code on the subscription contract card, which asks for the exchange rate. Subscription.Contract.UpdateExchangeRates recalculates the lines of a contract in the currency it already has.</source>
           <target>Breyttu gjaldmiðilskóðanum á spjaldi áskriftarsamningsins, sem biður um gengið. Subscription.Contract.UpdateExchangeRates endurreiknar línur samnings í þeim gjaldmiðli sem hann hefur þegar.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Breyttu gjaldmiðilskóðanum á spjaldi áskriftarsamningsins, sem biður um gengið. Subscription.Contract.UpdateExchangeRates endurreiknar línur samnings í þeim gjaldmiðli sem hann hefur þegar.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con Ccy Restrict ori - NamedType CurrencyCodeHintTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1123923673 - NamedType 1910414138" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Subscription Billing: Currency Code on Customer Subscription Contract and Vendor Subscription Contract opens for contracts without lines. A contract that has lines keeps its currency, except that it can be blanked.</source>
+          <target>Áskriftareikningagerð: Gjaldmiðilskóði á áskriftarsamningum viðskiptavina og lánardrottna opnast fyrir samninga án lína. Samningur sem er með línur heldur gjaldmiðli sínum, nema að hægt er að tæma reitinn.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Áskriftareikningagerð: Gjaldmiðilskóði á áskriftarsamningum viðskiptavina og lánardrottna opnast fyrir samninga án lína. Samningur sem er með línur heldur gjaldmiðli sínum, nema að hægt er að tæma reitinn.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Con Ccy Restrict ori - NamedType SetupModeScopeTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 1511352918 - NamedType 2424113080" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Customer Subscription Contract '%1' does not exist.</source>

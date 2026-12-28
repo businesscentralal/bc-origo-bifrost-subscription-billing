@@ -18,8 +18,11 @@ Anything a plain read or a plain write already covers is deliberately not here; 
 created (`Subscription.Billing.ClearProposal`, `Subscription.Billing.DeleteDocuments`,
 `Subscription.Usage.DeleteData`) or remove a line or an assignment; ending a subscription itself is
 still an end date or a closed flag, not a hard delete. Currency Code on customer and vendor
-subscription contracts is closed to `Data.Records.Set`, because Microsoft's validation recalculates
-the lines with a currency factor of zero when its exchange rate page cannot open.
+subscription contracts is closed to `Data.Records.Set`, because Microsoft's validation needs its
+exchange rate page to give the lines correct amounts. In Foundation's Setup Mode the field opens, so
+that a take-over can set the currency before the lines are added. On a contract that has lines it can
+then only be blanked; another code is refused, also when a new Bill-to Customer No. or Pay-to Vendor No.
+brings it.
 
 ### Message types
 

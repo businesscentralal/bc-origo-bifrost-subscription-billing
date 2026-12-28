@@ -36,7 +36,7 @@ App:
   `Sub PU Price Update Mgt ori`, `Sub PU Calc Base By Perc ori`, `Sub PU Price By Percent ori`,
   `Sub PU Recent Item Price ori`, `Sub PU Process Price Upd ori`, `Sub PU Line Mgt ori` (plus the interface
   `Sub PU Contract Price Upd ori`, which has no id)
-- 10035082 codeunit `Sub Con Ccy Restrict ori` (#51; Foundation field-restriction subscriber for contract Currency Code)
+- 10035082 codeunit `Sub Con Ccy Restrict ori` (#51; Foundation field-restriction subscriber for contract Currency Code; #233: open in setup mode, refused there on contracts with lines)
 - 10035083 table `Sub Posting ori`, 10035084 codeunit `Sub Posting Gate ori` (#52)
 - 10035073 codeunit `Sub Con Merge Impl ori` and enum value `Subscription.Contract.MergeLines` (#50)
 - 10035074 codeunit `Sub Con Merge Mgt ori` (Microsoft merge copy, #50)
@@ -85,8 +85,10 @@ Tests:
 - 95738 `Sub Perm Refusal Tst ori`, permission set 95739 `Sub Perm Refusal ori` (#218; callers without the Business Central or Bifrost right are refused by 31 types; 95701 makes the calls without the Bifrost right)
 - 95744 `Sub Invoicing Unit Tst ori` (#222; unit of measure refusal of the five invoice types, 1033 and 1039)
 - 95747 `Sub CrDocs Empty Tst ori`, permission set 95746 `Sub CrDocs Empty ori` (#221; a failed CreateDocuments run without documents, 1033 and 1039)
+- 95748 `Sub Setup Mode Lib ori` (sends a message inside a prepared setup mode window and restores it), 95749 `Sub Con Ccy Setup Tst ori`, permission set 95752 `Sub Ccy Setup ori`, enum 95753 `Sub Setup Mode State ori` (#233)
 - 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
-- Free: 95748-95749, 95752-95757, 95760-95764, 95782-95785, 95787-95789, 95792-95794, 95798-95799 (also check open sibling PRs)
+- 95798 `Sub Guard Rights Tst ori`, permission set 95799 `Sub Guard Rights ori` (#228)
+- Free: 95754-95757, 95760-95764, 95782-95785, 95787-95789, 95792-95794 (also check open sibling PRs)
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**
