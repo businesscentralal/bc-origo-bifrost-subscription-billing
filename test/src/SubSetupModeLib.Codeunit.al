@@ -7,7 +7,8 @@ using System.TestLibraries.Utilities;
 
 /// <summary>
 /// #233: runs one action while Foundation's setup mode is in a prepared state for the test user and the source XSBA, and
-/// puts the earlier state back before it returns or raises, also when the action fails.
+/// puts the earlier state back before it returns or raises, also when the action fails. The action outside any message
+/// runs with another approved source, see ValidateVendorCurrencyOutsideMessage.
 /// Foundation's facade is read-only and its internals are visible only to its own test app, so the helper writes what
 /// Foundation's IsActiveForSource reads: the window on Bifrost Setup and the approval row, the latter through RecordRef
 /// because that table is internal.
@@ -45,7 +46,9 @@ codeunit 95748 "Sub Setup Mode Lib ori"
         SavedApprovalFlag: Boolean;
         SavedApprovalUntil: DateTime;
         SavedApprovedAt: DateTime;
+        ApprovalSource: Text[250];
         SourceTok: Label 'XSBA', Locked = true;
+        OtherSourceTok: Label 'XSBA-OTHER', Locked = true;
 
     /// <summary>Runs the dispatched messages with these two roles only. The test function must have restrictive permissions.</summary>
     /// <param name="TestRole">The role with Foundation's rights.</param>
@@ -81,18 +84,25 @@ codeunit 95748 "Sub Setup Mode Lib ori"
         Request.Add('data', Data);
         RequestLanguage := LanguageId;
         ValidateContractNo := '';
+        ApprovalSource := SourceTok;
         CoverByChangeLog(TableNo);
         RunInState(State);
         exit(Response);
     end;
 
     /// <summary>Validates Currency Code on a vendor contract as the contract card does, outside any message, in an open window.</summary>
+    /// <remarks>
+    /// The approval is for a source that sends nothing. An earlier test codeunit of the same session can leave a message of
+    /// XSBA registered as running in Foundation, when its error passes through the dispatcher (OmitCommit), as in
+    /// codeunit 95723. With an approval for XSBA this action would then count as part of that message.
+    /// </remarks>
     /// <param name="ContractNo">The contract.</param>
     /// <param name="CurrencyCode">The code to validate.</param>
     procedure ValidateVendorCurrencyOutsideMessage(ContractNo: Code[20]; CurrencyCode: Code[10])
     begin
         ValidateContractNo := ContractNo;
         ValidateCurrencyCode := CurrencyCode;
+        ApprovalSource := OtherSourceTok;
         RunInState(Enum::"Sub Setup Mode State ori"::Active);
     end;
 
@@ -194,7 +204,7 @@ codeunit 95748 "Sub Setup Mode Lib ori"
         if not Exists then begin
             Approval.Init();
             Approval.Field(UserFieldNo()).Value := UserSecurityId();
-            Approval.Field(SourceFieldNo()).Value := SourceTok;
+            Approval.Field(SourceFieldNo()).Value := ApprovalSource;
         end;
         Approval.Field(ApprovedAtFieldNo()).Value := ApprovedAt;
         Approval.Field(SetupModeFieldNo()).Value := SetupFlag;
@@ -239,7 +249,7 @@ codeunit 95748 "Sub Setup Mode Lib ori"
         Clear(Approval);
         Approval.Open(ApprovedSourceTableNo());
         Approval.Field(UserFieldNo()).SetRange(UserSecurityId());
-        Approval.Field(SourceFieldNo()).SetRange(SourceTok);
+        Approval.Field(SourceFieldNo()).SetRange(ApprovalSource);
         exit(Approval.FindFirst());
     end;
 

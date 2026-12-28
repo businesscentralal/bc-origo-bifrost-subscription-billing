@@ -9,7 +9,7 @@
 - Business Central also validates Currency Code when Bill-to Customer No. or Pay-to Vendor No. is written. In setup mode such a write is therefore refused, under the same conditions, on a contract that has lines. The customer contract is checked when Bill-to Customer No. is validated, because Microsoft saves the contract before it validates the currency when the default dimensions of the new customer differ. The contract card and everything outside setup mode are not affected.
 - Codeunit 10035082 `Sub Con Ccy Restrict ori`: checks `Bifrost Setup Mode ori`.`IsActive()`, subscribes to the validation of Currency Code on both contract tables and of Bill-to Customer No. on the customer contract, and adds the app's lines to the setup mode scope text (en-US and is-IS). It has inherent execute rights, because the validation also runs for users without a Bifröst permission set.
 - The notes of `Subscription.Contract.UpdateExchangeRates`, the README and `docs/microsoft-dependencies.md` state the new rule.
-- Tests: codeunits 95749 `Sub Con Ccy Setup Tst ori` and 95748 `Sub Setup Mode Lib ori`, permission set 95752 `Sub Ccy Setup ori` and enum 95753 `Sub Setup Mode State ori`. No new app object IDs.
+- Tests: codeunits 95749 `Sub Con Ccy Setup Tst ori` and 95748 `Sub Setup Mode Lib ori`, permission set 95752 `Sub Ccy Setup ori` and enum 95753 `Sub Setup Mode State ori`. No new app object IDs. The two tests that validate the currency outside any message approve another source than `XSBA`, because an earlier test codeunit of the same session can leave an `XSBA` message registered as running.
 
 ### Fixed (2026-12-27) - the currency guard runs for a user without the app's permission sets (#228)
 

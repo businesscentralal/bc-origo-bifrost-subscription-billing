@@ -85,11 +85,9 @@ Tests:
 - 95738 `Sub Perm Refusal Tst ori`, permission set 95739 `Sub Perm Refusal ori` (#218; callers without the Business Central or Bifrost right are refused by 31 types; 95701 makes the calls without the Bifrost right)
 - 95744 `Sub Invoicing Unit Tst ori` (#222; unit of measure refusal of the five invoice types, 1033 and 1039)
 - 95748 `Sub Setup Mode Lib ori` (sends a message inside a prepared setup mode window and restores it), 95749 `Sub Con Ccy Setup Tst ori`, permission set 95752 `Sub Ccy Setup ori`, enum 95753 `Sub Setup Mode State ori` (#233)
-- Free: 95737, 95746-95749, 95752-95757, 95760-95764, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799 (also check open sibling PRs)
-- Free: 95737, 95746-95749, 95752-95757, 95760-95766, 95769, 95782-95785, 95787-95789, 95792-95794, 95798-95799
-- Free: 95737, 95746-95766, 95769, 95781-95799
 - 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
-- Free: 95737, 95746-95768, 95781-95799
+- 95798 `Sub Guard Rights Tst ori`, permission set 95799 `Sub Guard Rights ori` (#228)
+- Free: 95754-95757, 95760-95764, 95782-95785, 95787-95789, 95792-95794 (also check open sibling PRs)
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**

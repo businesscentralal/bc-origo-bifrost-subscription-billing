@@ -12,8 +12,9 @@ using System.Diagnostics;
 
 /// <summary>
 /// The caller of the restricted tests of issue #233: Foundation's full role without the set this app adds to it, indirect
-/// read of the Change Log setup, read of the finance tables a currency is validated with, and execute on codeunits. The tests add Microsoft's Subscription Billing role. It grants
-/// nothing of Bifrost Subscription Billing and is never a product role.
+/// read of the Change Log setup, read of the finance tables a currency is validated with, and execute on codeunits.
+/// The tests add Microsoft's Subscription Billing role to this one. This set grants nothing of Bifrost Subscription
+/// Billing and is never a product role.
 /// </summary>
 permissionset 95752 "Sub Ccy Setup ori"
 {
