@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.SubscriptionBilling.Test;
 
+using Microsoft.Finance.Dimension;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
@@ -18,6 +19,7 @@ codeunit 95749 "Sub Con Ccy Setup Tst ori"
 
     var
         Assert: Codeunit "Library Assert";
+        LibraryDimension: Codeunit "Library - Dimension";
         LibraryERM: Codeunit "Library - ERM";
         LowerPermissions: Codeunit "Library - Lower Permissions";
         PermissionsMock: Codeunit "Permissions Mock";
@@ -217,6 +219,40 @@ codeunit 95749 "Sub Con Ccy Setup Tst ori"
         Assert.AreEqual(VendorContractBefore."Pay-to Name", VendorContract."Pay-to Name", 'The pay-to name must be unchanged.');
         Assert.AreEqual(VendorContractBefore."Currency Code", VendorContract."Currency Code", 'The currency must be unchanged.');
         Assert.AreEqual(LinesBefore, LinesText(Enum::"Service Partner"::Vendor, VendorContract."No."), 'The lines must be unchanged.');
+    end;
+
+    [Test]
+    procedure Scenario_233AC3_BillToCustomerWithOtherCurrencyAndDimension_IsRefused()
+    var
+        Customer: Record Customer;
+        CustomerContract: Record "Customer Subscription Contract";
+        CustomerContractBefore: Record "Customer Subscription Contract";
+        DefaultDimension: Record "Default Dimension";
+        DimensionValue: Record "Dimension Value";
+        LinesBefore: Text;
+        Response: JsonObject;
+    begin
+        // [GIVEN] A customer contract with lines, and another customer with a currency and a default dimension of its own.
+        // The dimension makes Microsoft save the contract with the new currency before it validates Currency Code
+        CreateForeignCustomerContract(CustomerContract);
+        CustomerContractBefore := CustomerContract;
+        LinesBefore := LinesText(Enum::"Service Partner"::Customer, CustomerContract."No.");
+        TestLibrary.CreateCustomer(Customer);
+        Customer."Currency Code" := LibraryERM.CreateCurrencyWithRandomExchRates();
+        Customer.Modify(false);
+        LibraryDimension.CreateDimWithDimValue(DimensionValue);
+        LibraryDimension.CreateDefaultDimensionCustomer(DefaultDimension, Customer."No.", DimensionValue."Dimension Code", DimensionValue.Code);
+
+        // [WHEN] Bill-to Customer No. is written in setup mode
+        Response := SetupModeLib.SetField("Sub Setup Mode State ori"::Active, Database::"Customer Subscription Contract", CustomerContract."No.", 'BilltoCustomerNo_', Customer."No.", 1033);
+
+        // [THEN] The write is refused, and the contract and its lines are unchanged
+        AssertLinesRefusal(Response, CustomerContract."No.", Customer."Currency Code", 'already has lines');
+        CustomerContract.Get(CustomerContract."No.");
+        Assert.AreEqual(CustomerContractBefore."Bill-to Customer No.", CustomerContract."Bill-to Customer No.", 'The bill-to customer must be unchanged.');
+        Assert.AreEqual(CustomerContractBefore."Currency Code", CustomerContract."Currency Code", 'The currency must be unchanged.');
+        Assert.AreEqual(CustomerContractBefore."Dimension Set ID", CustomerContract."Dimension Set ID", 'The dimensions must be unchanged.');
+        Assert.AreEqual(LinesBefore, LinesText(Enum::"Service Partner"::Customer, CustomerContract."No."), 'The lines must be unchanged.');
     end;
 
     [Test]

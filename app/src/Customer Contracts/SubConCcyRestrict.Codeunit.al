@@ -1,5 +1,6 @@
 namespace Origo.Bifrost.SubscriptionBilling;
 
+using Microsoft.Sales.Customer;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
 
@@ -52,22 +53,45 @@ codeunit 10035082 "Sub Con Ccy Restrict ori"
 
     [EventSubscriber(ObjectType::Table, Database::"Customer Subscription Contract", OnBeforeValidateEvent, "Currency Code", false, false)]
     local procedure RefuseCurrencyOnCustomerContractWithLines(var Rec: Record "Customer Subscription Contract")
+    begin
+        if IsCurrencySetInSetupMode(Rec.IsTemporary(), Rec."Currency Code") then
+            CheckCustomerContractCurrency(Rec."No.", Rec."Currency Code");
+    end;
+
+    // Bill-to Customer No. brings the currency of that customer. When the default dimensions differ too, Microsoft saves
+    // the contract before it validates Currency Code, so the stored code must be compared before that validation starts.
+    [EventSubscriber(ObjectType::Table, Database::"Customer Subscription Contract", OnBeforeValidateEvent, "Bill-to Customer No.", false, false)]
+    local procedure RefuseBillToCurrencyOnCustomerContractWithLines(var Rec: Record "Customer Subscription Contract")
+    var
+        Customer: Record Customer;
+        BifrostSetupMode: Codeunit "Bifrost Setup Mode ori";
+    begin
+        if Rec.IsTemporary() or (Rec."Bill-to Customer No." = '') then
+            exit;
+        if not BifrostSetupMode.IsActive() then
+            exit;
+        Customer.SetLoadFields("Currency Code");
+        if not Customer.Get(Rec."Bill-to Customer No.") then
+            exit;
+        if Customer."Currency Code" <> '' then
+            CheckCustomerContractCurrency(Rec."No.", Customer."Currency Code");
+    end;
+
+    local procedure CheckCustomerContractCurrency(ContractNo: Code[20]; NewCurrencyCode: Code[10])
     var
         StoredContract: Record "Customer Subscription Contract";
         ContractLine: Record "Cust. Sub. Contract Line";
     begin
-        if not IsCurrencySetInSetupMode(Rec.IsTemporary(), Rec."Currency Code") then
-            exit;
-        ContractLine.SetRange("Subscription Contract No.", Rec."No.");
+        ContractLine.SetRange("Subscription Contract No.", ContractNo);
         if ContractLine.IsEmpty() then
             exit;
         // xRec cannot be used: Data.Records.Set assigns the value before it validates, so xRec already has the new code.
         // Microsoft leaves the lines alone when the code is unchanged.
         StoredContract.SetLoadFields("Currency Code");
-        if StoredContract.Get(Rec."No.") then
-            if StoredContract."Currency Code" = Rec."Currency Code" then
+        if StoredContract.Get(ContractNo) then
+            if StoredContract."Currency Code" = NewCurrencyCode then
                 exit;
-        Error(ContractHasLinesErr, Rec."Currency Code", Rec."No.");
+        Error(ContractHasLinesErr, NewCurrencyCode, ContractNo);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Vendor Subscription Contract", OnBeforeValidateEvent, "Currency Code", false, false)]
