@@ -9,10 +9,14 @@ using Origo.Bifrost;
 /// client it recalculates every contract line with a currency factor of zero. Only the generic
 /// write path is closed: the contract card, Microsoft's own contract creation and this app's
 /// message types still validate Currency Code as before.
+/// The subscribers run with the rights of whoever calls Foundation, also for tables of other apps, so the
+/// codeunit carries inherent execute rights (#228). They grant no access to any data.
 /// </summary>
 codeunit 10035082 "Sub Con Ccy Restrict ori"
 {
     Access = Internal;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     var
         CurrencyCodeHintTxt: Label 'Change Currency Code on the subscription contract card, which asks for the exchange rate. Subscription.Contract.UpdateExchangeRates recalculates the lines of a contract in the currency it already has.', Comment = 'is-IS=Breyttu gjaldmiðilskóðanum á spjaldi áskriftarsamningsins, sem biður um gengið. Subscription.Contract.UpdateExchangeRates endurreiknar línur samnings í þeim gjaldmiðli sem hann hefur þegar.';
