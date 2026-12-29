@@ -223,7 +223,7 @@ codeunit 10035075 "Sub Contract Parts ori"
         Parameters.Add(ContractMgt.Parameter('billingTemplateCode', 'string', true, 'The Billing Template whose unbilled proposal lines are processed. May be supplied as the subject instead.'));
         Parameters.Add(AsDate(ContractMgt.Parameter('documentDate', 'string', false, 'Document date of the created documents. Defaults to the work date.')));
         Parameters.Add(AsDate(ContractMgt.Parameter('postingDate', 'string', false, 'Posting date of the created documents. Defaults to the work date.')));
-        Parameters.Add(WithBooleanDefault(ContractMgt.Parameter('postDocuments', 'boolean', false, 'When true, the created sales documents are posted. Purchase documents are never posted; post them with Subscription.Billing.PostDocuments. True needs permission set BIFROST SubPost ori.'), false));
+        Parameters.Add(WithBooleanDefault(ContractMgt.Parameter('postDocuments', 'boolean', false, 'When true, the created sales documents are posted. Purchase documents are never posted; post them with Subscription.Billing.PostDocuments. True needs permission set Sub. Billing Posting.'), false));
         Parameters.Add(AsGroupBy(ContractMgt.Parameter('groupBy', 'string', false, 'Contract creates one document per contract; Customer creates one document per Bill-to Customer No. and needs customer proposal lines. Any casing.')));
         Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', false, GetConfirmationHelp('Subscription.Billing.CreateDocuments')));
     end;
@@ -744,12 +744,12 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Billing.CreateDocuments':
                 begin
                     Preconditions.Add('The template has unbilled proposal lines (Subscription.Billing.CreateProposal), all for customers or all for vendors.');
-                    Preconditions.Add('When postDocuments is true, the caller also holds permission set BIFROST SubPost ori.');
+                    Preconditions.Add('When postDocuments is true, the caller also holds permission set Sub. Billing Posting.');
                 end;
             'Subscription.Billing.PostDocuments':
                 begin
                     Preconditions.Add('Each document was created by a Subscription Billing run, so it has current or archived billing lines.');
-                    Preconditions.Add('The caller holds permission set BIFROST SubPost ori.');
+                    Preconditions.Add('The caller holds permission set Sub. Billing Posting.');
                 end;
             'Subscription.Renewal.CreateQuote':
                 Preconditions.Add('The contract has Subscription Lines with an end date.');
@@ -791,7 +791,7 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Deferral.Release':
                 begin
                     Preconditions.Add('postingDate is the session work date, and no unreleased deferral posts after postUntilDate up to the work date.');
-                    Preconditions.Add('The caller holds permission set BIFROST SubPost ori.');
+                    Preconditions.Add('The caller holds permission set Sub. Billing Posting.');
                 end;
             'Subscription.PriceUpdate.CreateProposal':
                 Preconditions.Add('The Price Update Template exists, and includeLinesUpToDate is given or the template has an Include Subscription Contract Lines up to Date Formula.');
@@ -1194,7 +1194,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                 exit('Creates billing proposal lines under the Billing Template for the due Subscription Lines that match the template''s filter. No document is created and nothing is posted. ' +
                     'Microsoft Subscription Billing commits the proposal lines every batch of 50 contracts, so a failure after such a commit does not roll back the lines already committed.');
             'Subscription.Billing.CreateDocuments':
-                exit('Turns the template''s unbilled proposal lines into sales or purchase documents, and posts the sales documents when postDocuments is true, which needs permission set BIFROST SubPost ori. Purchase documents are left unposted. When a run fails, Business Central may already have saved some documents; the documents list and rolledBack say what remains. Post what stays unposted with Subscription.Billing.PostDocuments.');
+                exit('Turns the template''s unbilled proposal lines into sales or purchase documents, and posts the sales documents when postDocuments is true, which needs permission set Sub. Billing Posting. Purchase documents are left unposted. When a run fails, Business Central may already have saved some documents; the documents list and rolledBack say what remains. Post what stays unposted with Subscription.Billing.PostDocuments.');
             'Subscription.Billing.PostDocuments':
                 exit('Posts the named unposted sales or purchase documents through Business Central posting and always commits, including when Omit Commit is set. A vendorInvoiceNo sent for a purchase document is validated onto it before posting; a purchase document without a vendor document number is refused. Nothing is posted when a document is foreign or already posted.');
             'Subscription.Billing.PreviewDocuments':
@@ -1237,7 +1237,7 @@ codeunit 10035075 "Sub Contract Parts ori"
             'Subscription.Usage.DisconnectSubscription':
                 exit('Clears the Supplier Reference Entry No. of the Subscription''s lines that carry it, and the Subscription No. and Subscription Line Entry No. of the supplier subscription. No line, contract or usage data is deleted.');
             'Subscription.Deferral.Release':
-                exit('Runs Microsoft''s Contract Deferrals Release report, which releases every eligible customer and vendor deferral of every contract up to the work date and posts the release to the general ledger. Needs permission set BIFROST SubPost ori.');
+                exit('Runs Microsoft''s Contract Deferrals Release report, which releases every eligible customer and vendor deferral of every contract up to the work date and posts the release to the general ledger. Needs permission set Sub. Billing Posting.');
             'Subscription.Analysis.Recalculate':
                 exit('Create Contract Analysis adds analysis entries for Subscription Lines with a contract and skips a line that already has an entry for the current month. A supplied contractNo is scoped to its customer or vendor partner; if both partners use the number, AmbiguousRecord refuses it before writes.');
             'Subscription.Import.CreateContracts':
@@ -1389,7 +1389,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'You can create documents only for one type of partner at a time. Billing Template ''%1'' currently has both customer and vendor proposal lines pending.', 'The template''s unbilled proposal lines mix customers and vendors.', 'Clear the lines of one partner type, or split them over two templates.');
                     AddGroupByErrors(Errors);
-                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'Posting denied: missing ''BIFROST SubPost ori'' permission set.', 'postDocuments is true and the caller cannot write the subscription billing posting token. No document is created or posted.', 'Send postDocuments = false to create the documents without posting them, or assign BIFROST SubPost ori.'));
+                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'Posting denied: missing ''Sub. Billing Posting'' permission set.', 'postDocuments is true and the caller cannot write the subscription billing posting token. No document is created or posted.', 'Send postDocuments = false to create the documents without posting them, or assign Sub. Billing Posting.'));
                     Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'The billing run failed after Business Central had already created the documents listed in ''documents''. ... Underlying error: %1', 'Business Central failed part way and documents is not empty. The answer has status Error and also carries billingTemplateCode, billingLinesProcessed, documentCount, documents and rolledBack (false).', 'Review the listed documents, which still exist, before running the template again.'));
                     Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'No document was created and the proposal is unchanged. Message from Microsoft: ''%1''', 'Business Central failed and documents is empty, for example because the customer or vendor is blocked. The answer has status Error, names parameter billingTemplateCode and also carries billingTemplateCode, billingLinesProcessed, documentCount (0), documents (empty) and rolledBack (true).', 'Follow nextStep: remove the block of the customer or vendor it names, or correct what the message from Microsoft names. Then send the same request again.'));
                 end;
@@ -1409,7 +1409,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'vendorInvoiceNo is read for purchase documents only, and document %1 is a sales document.', 'A Customer entry carries vendorInvoiceNo. Nothing is posted.', 'Leave vendorInvoiceNo out of Customer entries.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'Billing document %1 %2 is not an open sales or purchase document.', 'The billing document is not open and is not a posted document.', 'Check the document number.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::BusinessCentralError, 'Posting document %1 failed. Documents this call already posted stay posted. Message from Microsoft: ''%2''', 'Business Central failed while posting one document. Earlier documents in this call stay posted.', 'Fix the cause named in the error and call again for the documents that are still open.');
-                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'Posting denied: missing ''BIFROST SubPost ori'' permission set.', 'The caller cannot write the subscription billing posting token. Nothing is posted.', 'Assign BIFROST SubPost ori. Sales.Document.Post and Purchase.Document.Post do not cover this type.'));
+                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'Posting denied: missing ''Sub. Billing Posting'' permission set.', 'The caller cannot write the subscription billing posting token. Nothing is posted.', 'Assign Sub. Billing Posting. Sales.Document.Post and Purchase.Document.Post do not cover this type.'));
                 end;
             'Subscription.Billing.PreviewDocuments':
                 begin
@@ -1529,7 +1529,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                 end;
             'Subscription.Deferral.Release':
                 begin
-                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'Posting denied: missing ''BIFROST SubPost ori'' permission set.', 'The caller cannot write the subscription billing posting token. No deferral is released and nothing is posted.', 'Assign BIFROST SubPost ori.'));
+                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::PermissionDenied, 'Posting denied: missing ''Sub. Billing Posting'' permission set.', 'The caller cannot write the subscription billing posting token. No deferral is released and nothing is posted.', 'Assign Sub. Billing Posting.'));
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'The parameter ''postUntilDate'' (%1) must not be later than ''postingDate'' (%2).', 'postUntilDate is after postingDate.', 'Send a postUntilDate on or before postingDate.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'Business Central posts this release under the work date (%1) and offers no supported way to post it under a different one, so ''postingDate'' (%2) cannot be honoured. ...', 'postingDate is not the session work date.', 'Omit postingDate, or set the session work date to it before calling.');
                     AddBusinessCentralError(Errors, 'Refusing to run: Business Central would release %1 deferral(s) posted between ''postUntilDate'' (%2) and the work date (%3). ...', 'Unreleased deferrals post after postUntilDate and on or before the work date; the report would release them too.', 'Set the session work date to postUntilDate, or raise postUntilDate to the work date to accept releasing all of them.');
