@@ -19,6 +19,7 @@ codeunit 95780 "Sub Contract Complete Tst ori"
 
     var
         Assert: Codeunit "Library Assert";
+        PostingRefusalTok: Label 'Posting denied: missing ''BIFROST SubPost ori'' permission set.', Locked = true;
 
     [Test]
     procedure AllTypes_DeclareTheChaptersACallerNeeds()
@@ -383,13 +384,15 @@ codeunit 95780 "Sub Contract Complete Tst ori"
         Index: Integer;
     begin
         // [SCENARIO] The help text is public. It names no codeunit, no AL procedure, no AL statement and no number of an
-        //            object of this app (they all start with 10035).
+        //            object of this app (they all start with 10035). It names a permission set by its caption; the one
+        //            exception is the posting refusal, which is quoted exactly as the caller receives it (#235).
         CollectTypes(TypeNames, TypeOrdinals);
 
         for Index := 1 to TypeNames.Count() do begin
             MessageType := Enum::"Message Type ori".FromInteger(TypeOrdinals.Get(Index));
             ContractMgt.GetContract(MessageType, Contract);
             Contract.WriteTo(ContractText);
+            ContractText := ContractText.Replace(PostingRefusalTok, '');
             if Regex.IsMatch(ContractText, '(?i)BIFROST[^"''\r\n]* ori\b') then
                 Problems.AppendLine(TypeNames.Get(Index) + ': a permission-set object name appears in the help.');
             foreach Forbidden in ForbiddenTexts() do
@@ -398,6 +401,50 @@ codeunit 95780 "Sub Contract Complete Tst ori"
         end;
 
         Assert.AreEqual('', Problems.ToText(), Problems.ToText());
+    end;
+
+    [Test]
+    procedure PostingTypes_ContractErrorQuotesTheRefusalTheCallerReceives()
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        MessageType: Enum "Message Type ori";
+        Contract: JsonObject;
+        Errors: JsonArray;
+        EntryToken: JsonToken;
+        TypeNames: List of [Text];
+        TypeOrdinals: List of [Integer];
+        PostingTypes: List of [Text];
+        Quoted: Integer;
+        Index: Integer;
+    begin
+        // [SCENARIO 235] The three operations that post document the refusal in the words of the posting gate, with the
+        //                name of the permission set, and no other type documents it.
+        PostingTypes.Add('Subscription.Billing.CreateDocuments');
+        PostingTypes.Add('Subscription.Billing.PostDocuments');
+        PostingTypes.Add('Subscription.Deferral.Release');
+        CollectTypes(TypeNames, TypeOrdinals);
+
+        for Index := 1 to TypeNames.Count() do begin
+            // [WHEN] The errors chapter of the type is read
+            MessageType := Enum::"Message Type ori".FromInteger(TypeOrdinals.Get(Index));
+            ContractMgt.GetContract(MessageType, Contract);
+            Quoted := 0;
+            if ReadChapterArray(Contract, 'errors', Errors) then
+                foreach EntryToken in Errors do
+                    if ReadText(EntryToken.AsObject(), 'error') = PostingRefusalTok then begin
+                        Quoted += 1;
+                        Assert.AreEqual('PermissionDenied', ReadText(EntryToken.AsObject(), 'code'), TypeNames.Get(Index));
+                    end;
+
+            // [THEN] The refusal is there once for a type that posts, and not at all for any other type
+            if PostingTypes.Contains(TypeNames.Get(Index)) then begin
+                Assert.AreEqual(1, Quoted, TypeNames.Get(Index) + ': the contract must quote the posting refusal once.');
+                PostingTypes.Remove(TypeNames.Get(Index));
+            end else
+                Assert.AreEqual(0, Quoted, TypeNames.Get(Index) + ': the contract must not quote the posting refusal.');
+        end;
+
+        Assert.AreEqual(0, PostingTypes.Count(), 'Every operation that posts must be checked.');
     end;
 
     [Test]

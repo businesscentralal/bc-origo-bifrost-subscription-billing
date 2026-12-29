@@ -7,8 +7,8 @@
 - **After the update**, users who post through `Subscription.Billing.CreateDocuments` with `postDocuments` = true or through `Subscription.Deferral.Release` need the permission set `BIFROST SubPost ori`. Without it the call is refused with `PermissionDenied` and nothing is created, released or posted.
 - `CreateDocuments` with `postDocuments` = false or left out works as before. The refusal says so in `nextStep`.
 - `BIFROST Full ori` and the other sets are unchanged. No other operation in the app posts without the set.
-- Help, contract errors, the setup wizard and the README name all three operations. The contract help names the set by its caption, `Sub. Billing Posting`.
-- Tests: codeunit 95754 `Sub Post Right Tst ori`; the permitted `Subscription.Deferral.Release` case of 95738 now also holds `BIFROST SubPost ori`.
+- Help, contract errors, the setup wizard and the README name all three operations. The contract help names the set by its caption, `Sub. Billing Posting`, and the `PermissionDenied` entries of all three quote the refusal as the caller receives it, with `BIFROST SubPost ori`.
+- Tests: codeunit 95754 `Sub Post Right Tst ori`; 95780 checks that the three contract errors quote the refusal; the permitted `Subscription.Deferral.Release` case of 95738 now also holds `BIFROST SubPost ori`.
 
 ### Changed (2026-12-28) - setup mode opens Currency Code on subscription contracts (#233)
 
