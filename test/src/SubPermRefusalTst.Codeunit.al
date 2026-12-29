@@ -51,6 +51,7 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         ForeignLineTok: Label 'XPERM218', Locked = true;
         AnsweredTok: Label 'XPERM218ANSWERED', Locked = true;
         BifrostFullTok: Label 'BIFROST Full ori', Locked = true;
+        PostingSetTok: Label 'BIFROST SubPost ori', Locked = true;
         BifrostReadTok: Label 'BIFROST Read ori', Locked = true;
         // Microsoft's role for the Subscription Billing tables. The D365 sets are not used here: they grant execute on every codeunit.
         SubscriptionBillingTok: Label 'Sub. Billing Admin', Locked = true;
@@ -318,6 +319,7 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         Failures: TextBuilder;
         ErrorText: Text;
         TypeName: Text;
+        PostingSet: Code[20];
     begin
         Initialize();
         foreach TypeName in TypeNames do begin
@@ -325,7 +327,12 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
             MessageType := TypeByName(TypeName);
             Seed(MessageType, Request);
             // [WHEN] A business user with the full Bifrost set sends it
-            ErrorText := Call(MessageType, Request, BusinessFullTok, BifrostFullTok, 0);
+            // Deferral.Release posts, so it also needs the posting set (#235).
+            if MessageType = MessageType::"Subscription.Deferral.Release" then
+                PostingSet := PostingSetTok
+            else
+                PostingSet := '';
+            ErrorText := Call(MessageType, Request, BusinessFullTok, BifrostFullTok, PostingSet, 0);
             // [THEN] It is not refused for permissions, and it succeeds. Usage.ImportData gets its documented refusal: the
             // supplier has no Data Exchange Definition, and file parsing belongs to the Usage.ImportData tests.
             if ErrorText <> AnsweredTok then
@@ -447,7 +454,12 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
     end;
 
     /// <summary>Sends the request with exactly the given sets. Returns AnsweredTok when the dispatcher answered, else the raised error.</summary>
-    local procedure Call(MessageType: Enum "Message Type ori"; Request: JsonObject; FirstSet: Code[20]; SecondSet: Code[20]; LanguageId: Integer) ErrorText: Text
+    local procedure Call(MessageType: Enum "Message Type ori"; Request: JsonObject; FirstSet: Code[20]; SecondSet: Code[20]; LanguageId: Integer): Text
+    begin
+        exit(Call(MessageType, Request, FirstSet, SecondSet, '', LanguageId));
+    end;
+
+    local procedure Call(MessageType: Enum "Message Type ori"; Request: JsonObject; FirstSet: Code[20]; SecondSet: Code[20]; ThirdSet: Code[20]; LanguageId: Integer) ErrorText: Text
     begin
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Permission mocking must be enabled.');
         Clear(Answer);
@@ -455,6 +467,8 @@ codeunit 95738 "Sub Perm Refusal Tst ori"
         LowerPermissions.SetExactPermissionSet(FirstSet);
         if SecondSet <> '' then
             LowerPermissions.AddPermissionSet(SecondSet);
+        if ThirdSet <> '' then
+            LowerPermissions.AddPermissionSet(ThirdSet);
         LowerPermissions.AddPermissionSet(TestRightsTok);
         asserterror InvokeAndStop(MessageType, Request, LanguageId);
         ErrorText := GetLastErrorText();

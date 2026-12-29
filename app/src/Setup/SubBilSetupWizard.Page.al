@@ -48,7 +48,7 @@ page 10035035 "SubBil Setup Wizard ori"
                 group(PostingAccess)
                 {
                     Caption = 'BIFROST SubPost ori', Comment = 'is-IS=BIFROST SubPost ori';
-                    InstructionalText = 'Allows posting subscription billing documents. Assign it separately to users who should post.', Comment = 'is-IS=Leyfir bókun áskriftarreikningsskjala. Úthlutaðu henni sérstaklega til notenda sem eiga að bóka.';
+                    InstructionalText = 'Allows posting subscription billing documents, also while creating them, and releasing deferrals. Assign it separately to users who should post.', Comment = 'is-IS=Leyfir bókun áskriftarreikningsskjala, líka um leið og þau eru stofnuð, og losun frestana. Úthlutaðu henni sérstaklega til notenda sem eiga að bóka.';
                 }
             }
             group(FinishSummary)

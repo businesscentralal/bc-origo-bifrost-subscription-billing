@@ -112,7 +112,7 @@ extension is operated entirely through message types.
 | `app/src/Analysis/` | `Subscription.Analysis.*` |
 | `app/src/Import/` | `Subscription.Import.*` |
 | `app/src/Common/` | Shared request parsing and the contract chapters of every type (`Sub Contract Parts ori`) |
-| `app/src/Posting/` | The app's own posting gate for `Subscription.Billing.PostDocuments` |
+| `app/src/Posting/` | The app's own posting gate for the operations that post |
 | `app/src/Permission Set/` | Permission sets |
 | `test/` | Test app (`Bifrost Subscription Billing - Tests`) |
 | `test/reports/` | End-to-end message-type test reports (internal, not published) |
@@ -185,14 +185,16 @@ Billing setup (billing templates, contract types, price update templates, usage 
 The app registers itself with Foundation even when a restricted licence administrator opens Bifrost Setup;
 registration does not grant setup-edit or Subscription Billing permissions.
 Grant `BIFROST SubBil ori` alongside a Bifröst Foundation permission set and the Microsoft
-Subscription Billing permission sets, and the app is ready. Posting through
-`Subscription.Billing.PostDocuments` also needs `BIFROST SubPost ori`, which is assigned on its own
-and is not part of any other set.
+Subscription Billing permission sets, and the app is ready. Three operations post and also
+need `BIFROST SubPost ori`: `Subscription.Billing.PostDocuments`, `Subscription.Billing.CreateDocuments`
+with `postDocuments` = true and `Subscription.Deferral.Release`. It is assigned on its own and is not
+part of any other set.
 
 `BIFROST Read ori` does not grant the message types that change data, but it does not block them
 either. A user who also has a set that grants execute on all codeunits (Microsoft's D365 sets such as
 `D365 BUS FULL ACCESS`, or `BIFROST API ori`) can run them, on data the user has rights to change in
-Business Central. Posting with `Subscription.Billing.PostDocuments` still needs `BIFROST SubPost ori`.
+Business Central. Posting with `Subscription.Billing.PostDocuments`, `Subscription.Billing.CreateDocuments`
+with `postDocuments` = true and `Subscription.Deferral.Release` still needs `BIFROST SubPost ori`.
 To stop a user, add the message types to **Disabled Message Types** on the user's Bifröst group. A
 user with no group follows the default group. A user's own group does not inherit the default group's
 disabled list.

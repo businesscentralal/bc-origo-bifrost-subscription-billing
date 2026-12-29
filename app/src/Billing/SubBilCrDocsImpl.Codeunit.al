@@ -20,6 +20,7 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
     var
         ContractParts: Codeunit "Sub Contract Parts ori";
         Helper: Codeunit "Sub Helper ori";
+        CreateUnpostedTxt: Label 'To create the documents without posting them, send the same request with postDocuments = false.', Comment = 'is-IS=Sendu sömu beiðni með postDocuments = false til að stofna skjölin án þess að bóka þau.';
         ExistingTemplateTxt: Label 'An existing billing template code.', Comment = 'is-IS=Kóði fyrirliggjandi reikningssniðmáts.';
         CorrectTemplateTxt: Label 'Correct billingTemplateCode and resend the request.', Comment = 'is-IS=Leiðréttu billingTemplateCode og sendu beiðnina aftur.';
         TemplateNotFoundErr: Label 'The Billing Template ''%1'' does not exist.', Comment = '%1 = billing template code||is-IS=Reikningssniðmátið ''%1'' er ekki til.';
@@ -208,6 +209,7 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
         PostingContext: Codeunit "Sub Posting Context ori";
+        PostingGate: Codeunit "Sub Posting Gate ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         DocumentsArray: JsonArray;
@@ -218,6 +220,8 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
         PostingDate: Date;
         PostDocuments: Boolean;
         NothingCreated: Boolean;
+        PostingDenied: Boolean;
+        NothingPending: Boolean;
         GroupBy: Text;
         FailureReason: Text;
         FailedDocumentNo: Text;
@@ -234,7 +238,14 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
 
         Argument.SetErrorContext('billingTemplateCode', ExpectedPostTxt, ReviewDocumentTxt);
         BindSubscription(PostingContext);
-        if DoCreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason) then begin
+        NothingPending := DoCreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason, PostingDenied);
+        if PostingDenied then begin
+            UnbindSubscription(PostingContext);
+            Argument.ClearErrorContext();
+            PostingGate.AssertCanPost(Argument, CreateUnpostedTxt);
+            exit;
+        end;
+        if NothingPending then begin
             UnbindSubscription(PostingContext);
             Argument.ClearErrorContext();
             ResponseJson.Add('status', 'Success');
@@ -446,19 +457,21 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
     procedure CreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text) NothingPending: Boolean
     var
         TempUnlicensedArgument: Record "Message Argument ori" temporary;
+        PostingDenied: Boolean;
     begin
         // Released public signature, kept for compatibility. It has no licensed caller, so it refuses:
         // the supported execution path is the licensed message Subscription.Billing.CreateDocuments.
         TempUnlicensedArgument.AssertIsLicensed();
-        exit(DoCreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason));
+        exit(DoCreateDocumentsFromProposal(BillingTemplateCode, DocumentDate, PostingDate, PostDocuments, GroupBy, BillingLinesProcessed, DocumentCount, DocumentsArray, FailureReason, PostingDenied));
     end;
 
-    local procedure DoCreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text): Boolean
+    local procedure DoCreateDocumentsFromProposal(BillingTemplateCode: Code[20]; DocumentDate: Date; PostingDate: Date; PostDocuments: Boolean; GroupBy: Text; var BillingLinesProcessed: Integer; var DocumentCount: Integer; var DocumentsArray: JsonArray; var FailureReason: Text; var PostingDenied: Boolean): Boolean
     var
         BillingTemplate: Record "Billing Template";
         BillingLine: Record "Billing Line";
         BillingLineArchive: Record "Billing Line Archive";
         CreateBillingDocuments: Codeunit "Create Billing Documents";
+        PostingGate: Codeunit "Sub Posting Gate ori";
         DocumentJson: JsonObject;
         // Dictionaries, not lists: every one of these is asked "have I seen this already?" once per
         // Billing Line row, and a list answers that by walking everything it already holds.
@@ -503,6 +516,12 @@ codeunit 10035046 "Sub Bil CrDocs Impl ori" implements "Msg Interface ori", "Msg
                 end;
             else
                 Helper.RaiseRefusal("Bifrost Error Code ori"::InvalidParameter, InvalidGroupByErr, 'groupBy', GroupBy);
+        end;
+
+        // Posting needs the posting set. Checked after every refusal of this app and before anything is configured or written.
+        if PostDocuments and not PostingGate.HasPostingPermission() then begin
+            PostingDenied := true;
+            exit(false);
         end;
 
         CreateBillingDocuments.SetDocumentDataFromRequestPage(DocumentDate, PostingDate, PostDocuments, false);

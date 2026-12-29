@@ -3,7 +3,8 @@ namespace Origo.Bifrost.SubscriptionBilling;
 /// <summary>
 /// Permission token for BIFROST SubPost ori.
 /// No records are stored. WritePermission() on this table is the posting gate for
-/// Subscription.Billing.PostDocuments. It is not included in BIFROST SubBil ori.
+/// Subscription.Billing.PostDocuments, Subscription.Billing.CreateDocuments with postDocuments = true and
+/// Subscription.Deferral.Release. It is not included in BIFROST SubBil ori.
 /// </summary>
 table 10035083 "Sub Posting ori"
 {
