@@ -88,7 +88,8 @@ Tests:
 - 95748 `Sub Setup Mode Lib ori` (sends a message inside a prepared setup mode window and restores it), 95749 `Sub Con Ccy Setup Tst ori`, permission set 95752 `Sub Ccy Setup ori`, enum 95753 `Sub Setup Mode State ori` (#233)
 - 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
 - 95798 `Sub Guard Rights Tst ori`, permission set 95799 `Sub Guard Rights ori` (#228)
-- Free: 95754-95757, 95760-95764, 95782-95785, 95787-95789, 95792-95794 (also check open sibling PRs)
+- #235: 95754 `Sub Post Right Tst ori` (posting set required by CreateDocuments with postDocuments and by Deferral.Release).
+- Free: 95755-95757, 95760-95764, 95782-95785, 95787-95789, 95792-95794 (also check open sibling PRs)
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**

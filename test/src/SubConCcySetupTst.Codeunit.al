@@ -193,6 +193,7 @@ codeunit 95749 "Sub Con Ccy Setup Tst ori"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmPayToVendorChange')]
     procedure Scenario_233AC3_PayToVendorWithOtherCurrency_IsRefused()
     var
         Vendor: Record Vendor;
@@ -209,7 +210,8 @@ codeunit 95749 "Sub Con Ccy Setup Tst ori"
         Vendor."Currency Code" := LibraryERM.CreateCurrencyWithRandomExchRates();
         Vendor.Modify(false);
 
-        // [WHEN] Pay-to Vendor No. is written in setup mode, which makes Microsoft validate the currency of that vendor
+        // [WHEN] Pay-to Vendor No. is written in setup mode, which makes Microsoft validate the currency of that vendor.
+        // Microsoft first asks about the change, but only in a session with a client, such as this test session
         Response := SetupModeLib.SetField("Sub Setup Mode State ori"::Active, Database::"Vendor Subscription Contract", VendorContract."No.", 'PaytoVendorNo_', Vendor."No.", 1033);
 
         // [THEN] The write is refused with the same text, and the contract and its lines are unchanged
@@ -577,5 +579,12 @@ codeunit 95749 "Sub Con Ccy Setup Tst ori"
         FieldAccess.Field(2).SetRange(TableNo);
         FieldAccess.Field(3).SetRange(FieldNo);
         FieldAccess.DeleteAll(false);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmPayToVendorChange(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.IsTrue(Question.Contains('Pay-to Vendor'), 'Only the change of the pay-to vendor may be asked about: ' + Question);
+        Reply := true;
     end;
 }

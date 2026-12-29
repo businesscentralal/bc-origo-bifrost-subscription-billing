@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-29) - administrators: two more operations need `BIFROST SubPost ori` (#235)
+
+- **After the update**, users who post through `Subscription.Billing.CreateDocuments` with `postDocuments` = true or through `Subscription.Deferral.Release` need the permission set `BIFROST SubPost ori`. Without it the call is refused with `PermissionDenied` and nothing is created, released or posted.
+- `CreateDocuments` with `postDocuments` = false or left out works as before. The refusal says so in `nextStep`.
+- `BIFROST Full ori` and the other sets are unchanged. No other operation in the app posts without the set.
+- Help, contract errors, the setup wizard and the README name all three operations. The contract help names the set by its caption, `Sub. Billing Posting`, and the `PermissionDenied` entries of all three quote the refusal as the caller receives it, with `BIFROST SubPost ori`.
+- Tests: codeunit 95754 `Sub Post Right Tst ori`; 95780 checks that the three contract errors quote the refusal; the permitted `Subscription.Deferral.Release` case of 95738 now also holds `BIFROST SubPost ori`. The pay-to vendor case of 95749 answers Business Central's question about the change, which Foundation 28.0.26 now brings up in a test session because `Data.Records.Set` validates against the stored value.
+
 ### Changed (2026-12-28) - setup mode opens Currency Code on subscription contracts (#233)
 
 - While Foundation's setup mode is active and the calling session source was approved in that window, `Data.Records.Set` writes Currency Code on Customer Subscription Contract and Vendor Subscription Contract. Set the currency first, then add the lines. Outside setup mode, with an expired window or with a source approved only before the window, the field is refused as before, with `PermissionDenied` and the same hint. A Field Access row that closes the field still closes it.

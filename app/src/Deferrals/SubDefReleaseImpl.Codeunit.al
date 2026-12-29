@@ -207,6 +207,7 @@ codeunit 10035055 "Sub Def Release Impl ori" implements "Msg Interface ori", "Ms
     /// <summary>Runs the deferral release report. Called directly, or by OnRun when ExecuteBifrostTask runs this codeunit in its own transaction.</summary>
     procedure PerformWrite(var Argument: Record "Message Argument ori")
     var
+        PostingGate: Codeunit "Sub Posting Gate ori";
         RequestJson: JsonObject;
         ResponseJson: JsonObject;
         XmlBuilder: TextBuilder;
@@ -264,6 +265,10 @@ codeunit 10035055 "Sub Def Release Impl ori" implements "Msg Interface ori", "Ms
             if WouldOverRelease > 0 then
                 Helper.RaiseRefusal("Bifrost Error Code ori"::PreconditionFailed, StrSubstNo(WouldOverReleaseErr, WouldOverRelease, Helper.FormatDate(PostUntilDate), Helper.FormatDate(EffectiveDate)), 'postUntilDate', Helper.FormatDate(PostUntilDate));
         end;
+
+        // The release posts to the general ledger. Checked after every refusal of this app and before the report runs.
+        if not PostingGate.AssertCanPost(Argument) then
+            exit;
 
         // Business Central matches request page values against the report they belong to, and drops
         // the whole parameter set without complaint when the document does not identify it. Omit the

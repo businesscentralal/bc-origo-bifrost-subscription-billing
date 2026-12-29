@@ -9,8 +9,8 @@ using Origo.Bifrost;
 /// This set does not grant the message types that change data, but it does not block them either.
 /// A user who also has a set that grants execute on all codeunits (Microsoft's D365 sets such as
 /// D365 BUS FULL ACCESS, or "BIFROST API ori") can run them, on data the user has rights to change
-/// in Business Central. Posting with Subscription.Billing.PostDocuments still needs
-/// "BIFROST SubPost ori". To stop a user, add the message types to Disabled Message Types on the
+/// in Business Central. Posting (Subscription.Billing.PostDocuments, Subscription.Billing.CreateDocuments with
+/// postDocuments = true and Subscription.Deferral.Release) still needs "BIFROST SubPost ori". To stop a user, add the message types to Disabled Message Types on the
 /// user's Bifrost group.
 /// </summary>
 permissionsetextension 10035064 "BIFROST SubBRead ori" extends "BIFROST Read ori"

@@ -141,6 +141,12 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu billingTemplateCode og sendu beiðnina aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType CorrectTemplateTxt</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3224492679 - NamedType 3829781498" size-unit="char" translate="yes" xml:space="preserve">
+          <source>To create the documents without posting them, send the same request with postDocuments = false.</source>
+          <target>Sendu sömu beiðni með postDocuments = false til að stofna skjölin án þess að bóka þau.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Sendu sömu beiðni með postDocuments = false til að stofna skjölin án þess að bóka þau.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType CreateUnpostedTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3224492679 - NamedType 4070360704" size-unit="char" translate="yes" xml:space="preserve">
           <source>Customer %1 is blocked. Remove the block, then send the same request again.</source>
           <target>Viðskiptamaður %1 er lokaður. Fjarlægðu lokunina og sendu svo sömu beiðni aftur.</target>
@@ -2218,9 +2224,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control OperationsAccess - Property Caption</note>
         </trans-unit>
         <trans-unit id="Page 667072733 - Control 1168656128 - Property 1968111052" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Allows posting subscription billing documents. Assign it separately to users who should post.</source>
-          <target>Leyfir bókun áskriftarreikningsskjala. Úthlutaðu henni sérstaklega til notenda sem eiga að bóka.</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Leyfir bókun áskriftarreikningsskjala. Úthlutaðu henni sérstaklega til notenda sem eiga að bóka.</note>
+          <source>Allows posting subscription billing documents, also while creating them, and releasing deferrals. Assign it separately to users who should post.</source>
+          <target>Leyfir bókun áskriftarreikningsskjala, líka um leið og þau eru stofnuð, og losun frestana. Úthlutaðu henni sérstaklega til notenda sem eiga að bóka.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leyfir bókun áskriftarreikningsskjala, líka um leið og þau eru stofnuð, og losun frestana. Úthlutaðu henni sérstaklega til notenda sem eiga að bóka.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Page SubBil Setup Wizard ori - Control PostingAccess - Property InstructionalText</note>
         </trans-unit>
         <trans-unit id="Page 667072733 - Control 1168656128 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
