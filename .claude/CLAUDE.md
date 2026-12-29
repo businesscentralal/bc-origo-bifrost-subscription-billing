@@ -84,6 +84,7 @@ Tests:
 - 95735 `Sub Fixture Clean Tst ori`, 95736 `Sub Fixture Run ori` (#208; fixtures leave a used company unchanged)
 - 95738 `Sub Perm Refusal Tst ori`, permission set 95739 `Sub Perm Refusal ori` (#218; callers without the Business Central or Bifrost right are refused by 31 types; 95701 makes the calls without the Bifrost right)
 - 95744 `Sub Invoicing Unit Tst ori` (#222; unit of measure refusal of the five invoice types, 1033 and 1039)
+- 95747 `Sub CrDocs Empty Tst ori`, permission set 95746 `Sub CrDocs Empty ori` (#221; a failed CreateDocuments run without documents, 1033 and 1039)
 - 95748 `Sub Setup Mode Lib ori` (sends a message inside a prepared setup mode window and restores it), 95749 `Sub Con Ccy Setup Tst ori`, permission set 95752 `Sub Ccy Setup ori`, enum 95753 `Sub Setup Mode State ori` (#233)
 - 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
 - 95798 `Sub Guard Rights Tst ori`, permission set 95799 `Sub Guard Rights ori` (#228)

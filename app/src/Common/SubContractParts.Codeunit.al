@@ -414,6 +414,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     Fields.Add(FieldWithChildren('documents', 'array', 'One entry per document and contract created by this run.', Children));
                     Fields.Add(ContractMgt.ResponseField('posted', 'boolean', 'Present and true only when postDocuments was true.'));
                     Fields.Add(ContractMgt.ResponseField('message', 'string', 'Present only when the template had no unbilled proposal lines; the counts are then zero and documents is empty.'));
+                    Fields.Add(ContractMgt.ResponseField('rolledBack', 'boolean', 'Present only when the run failed. True when no document was created: documents is empty and the proposal is unchanged. False when the documents listed in documents still exist.'));
                 end;
             'Subscription.Billing.PostDocuments':
                 begin
@@ -1187,7 +1188,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                 exit('Creates billing proposal lines under the Billing Template for the due Subscription Lines that match the template''s filter. No document is created and nothing is posted. ' +
                     'Microsoft Subscription Billing commits the proposal lines every batch of 50 contracts, so a failure after such a commit does not roll back the lines already committed.');
             'Subscription.Billing.CreateDocuments':
-                exit('Turns the template''s unbilled proposal lines into sales or purchase documents, and posts the sales documents when postDocuments is true. Purchase documents are left unposted. Microsoft commits each document as it creates it, so a failure part way leaves the earlier documents in place. Post what stays unposted with Subscription.Billing.PostDocuments.');
+                exit('Turns the template''s unbilled proposal lines into sales or purchase documents, and posts the sales documents when postDocuments is true. Purchase documents are left unposted. When a run fails, Business Central may already have saved some documents; the documents list and rolledBack say what remains. Post what stays unposted with Subscription.Billing.PostDocuments.');
             'Subscription.Billing.PostDocuments':
                 exit('Posts the named unposted sales or purchase documents through Business Central posting and always commits, including when Omit Commit is set. A vendorInvoiceNo sent for a purchase document is validated onto it before posting; a purchase document without a vendor document number is refused. Nothing is posted when a document is foreign or already posted.');
             'Subscription.Billing.PreviewDocuments':
@@ -1382,7 +1383,8 @@ codeunit 10035075 "Sub Contract Parts ori"
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::PreconditionFailed, 'You can create documents only for one type of partner at a time. Billing Template ''%1'' currently has both customer and vendor proposal lines pending.', 'The template''s unbilled proposal lines mix customers and vendors.', 'Clear the lines of one partner type, or split them over two templates.');
                     AddGroupByErrors(Errors);
-                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'The billing run failed after Business Central had already created the documents listed in ''documents''. ... Underlying error: %1', 'Business Central failed part way, after it had committed some documents. The answer has status Error and also carries billingTemplateCode, billingLinesProcessed, documentCount, documents and rolledBack (false).', 'Review the listed documents, which still exist, before running the template again.'));
+                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'The billing run failed after Business Central had already created the documents listed in ''documents''. ... Underlying error: %1', 'Business Central failed part way and documents is not empty. The answer has status Error and also carries billingTemplateCode, billingLinesProcessed, documentCount, documents and rolledBack (false).', 'Review the listed documents, which still exist, before running the template again.'));
+                    Errors.Add(ContractMgt.ErrorEntry("Bifrost Error Code ori"::BusinessCentralError, 'No document was created and the proposal is unchanged. Message from Microsoft: ''%1''', 'Business Central failed and documents is empty, for example because the customer or vendor is blocked. The answer has status Error, names parameter billingTemplateCode and also carries billingTemplateCode, billingLinesProcessed, documentCount (0), documents (empty) and rolledBack (true).', 'Follow nextStep: remove the block of the customer or vendor it names, or correct what the message from Microsoft names. Then send the same request again.'));
                 end;
             'Subscription.Billing.PostDocuments':
                 begin

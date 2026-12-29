@@ -15,6 +15,13 @@
 
 - Codeunit 10035082 `Sub Con Ccy Restrict ori`: `InherentPermissions = X` and `InherentEntitlements = X`. Its subscribers on Foundation's `Message Argument ori` run with the caller's rights, so a user without this app's permission sets could get "the current permissions prevented the action" on writes and field-help calls for unrelated tables. The guard refuses the same fields as before; no permission set changes and no data access is widened.
 - Tests: codeunit 95798 `Sub Guard Rights Tst ori` and test-only permission set 95799 `Sub Guard Rights ori`.
+### Fixed (2026-12-27) - CreateDocuments says when no document was created (#221)
+
+- Codeunit 10035046 `Sub Bil CrDocs Impl ori`: when a run of `Subscription.Billing.CreateDocuments` fails and `documents` is empty, `error` says that no document was created and that the proposal is unchanged, and quotes the underlying error after `Message from Microsoft` / `Skilaboð frá Microsoft`. `rolledBack` is then `true`; before, it was always `false`, and the text said that documents still existed. `code` stays `BusinessCentralError` and `parameter` is `billingTemplateCode`.
+- `nextStep` names the customer or vendor whose block stops the document and says that the same request can be sent again. The partners are read from their records in the order in which Microsoft creates the documents, for both values of `groupBy`. A privacy block, another cause, or a caller who cannot read the customer or vendor gives a general next step.
+- With one or more documents created, the text, next step, list and `rolledBack` `false` are as before.
+- Help: one error entry for each case, `rolledBack` is described, and the notes and effect no longer say that every document is always committed as it is created.
+- Tests: new codeunit 95747 `Sub CrDocs Empty Tst ori` and test-only permission set 95746 `Sub CrDocs Empty ori`.
 
 ### Fixed (2026-12-27) - what the read-only Bifröst set does not stop (#226)
 

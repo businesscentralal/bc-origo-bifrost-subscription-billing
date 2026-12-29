@@ -129,11 +129,23 @@
           <note from="Developer" annotates="general" priority="2">is-IS=Hreinsa reikningstillögu: eyðir tillögulínum reikningssniðmáts, eða eins samnings, sem eru ekki enn á skjali og færir næstu reikningsdagsetningu áskriftarlína þeirra til baka. Skrifar. Ef línur eru þegar á skjölum skal fyrst eyða skjölunum með Subscription.Billing.DeleteDocuments; til að gera tillögu aftur skal nota Subscription.Billing.CreateProposal.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil ClrProposal Impl ori - Method GetSelectionDescription - NamedType SelectionLbl</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3224492679 - NamedType 366417657" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Correct what the message from Microsoft names, then send the same request again.</source>
+          <target>Leiðréttu það sem skilaboðin frá Microsoft nefna og sendu svo sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu það sem skilaboðin frá Microsoft nefna og sendu svo sömu beiðni aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType CorrectCauseTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3224492679 - NamedType 1053352698" size-unit="char" translate="yes" xml:space="preserve">
           <source>Correct billingTemplateCode and resend the request.</source>
           <target>Leiðréttu billingTemplateCode og sendu beiðnina aftur.</target>
           <note from="Developer" annotates="general" priority="2">is-IS=Leiðréttu billingTemplateCode og sendu beiðnina aftur.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType CorrectTemplateTxt</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3224492679 - NamedType 4070360704" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Customer %1 is blocked. Remove the block, then send the same request again.</source>
+          <target>Viðskiptamaður %1 er lokaður. Fjarlægðu lokunina og sendu svo sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = customer number||is-IS=Viðskiptamaður %1 er lokaður. Fjarlægðu lokunina og sendu svo sömu beiðni aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType CustomerBlockedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3224492679 - NamedType 3569966352" maxwidth="250" size-unit="char" translate="yes" xml:space="preserve">
           <source>Turns the unbilled Billing Line rows under a Billing Template into sales or purchase documents. Reports the documents created and how many proposal lines were processed.</source>
@@ -165,6 +177,12 @@
           <note from="Developer" annotates="general" priority="2">%1 = billing template code||is-IS=Aðeins er hægt að búa til skjöl fyrir eina tegund viðskiptaaðila í einu. Reikningssniðmátið '%1' er nú með bæði tillögulínur viðskiptamanna og lánardrottna í bið.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType MixedPartnerErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 3224492679 - NamedType 3873287068" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No document was created and the proposal is unchanged. Message from Microsoft: '%1'</source>
+          <target>Ekkert skjal var búið til og tillagan er óbreytt. Skilaboð frá Microsoft: '%1'</target>
+          <note from="Developer" annotates="general" priority="2">%1 = the underlying Business Central error||is-IS=Ekkert skjal var búið til og tillagan er óbreytt. Skilaboð frá Microsoft: '%1'</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType NothingCreatedErr</note>
+        </trans-unit>
         <trans-unit id="Codeunit 3224492679 - NamedType 3291868349" size-unit="char" translate="yes" xml:space="preserve">
           <source>There are no unbilled proposal lines for Billing Template '%1'. Run Subscription.Billing.CreateProposal first.</source>
           <target>Það eru engar óreikningsfærðar tillögulínur fyrir reikningssniðmátið '%1'. Keyrðu Subscription.Billing.CreateProposal fyrst.</target>
@@ -182,6 +200,12 @@
           <target>Reikningssniðmátið '%1' er ekki til.</target>
           <note from="Developer" annotates="general" priority="2">%1 = billing template code||is-IS=Reikningssniðmátið '%1' er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType TemplateNotFoundErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3224492679 - NamedType 1355742248" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Vendor %1 is blocked. Remove the block, then send the same request again.</source>
+          <target>Lánardrottinn %1 er lokaður. Fjarlægðu lokunina og sendu svo sömu beiðni aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = vendor number||is-IS=Lánardrottinn %1 er lokaður. Fjarlægðu lokunina og sendu svo sömu beiðni aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Bil CrDocs Impl ori - NamedType VendorBlockedTxt</note>
         </trans-unit>
         <trans-unit id="Codeunit 3224492679 - Method 1027590672 - NamedType 1290244428" size-unit="char" translate="yes" xml:space="preserve">
           <source>create billing documents, bill all contracts, run the billing, turn proposal into invoices, create sales invoices from proposal, create purchase invoices from proposal, post billing documents, recurring billing run</source>

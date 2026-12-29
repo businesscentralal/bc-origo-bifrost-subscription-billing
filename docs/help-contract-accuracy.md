@@ -44,6 +44,8 @@ removes the verification import and its derived rows.
 `ConfirmationRequired` and `ConfirmationMismatch`. `Renewal.Extend` identifies an omitted
 customer and vendor contract as `MissingParameter`. Both partial-failure help entries retain
 their message, explanation and recovery advice under `BusinessCentralError`.
+`Billing.CreateDocuments` has a second `BusinessCentralError` entry for a run that fails without creating a
+document (#221): `documents` is then empty and `rolledBack` is `true`.
 
 `PriceUpdate.Perform` explicitly includes `code: "BusinessCentralError"` on partial failure.
 Existing status, counts, per-line results and `rolledBack: false` remain unchanged. It does
