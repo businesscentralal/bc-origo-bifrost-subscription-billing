@@ -66,5 +66,9 @@ permissionset 10035062 "BIFROST SubBil ori"
         codeunit "Sub Bil SetFilter Impl ori" = X,
         codeunit "Sub Con RemoveLine Impl ori" = X,
         codeunit "Sub Pkg RemoveItem Impl ori" = X,
-        codeunit "Sub Configured ori" = X;
+        codeunit "Sub Configured ori" = X,
+        codeunit "Sub Billing Events ori" = X,
+        codeunit "Sub Event Reporter ori" = X,
+        codeunit "Sub Inv Created Event ori" = X,
+        codeunit "Sub Bill Finished Event ori" = X;
 }
