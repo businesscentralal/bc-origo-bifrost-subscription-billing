@@ -72,6 +72,10 @@ and `Help.Implementation.Get` answer the same list and each type's contract at r
 The source code of the Microsoft Subscription Billing app is at
 <https://github.com/microsoft/BCApps/tree/main/src/Apps/W1/Subscription%20Billing>.
 
+### Events for playbooks
+
+After a billing run of customer contracts the app reports two events through Foundation's event contract (`Bifrost Events ori`), for example to Bifröst Orchestrator: **Contract Invoice Created** (main record `Sales Header`; `contractNo`, `contractNos`, `documentType`), once for each unposted sales invoice or credit memo, and **Contract Billing Finished** (`invoices`, `creditMemos`, `documentNos`, `documentNosTruncated`, `postDocuments`), once for the run. A run that posts gives only the second one. Filter the first on **Sell-to Customer No.** to act for one customer. A failing listener is contained only when no write transaction is open at the report (a run without posting on 28.4 and later); in a run that posts, and on 28.2 and 28.3, its error reaches the caller. The [setup guide](app/docs/help/en-US/subscription-billing-setup.md) describes both events.
+
 ---
 
 ## Documentation

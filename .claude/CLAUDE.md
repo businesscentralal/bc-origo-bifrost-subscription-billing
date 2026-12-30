@@ -44,6 +44,7 @@ App:
 - 10035089 pageextension `Bifrost SubBil Setup ori` (#112; Related action after BifrostSetup on Foundation's `Bifrost ori` page, opens the setup wizard; Foundation floor 28.0.26.0)
 - 10035088 codeunit `Sub Configured ori` (#98; company number-series gate for the 33 Subscription.* types)
 - 10035090 codeunit `Sub App Status ori` (#115; read-only Help.Apps.Get status subscriber)
+- #210: codeunits 10035059 `Sub Billing Events ori`, 10035064 `Sub Inv Created Event ori`, 10035083 `Sub Bill Finished Event ori`, 10035086 `Sub Event Reporter ori`; enum extension 10035059 `Sub Event Type ori` (values 10035035, 10035036)
 - Free codeunit: 10035089
 
 Tests:
@@ -89,7 +90,8 @@ Tests:
 - 95769 `Sub RemoveItem Guard Tst ori` (#170; unlicensed direct calls to `Sub Pkg RemoveItem Impl ori` refused, 1033 and 1039)
 - 95798 `Sub Guard Rights Tst ori`, permission set 95799 `Sub Guard Rights ori` (#228)
 - #235: 95754 `Sub Post Right Tst ori` (posting set required by CreateDocuments with postDocuments and by Deferral.Release).
-- Free: 95755-95757, 95760-95764, 95782-95785, 95787-95789, 95792-95794 (also check open sibling PRs)
+- #210: 95755 `Sub Event Listener ori`, 95756 `Sub Billing Events Tst ori`.
+- Free: 95757, 95760-95764, 95782-95785, 95787-95789, 95792-95794 (also check open sibling PRs)
 
 ## Setup Notifications
 Setup notifications (enable outbound HTTP, missing credentials, run the setup wizard) live **only**

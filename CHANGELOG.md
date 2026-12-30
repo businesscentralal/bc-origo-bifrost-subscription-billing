@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added (2026-12-30) - events for playbooks: Contract Invoice Created and Contract Billing Finished (#210)
+
+- The app reports two events through Foundation's event contract after a billing run of customer contracts, however the run was started. A run that posts gives only Contract Billing Finished, with `postDocuments` = true. Previews, failed runs, empty runs and vendor runs give none.
+- No message type changes. Without a listener the documents and answers are as before.
+- New objects: enum extension 10035059 `Sub Event Type ori` (values 10035035 and 10035036); codeunits 10035059 `Sub Billing Events ori`, 10035064 `Sub Inv Created Event ori`, 10035083 `Sub Bill Finished Event ori` and 10035086 `Sub Event Reporter ori`, all in `BIFROST SubBil ori`.
+- Tests: codeunits 95755 `Sub Event Listener ori` and 95756 `Sub Billing Events Tst ori`.
+
 ### Changed (2026-12-29) - administrators: two more operations need `BIFROST SubPost ori` (#235)
 
 - **After the update**, users who post through `Subscription.Billing.CreateDocuments` with `postDocuments` = true or through `Subscription.Deferral.Release` need the permission set `BIFROST SubPost ori`. Without it the call is refused with `PermissionDenied` and nothing is created, released or posted.
