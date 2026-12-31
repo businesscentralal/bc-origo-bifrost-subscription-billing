@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-31) - consistent Icelandic wording for playbooks (#240)
+
+- The Icelandic setup help now calls playbooks **keðjur**, matching Orchestrator, so readers see the same term in the help and the app. No new object IDs.
+
 ### Changed (2026-12-31) - Bifröst page: the setup is named Subscription Billing Setup (#238)
 
 - The menu item **Set up Subscription Billing** under **Setup** on the Bifröst page is now **Subscription Billing Setup** (is-IS: Uppsetning áskriftareikningagerðar), like the setup of the other apps. It opens the same setup guide. The caption of the guide and the tooltip are unchanged.
