@@ -10,7 +10,8 @@
   "enableCodeAnalyzersOnTestApps": true,
   "alpaca": {
     "enableCodeCopForTestApps": true,
-    "enableUICopForTestApps": true
+    "enableUICopForTestApps": true,
+    "enableAppSourceCopForTestApps": false
   },
   "appFolders": [
     "app"
