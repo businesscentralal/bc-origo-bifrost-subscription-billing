@@ -12,7 +12,7 @@ pageextension 10035089 "Bifrost SubBil Setup ori" extends "Bifrost ori"
             action(SubBilSetup)
             {
                 ApplicationArea = All;
-                Caption = 'Set up Subscription Billing', Comment = 'is-IS=Setja upp áskriftareikningagerð';
+                Caption = 'Subscription Billing Setup', Comment = 'is-IS=Uppsetning áskriftareikningagerðar';
                 ToolTip = 'Open the setup guide for Bifrost Subscription Billing.', Comment = 'is-IS=Opna uppsetningarleiðbeiningar fyrir Bifröst áskriftareikningagerð.';
                 Image = Setup;
                 RunObject = page "SubBil Setup Wizard ori";
