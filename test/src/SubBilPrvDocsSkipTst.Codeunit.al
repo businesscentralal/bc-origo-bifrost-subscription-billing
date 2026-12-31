@@ -25,6 +25,8 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
         TemplateCodeTok: Label 'BF8PAGE', Locked = true;
         NotLicensedEnTok: Label 'This operation requires a valid license.', Locked = true;
         NotLicensedIsTok: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
+        ContractNoTxt: Label 'C%1', Locked = true;
+        MissingPropertyTxt: Label 'Missing property %1', Locked = true;
 
     [Test]
     procedure AC01_OmittedSkipTake_DefaultsTo0And100_AndPagesGroups()
@@ -310,7 +312,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
         ClearTemplateLines();
         NextEntryNo := NextBillingLineEntryNo();
         for Index := 1 to GroupCount do begin
-            ContractNo := CopyStr(StrSubstNo('C%1', Format(100000 + Index)), 1, 20);
+            ContractNo := CopyStr(StrSubstNo(ContractNoTxt, Format(100000 + Index)), 1, 20);
 
             BillingLine.Init();
             BillingLine."Entry No." := NextEntryNo;
@@ -373,7 +375,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
     var
         Token: JsonToken;
     begin
-        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo('Missing property %1', Name));
+        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo(MissingPropertyTxt, Name));
         exit(Token.AsValue().AsText());
     end;
 
@@ -381,7 +383,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
     var
         Token: JsonToken;
     begin
-        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo('Missing property %1', Name));
+        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo(MissingPropertyTxt, Name));
         exit(Token.AsValue().AsInteger());
     end;
 
@@ -389,7 +391,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
     var
         Token: JsonToken;
     begin
-        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo('Missing property %1', Name));
+        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo(MissingPropertyTxt, Name));
         exit(Token.AsValue().AsBoolean());
     end;
 
@@ -397,7 +399,7 @@ codeunit 95709 "Sub Bil PrvDocs SkipTst ori"
     var
         Token: JsonToken;
     begin
-        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo('Missing property %1', Name));
+        Assert.IsTrue(Json.Get(Name, Token), StrSubstNo(MissingPropertyTxt, Name));
         exit(Token.AsArray());
     end;
 

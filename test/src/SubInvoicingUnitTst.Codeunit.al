@@ -25,6 +25,17 @@ codeunit 95744 "Sub Invoicing Unit Tst ori"
         TestSubLib: Codeunit "Sub Test Lib ori";
         Language: Integer;
         PreviousLanguage: Integer;
+        AddUnitToItemEnuTxt: Label 'Add unit %1 to item %2, or choose a unit on Subscription %3 that both items have, then send the same request again.', Locked = true;
+        AddUnitToItemIslTxt: Label 'Bættu einingunni %1 við vöruna %2, eða veldu einingu á áskriftinni %3 sem báðar vörurnar hafa, og sendu síðan sömu beiðni aftur.', Locked = true;
+        AddSourceUnitEnuTxt: Label 'Add a unit of item %1 to item %2, fill it in on Subscription %3, then send the same request again.', Locked = true;
+        AddSourceUnitIslTxt: Label 'Bættu einingu vörunnar %1 við vöruna %2, fylltu hana út á áskriftinni %3 og sendu síðan sömu beiðni aftur.', Locked = true;
+        NoUnitEnuTxt: Label 'Subscription %1 has no Unit of Measure, so item %2 cannot be invoiced.', Locked = true;
+        NoUnitIslTxt: Label 'Áskriftin %1 er ekki með mælieiningu, svo ekki er hægt að reikningsfæra vöruna %2.', Locked = true;
+        ItemLacksUnitEnuTxt: Label 'Subscription %1 has Unit of Measure %2, which item %3 does not have, so the item cannot be invoiced.', Locked = true;
+        ItemLacksUnitIslTxt: Label 'Áskriftin %1 er með mælieininguna %2, sem varan %3 hefur ekki, svo ekki er hægt að reikningsfæra vöruna.', Locked = true;
+        FillUnitEnuTxt: Label 'Fill in Unit of Measure on Subscription %1 with a unit that item %2 has, then send the same request again.', Locked = true;
+        FillUnitIslTxt: Label 'Fylltu út mælieiningu á áskriftinni %1 með einingu sem varan %2 hefur og sendu síðan sömu beiðni aftur.', Locked = true;
+        BillingLinesOfLineTxt: Label 'Billing lines of Subscription Line %1', Locked = true;
 
     [Test]
     procedure CustomerPreviewEmptyUnit_EN()
@@ -512,8 +523,8 @@ codeunit 95744 "Sub Invoicing Unit Tst ori"
         AssertUnitRefusal(Preview(CustomerContract."No."), 'contractNo',
             UnitNotOnItemText(SubscriptionHeader."No.", UnitCode, InvoicingItemNo),
             Pick(
-                StrSubstNo('Add unit %1 to item %2, or choose a unit on Subscription %3 that both items have, then send the same request again.', UnitCode, InvoicingItemNo, SubscriptionHeader."No."),
-                StrSubstNo('Bættu einingunni %1 við vöruna %2, eða veldu einingu á áskriftinni %3 sem báðar vörurnar hafa, og sendu síðan sömu beiðni aftur.', UnitCode, InvoicingItemNo, SubscriptionHeader."No.")));
+                StrSubstNo(AddUnitToItemEnuTxt, UnitCode, InvoicingItemNo, SubscriptionHeader."No."),
+                StrSubstNo(AddUnitToItemIslTxt, UnitCode, InvoicingItemNo, SubscriptionHeader."No.")));
 
         AddItemUnit(InvoicingItemNo, UnitCode);
         AssertSuccess(Preview(CustomerContract."No."));
@@ -533,8 +544,8 @@ codeunit 95744 "Sub Invoicing Unit Tst ori"
             NextStep := FillInText(SubscriptionHeader."No.", InvoicingItemNo)
         else
             NextStep := Pick(
-                StrSubstNo('Add a unit of item %1 to item %2, fill it in on Subscription %3, then send the same request again.', SubscriptionHeader."Source No.", InvoicingItemNo, SubscriptionHeader."No."),
-                StrSubstNo('Bættu einingu vörunnar %1 við vöruna %2, fylltu hana út á áskriftinni %3 og sendu síðan sömu beiðni aftur.', SubscriptionHeader."Source No.", InvoicingItemNo, SubscriptionHeader."No."));
+                StrSubstNo(AddSourceUnitEnuTxt, SubscriptionHeader."Source No.", InvoicingItemNo, SubscriptionHeader."No."),
+                StrSubstNo(AddSourceUnitIslTxt, SubscriptionHeader."Source No.", InvoicingItemNo, SubscriptionHeader."No."));
         AssertUnitRefusal(Preview(CustomerContract."No."), 'contractNo', NoUnitText(SubscriptionHeader."No.", InvoicingItemNo), NextStep);
     end;
 
@@ -802,22 +813,22 @@ codeunit 95744 "Sub Invoicing Unit Tst ori"
     local procedure NoUnitText(SubscriptionNo: Code[20]; ItemNo: Code[20]): Text
     begin
         exit(Pick(
-            StrSubstNo('Subscription %1 has no Unit of Measure, so item %2 cannot be invoiced.', SubscriptionNo, ItemNo),
-            StrSubstNo('Áskriftin %1 er ekki með mælieiningu, svo ekki er hægt að reikningsfæra vöruna %2.', SubscriptionNo, ItemNo)));
+            StrSubstNo(NoUnitEnuTxt, SubscriptionNo, ItemNo),
+            StrSubstNo(NoUnitIslTxt, SubscriptionNo, ItemNo)));
     end;
 
     local procedure UnitNotOnItemText(SubscriptionNo: Code[20]; UnitCode: Code[10]; ItemNo: Code[20]): Text
     begin
         exit(Pick(
-            StrSubstNo('Subscription %1 has Unit of Measure %2, which item %3 does not have, so the item cannot be invoiced.', SubscriptionNo, UnitCode, ItemNo),
-            StrSubstNo('Áskriftin %1 er með mælieininguna %2, sem varan %3 hefur ekki, svo ekki er hægt að reikningsfæra vöruna.', SubscriptionNo, UnitCode, ItemNo)));
+            StrSubstNo(ItemLacksUnitEnuTxt, SubscriptionNo, UnitCode, ItemNo),
+            StrSubstNo(ItemLacksUnitIslTxt, SubscriptionNo, UnitCode, ItemNo)));
     end;
 
     local procedure FillInText(SubscriptionNo: Code[20]; ItemNo: Code[20]): Text
     begin
         exit(Pick(
-            StrSubstNo('Fill in Unit of Measure on Subscription %1 with a unit that item %2 has, then send the same request again.', SubscriptionNo, ItemNo),
-            StrSubstNo('Fylltu út mælieiningu á áskriftinni %1 með einingu sem varan %2 hefur og sendu síðan sömu beiðni aftur.', SubscriptionNo, ItemNo)));
+            StrSubstNo(FillUnitEnuTxt, SubscriptionNo, ItemNo),
+            StrSubstNo(FillUnitIslTxt, SubscriptionNo, ItemNo)));
     end;
 
     local procedure AssertNoUnit(Response: JsonObject; Parameter: Text; SubscriptionNo: Code[20]; ItemNo: Code[20])
@@ -844,6 +855,6 @@ codeunit 95744 "Sub Invoicing Unit Tst ori"
         BillingLine: Record "Billing Line";
     begin
         BillingLine.SetRange("Subscription Line Entry No.", SubscriptionLineEntryNo);
-        Assert.AreEqual(Expected, BillingLine.Count(), StrSubstNo('Billing lines of Subscription Line %1', SubscriptionLineEntryNo));
+        Assert.AreEqual(Expected, BillingLine.Count(), StrSubstNo(BillingLinesOfLineTxt, SubscriptionLineEntryNo));
     end;
 }

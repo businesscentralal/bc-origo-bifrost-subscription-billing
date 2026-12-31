@@ -19,6 +19,8 @@ codeunit 95725 "Sub Configured Tst ori"
     var
         Assert: Codeunit "Library Assert";
         SeriesTok: Label 'SB98', Locked = true;
+        ShouldBeEnabledTxt: Label '%1 should be enabled. %2', Locked = true;
+        ShouldBeDisabledTxt: Label '%1 should be disabled. %2', Locked = true;
 
     [Test]
     procedure BlankSetup_DisablesEveryType()
@@ -183,9 +185,9 @@ codeunit 95725 "Sub Configured Tst ori"
                 MessageTypeInterface := MessageType;
                 Found += 1;
                 if Expected then
-                    Assert.IsTrue(MessageTypeInterface.IsEnabled(), StrSubstNo('%1 should be enabled. %2', Format(MessageType), Reason))
+                    Assert.IsTrue(MessageTypeInterface.IsEnabled(), StrSubstNo(ShouldBeEnabledTxt, Format(MessageType), Reason))
                 else
-                    Assert.IsFalse(MessageTypeInterface.IsEnabled(), StrSubstNo('%1 should be disabled. %2', Format(MessageType), Reason));
+                    Assert.IsFalse(MessageTypeInterface.IsEnabled(), StrSubstNo(ShouldBeDisabledTxt, Format(MessageType), Reason));
             end;
         Assert.AreEqual(33, Found, 'All 33 Subscription Billing types should be checked.');
     end;

@@ -21,6 +21,19 @@ codeunit 95745 "Sub Msg Type Tst ori"
         Assert: Codeunit "Library Assert";
         FirstTypeOrdinal: Integer;
         LastTypeOrdinal: Integer;
+        ShouldBeEnabledTxt: Label '%1 should be enabled.', Locked = true;
+        MustDescribeItselfTxt: Label '%1 must describe itself.', Locked = true;
+        NeedsUsableDescriptionTxt: Label '%1 needs a description a caller can act on.', Locked = true;
+        ShouldBeInboundTxt: Label '%1 should be an inbound message type.', Locked = true;
+        NeedsDedicatedKeywordsTxt: Label '%1 must have dedicated keywords.', Locked = true;
+        NeedsSelectionDescriptionTxt: Label '%1 must have a dedicated selection description.', Locked = true;
+        NeedsOverviewChapterTxt: Label '%1 must have an overview chapter.', Locked = true;
+        NeedsNotesChapterTxt: Label '%1 must have a notes chapter.', Locked = true;
+        NeedsEnvelopeChapterTxt: Label '%1 needs an envelope chapter.', Locked = true;
+        NeedsParametersChapterTxt: Label '%1 needs a parameters chapter.', Locked = true;
+        NeedsResponseChapterTxt: Label '%1 needs a response chapter.', Locked = true;
+        NeedsErrorsChapterTxt: Label '%1 needs an errors chapter.', Locked = true;
+        NeedsEffectChapterTxt: Label '%1 needs an effect chapter.', Locked = true;
 
     trigger OnRun()
     begin
@@ -69,7 +82,7 @@ codeunit 95745 "Sub Msg Type Tst ori"
                 MessageTypeInterface := MessageType;
 
                 // [THEN] It is enabled. An unconfigured company is covered by Sub Configured Tst ori.
-                Assert.IsTrue(MessageTypeInterface.IsEnabled(), StrSubstNo('%1 should be enabled.', Format(MessageType)));
+                Assert.IsTrue(MessageTypeInterface.IsEnabled(), StrSubstNo(ShouldBeEnabledTxt, Format(MessageType)));
             end;
     end;
 
@@ -93,8 +106,8 @@ codeunit 95745 "Sub Msg Type Tst ori"
                 DescriptionText := MessageTypeInterface.GetDescription();
 
                 // [THEN] It is a real sentence, which is what discovery ranks on
-                Assert.AreNotEqual('', DescriptionText, StrSubstNo('%1 must describe itself.', Format(MessageType)));
-                Assert.IsTrue(StrLen(DescriptionText) > 20, StrSubstNo('%1 needs a description a caller can act on.', Format(MessageType)));
+                Assert.AreNotEqual('', DescriptionText, StrSubstNo(MustDescribeItselfTxt, Format(MessageType)));
+                Assert.IsTrue(StrLen(DescriptionText) > 20, StrSubstNo(NeedsUsableDescriptionTxt, Format(MessageType)));
             end;
     end;
 
@@ -118,7 +131,7 @@ codeunit 95745 "Sub Msg Type Tst ori"
                 Assert.AreEqual(
                     MessageTypeInterface.GetMessageDirection(),
                     Enum::"Msg Direction ori"::Inbound,
-                    StrSubstNo('%1 should be an inbound message type.', Format(MessageType)));
+                    StrSubstNo(ShouldBeInboundTxt, Format(MessageType)));
             end;
     end;
 
@@ -146,8 +159,8 @@ codeunit 95745 "Sub Msg Type Tst ori"
                 SelectionText := DiscoveryInterface.GetSelectionDescription();
 
                 // [THEN] Discovery provides dedicated text rather than reusing the description
-                Assert.AreNotEqual(DescriptionText, KeywordsText, StrSubstNo('%1 must have dedicated keywords.', Format(MessageType)));
-                Assert.AreNotEqual(DescriptionText, SelectionText, StrSubstNo('%1 must have a dedicated selection description.', Format(MessageType)));
+                Assert.AreNotEqual(DescriptionText, KeywordsText, StrSubstNo(NeedsDedicatedKeywordsTxt, Format(MessageType)));
+                Assert.AreNotEqual(DescriptionText, SelectionText, StrSubstNo(NeedsSelectionDescriptionTxt, Format(MessageType)));
             end;
     end;
 
@@ -170,8 +183,8 @@ codeunit 95745 "Sub Msg Type Tst ori"
                 ContractMgt.GetContract(MessageType, Contract);
 
                 // [THEN] It explains the type in text, which is where the old help's prose now lives
-                Assert.AreNotEqual('', ReadChapterText(Contract, 'overview'), StrSubstNo('%1 must have an overview chapter.', Format(MessageType)));
-                Assert.AreNotEqual('', ReadChapterText(Contract, 'notes'), StrSubstNo('%1 must have a notes chapter.', Format(MessageType)));
+                Assert.AreNotEqual('', ReadChapterText(Contract, 'overview'), StrSubstNo(NeedsOverviewChapterTxt, Format(MessageType)));
+                Assert.AreNotEqual('', ReadChapterText(Contract, 'notes'), StrSubstNo(NeedsNotesChapterTxt, Format(MessageType)));
             end;
     end;
 
@@ -194,11 +207,11 @@ codeunit 95745 "Sub Msg Type Tst ori"
                 ContractMgt.GetContract(MessageType, Contract);
 
                 // [THEN] It carries the chapters a caller needs to build a request and read the answer
-                Assert.IsTrue(Contract.Contains('envelope'), StrSubstNo('%1 needs an envelope chapter.', Format(MessageType)));
-                Assert.IsTrue(Contract.Contains('parameters'), StrSubstNo('%1 needs a parameters chapter.', Format(MessageType)));
-                Assert.IsTrue(Contract.Contains('response'), StrSubstNo('%1 needs a response chapter.', Format(MessageType)));
-                Assert.IsTrue(Contract.Contains('errors'), StrSubstNo('%1 needs an errors chapter.', Format(MessageType)));
-                Assert.IsTrue(Contract.Contains('effect'), StrSubstNo('%1 needs an effect chapter.', Format(MessageType)));
+                Assert.IsTrue(Contract.Contains('envelope'), StrSubstNo(NeedsEnvelopeChapterTxt, Format(MessageType)));
+                Assert.IsTrue(Contract.Contains('parameters'), StrSubstNo(NeedsParametersChapterTxt, Format(MessageType)));
+                Assert.IsTrue(Contract.Contains('response'), StrSubstNo(NeedsResponseChapterTxt, Format(MessageType)));
+                Assert.IsTrue(Contract.Contains('errors'), StrSubstNo(NeedsErrorsChapterTxt, Format(MessageType)));
+                Assert.IsTrue(Contract.Contains('effect'), StrSubstNo(NeedsEffectChapterTxt, Format(MessageType)));
             end;
     end;
 

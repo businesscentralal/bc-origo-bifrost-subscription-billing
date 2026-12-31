@@ -5,6 +5,13 @@
   "appSourceCopMandatoryAffixes": [
     "ori"
   ],
+  "enableCodeCop": true,
+  "enableUICop": true,
+  "enableCodeAnalyzersOnTestApps": true,
+  "alpaca": {
+    "enableCodeCopForTestApps": true,
+    "enableUICopForTestApps": true
+  },
   "appFolders": [
     "app"
   ],
