@@ -23,6 +23,8 @@ codeunit 95740 "Sub PU Test Lib ori"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
+        CopyNotProposedTxt: Label 'The copy did not propose Subscription Line %1.', Locked = true;
+        ProposalFieldDiffersTxt: Label 'Field %1 of the proposal line for Subscription Line %2 differs from Microsoft.', Locked = true;
 
     /// <summary>
     /// Takes every existing Subscription Line out of price updates and removes every proposal line, so a
@@ -328,7 +330,7 @@ codeunit 95740 "Sub PU Test Lib ori"
         if TempExpected.FindSet() then
             repeat
                 TempActual.SetRange("Subscription Line Entry No.", TempExpected."Subscription Line Entry No.");
-                Assert.IsTrue(TempActual.FindFirst(), StrSubstNo('The copy did not propose Subscription Line %1.', TempExpected."Subscription Line Entry No."));
+                Assert.IsTrue(TempActual.FindFirst(), StrSubstNo(CopyNotProposedTxt, TempExpected."Subscription Line Entry No."));
                 AssertSameLine(TempExpected, TempActual);
             until TempExpected.Next() = 0;
         TempActual.Reset();
@@ -350,7 +352,7 @@ codeunit 95740 "Sub PU Test Lib ori"
                 if ExpectedField.Number() < 2000000000 then begin
                     ActualField := ActualRef.Field(ExpectedField.Number());
                     Assert.AreEqual(Format(ExpectedField.Value(), 0, 9), Format(ActualField.Value(), 0, 9),
-                        StrSubstNo('Field %1 of the proposal line for Subscription Line %2 differs from Microsoft.', ExpectedField.Name(), Expected."Subscription Line Entry No."));
+                        StrSubstNo(ProposalFieldDiffersTxt, ExpectedField.Name(), Expected."Subscription Line Entry No."));
                 end;
         end;
     end;

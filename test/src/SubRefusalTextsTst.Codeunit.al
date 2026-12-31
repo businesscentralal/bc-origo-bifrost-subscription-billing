@@ -26,6 +26,10 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
         PULib: Codeunit "Sub PU Test Lib ori";
         Language: Integer;
         PreviousLanguage: Integer;
+        FinishSalesDocEnuTxt: Label 'Finish or delete sales document ''%1'', then resend the request.', Locked = true;
+        FinishSalesDocIslTxt: Label 'Ljúktu við söluskjalið ''%1'' eða eyddu því og sendu síðan beiðnina aftur.', Locked = true;
+        OnePendingEnuTxt: Label 'Contract ''%1'' has 1 pending', Locked = true;
+        OnePendingIslTxt: Label 'Samningurinn ''%1'' á óafgreiddar reikningslínur án reikningssniðmáts. Fjöldi lína: 1.', Locked = true;
 
     [Test]
     procedure LineCreateNoSource_EN()
@@ -155,7 +159,7 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
         QuoteNo := TestSubLib.GetText(Response, 'salesQuoteNo');
         Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.CreateQuote", Request);
         AssertRefusal(Response, 'PreconditionFailed', 'contractNo', Pick('already renews contract', 'endurnýjar nú þegar'),
-            Pick(StrSubstNo('Finish or delete sales document ''%1'', then resend the request.', QuoteNo), StrSubstNo('Ljúktu við söluskjalið ''%1'' eða eyddu því og sendu síðan beiðnina aftur.', QuoteNo)));
+            Pick(StrSubstNo(FinishSalesDocEnuTxt, QuoteNo), StrSubstNo(FinishSalesDocIslTxt, QuoteNo)));
         Stop();
     end;
 
@@ -593,7 +597,7 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
     local procedure AssertPending(Response: JsonObject; Parameter: Text; BlockingContractNo: Code[20])
     begin
         AssertRefusal(Response, 'PreconditionFailed', Parameter,
-            Pick(StrSubstNo('Contract ''%1'' has 1 pending', BlockingContractNo), StrSubstNo('Samningurinn ''%1'' á óafgreiddar reikningslínur án reikningssniðmáts. Fjöldi lína: 1.', BlockingContractNo)),
+            Pick(StrSubstNo(OnePendingEnuTxt, BlockingContractNo), StrSubstNo(OnePendingIslTxt, BlockingContractNo)),
             'Subscription.Billing.ClearProposal');
         Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('This request would also include those lines.', 'Þessi beiðni myndi líka taka þær línur með.')), TestLibrary.AsText(Response));
         Assert.IsTrue(TestLibrary.AsText(Response).Contains(Pick('1 more contract(s)', 'Aðrir samningar með óafgreiddar línur: 1.')), TestLibrary.AsText(Response));

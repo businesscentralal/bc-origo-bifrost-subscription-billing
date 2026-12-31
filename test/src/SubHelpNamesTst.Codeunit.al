@@ -20,6 +20,7 @@ codeunit 95732 "Sub Help Names Tst ori"
         ConnectTok: Label 'Subscription.Usage.ConnectSubscriptions', Locked = true;
         GetLinesTok: Label 'Subscription.Contract.GetLines', Locked = true;
         WrongNameTok: Label 'subscriptionLineEntryNos', Locked = true;
+        LanguageOfSessionTxt: Label 'lcid %1 from a %2 session: %3', Locked = true;
 
     [Test]
     procedure Scenario_102AC01_CreateQuoteErrors_NameContractLineNos()
@@ -172,7 +173,7 @@ codeunit 95732 "Sub Help Names Tst ori"
         Assert.IsTrue(ResponseJson.ReadFrom(ResponseText), 'The dispatcher must return structured JSON.');
         Assert.IsTrue(ResponseJson.SelectToken('$.result[0].description', Token), ResponseText);
         Description := Token.AsValue().AsText();
-        Assert.IsTrue(Description.StartsWith(ExpectedStart), StrSubstNo('lcid %1 from a %2 session: %3', CallLanguageId, SessionLanguageId, Description));
+        Assert.IsTrue(Description.StartsWith(ExpectedStart), StrSubstNo(LanguageOfSessionTxt, CallLanguageId, SessionLanguageId, Description));
     end;
 
     local procedure GetContractText(TypeName: Text) Result: Text

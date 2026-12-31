@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Maintenance (2026-12-31) - CodeCop and UICop run in the build (#242)
+
+- The build runs CodeCop and UICop for the app and the test app; the hidden test app warnings are fixed (test texts moved to locked labels, six test files renamed to match their objects). No change in behaviour and no new object IDs.
+
 ### Fixed (2026-12-31) - consistent Icelandic wording for playbooks (#240)
 
 - The Icelandic setup help now calls playbooks **keðjur**, matching Orchestrator, so readers see the same term in the help and the app. No new object IDs.
