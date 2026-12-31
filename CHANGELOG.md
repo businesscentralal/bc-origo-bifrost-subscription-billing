@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed (2026-12-31) - Bifröst page: the setup is named Subscription Billing Setup (#238)
+
+- The menu item **Set up Subscription Billing** under **Setup** on the Bifröst page is now **Subscription Billing Setup** (is-IS: Uppsetning áskriftareikningagerðar), like the setup of the other apps. It opens the same setup guide. The caption of the guide and the tooltip are unchanged.
+- Page extension 10035089 `Bifrost SubBil Setup ori`: only the caption of `SubBilSetup` changes. No new object IDs.
+- Tests: codeunit 95779 checks the name in both languages, the page the item runs and the caption of the guide.
+
 ### Added (2026-12-30) - events for playbooks: Contract Invoice Created and Contract Billing Finished (#210)
 
 - The app reports two events through Foundation's event contract after a billing run of customer contracts, however the run was started. A run that posts gives only Contract Billing Finished, with `postDocuments` = true. Previews, failed runs, empty runs and vendor runs give none.

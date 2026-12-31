@@ -2434,9 +2434,9 @@
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Bifrost SubBil Setup ori - Action SubBilSetup - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="PageExtension 991985041 - Action 2055564288 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Page 859178725">
-          <source>Set up Subscription Billing</source>
-          <target>Setja upp áskriftareikningagerð</target>
-          <note from="Developer" annotates="general" priority="2">is-IS=Setja upp áskriftareikningagerð</note>
+          <source>Subscription Billing Setup</source>
+          <target>Uppsetning áskriftareikningagerðar</target>
+          <note from="Developer" annotates="general" priority="2">is-IS=Uppsetning áskriftareikningagerðar</note>
           <note from="Xliff Generator" annotates="general" priority="3">PageExtension Bifrost SubBil Setup ori - Action SubBilSetup - Property Caption</note>
         </trans-unit>
         <trans-unit id="EnumExtension 2906430568 - EnumValue 1292169485 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Enum 1777426337">
