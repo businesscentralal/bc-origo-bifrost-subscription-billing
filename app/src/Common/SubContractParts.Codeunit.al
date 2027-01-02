@@ -415,6 +415,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                     Fields.Add(ContractMgt.ResponseField('posted', 'boolean', 'Present and true only when postDocuments was true.'));
                     Fields.Add(ContractMgt.ResponseField('message', 'string', 'Present only when the template had no unbilled proposal lines; the counts are then zero and documents is empty.'));
                     Fields.Add(ContractMgt.ResponseField('rolledBack', 'boolean', 'Present only when the run failed. True when no document was created: documents is empty and the proposal is unchanged. False when the documents listed in documents still exist.'));
+                    Fields.Add(ContractMgt.ResponseField('documentNo', 'string', 'Present only when the run failed after at least one document was created and the failing document is known: the No. of that document, the same value as received (parameter is then documentNo). Absent when no document was created. Not the same field as documents[].documentNo.'));
                 end;
             'Subscription.Billing.PostDocuments':
                 begin
@@ -1505,7 +1506,10 @@ codeunit 10035075 "Sub Contract Parts ori"
                     AddBusinessCentralError(Errors, 'Create Sub. Contract Renewal did not produce a sales quote for Customer Subscription Contract ''%1''.', 'Microsoft''s renewal logic finished without creating a quote.', 'Check the renewal setup and the contract''s lines in the Business Central client.');
                 end;
             'Subscription.Usage.ImportData':
-                AddTypedError(Errors, "Bifrost Error Code ori"::MissingParameter, 'The request must supply either ''content'' (raw text) or ''contentBase64'' (base64 encoded) for the usage data file.', 'Neither content nor contentBase64 was given.', 'Send the file as content or contentBase64.');
+                begin
+                    AddTypedError(Errors, "Bifrost Error Code ori"::MissingParameter, 'The request must supply either ''content'' (raw text) or ''contentBase64'' (base64 encoded) for the usage data file.', 'Neither content nor contentBase64 was given.', 'Send the file as content or contentBase64.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::RecordNotFound, 'The Usage Data Supplier ''%1'' does not exist.', 'supplierNo or the subject names no Usage Data Supplier. Nothing is written.', 'Send the No. of an existing Usage Data Supplier as supplierNo or the subject, then resend.');
+                end;
             'Subscription.Usage.Process':
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::InvalidParameterFormat, 'The subject ''%1'' is not a Usage Data Import entry number. ...', 'The subject is set but is not a whole number.', 'Send the entry number as the subject, or as usageDataImportEntryNo.');
