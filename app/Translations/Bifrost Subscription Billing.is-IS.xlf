@@ -1731,6 +1731,18 @@
           <note from="Developer" annotates="general" priority="2">%1 = subscription package code||is-IS=Áskriftarpakkinn '%1' er ekki til.</note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType PackageNotFoundErr</note>
         </trans-unit>
+        <trans-unit id="Codeunit 1644343825 - NamedType 3897017240" size-unit="char" translate="yes" xml:space="preserve">
+          <source>The Subscription Package '%1' is a standard package of item '%2' and is applied automatically.</source>
+          <target>Áskriftarpakkinn '%1' er staðlaður pakki vörunnar '%2' og honum er beitt sjálfkrafa.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = subscription package code, %2 = item number||is-IS=Áskriftarpakkinn '%1' er staðlaður pakki vörunnar '%2' og honum er beitt sjálfkrafa.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType StandardPackageErr</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1644343825 - NamedType 897638888" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Leave '%1' out of subscriptionPackageCodes and resend the request.</source>
+          <target>Slepptu '%1' úr subscriptionPackageCodes og sendu beiðnina aftur.</target>
+          <note from="Developer" annotates="general" priority="2">%1 = subscription package code||is-IS=Slepptu '%1' úr subscriptionPackageCodes og sendu beiðnina aftur.</note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit Sub Ren Extend Impl ori - NamedType StandardPackageNextStepTxt</note>
+        </trans-unit>
         <trans-unit id="Codeunit 1644343825 - NamedType 458200438" size-unit="char" translate="yes" xml:space="preserve">
           <source>The Subscription '%1' does not exist.</source>
           <target>Áskriftin '%1' er ekki til.</target>

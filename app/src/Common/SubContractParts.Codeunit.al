@@ -274,7 +274,7 @@ codeunit 10035075 "Sub Contract Parts ori"
         Parameters.Add(ContractMgt.Parameter('subscriptionHeaderNo', 'string', true, 'The existing Subscription to extend. May be supplied as the subject instead.'));
         Parameters.Add(ContractMgt.Parameter('customerContractNo', 'string', false, 'An existing Customer Subscription Contract to extend onto. At least one of customerContractNo and vendorContractNo is required.'));
         Parameters.Add(ContractMgt.Parameter('vendorContractNo', 'string', false, 'An existing Vendor Subscription Contract to extend onto. At least one of customerContractNo and vendorContractNo is required.'));
-        Parameters.Add(ContractMgt.Parameter('subscriptionPackageCodes', 'array', false, 'Subscription Package codes to apply in addition to the item''s standard packages, which Microsoft always applies.'));
+        Parameters.Add(ContractMgt.Parameter('subscriptionPackageCodes', 'array', false, 'Subscription Package codes to apply in addition to the item''s standard packages, which Microsoft always applies. Do not name one of the automatically applied standard packages: the request is refused.'));
         Parameters.Add(WithBooleanDefault(ContractMgt.Parameter('usageBasedBillingPackageLinesOnly', 'boolean', false, 'When true, only usage-based package lines are added.'), false));
         Parameters.Add(WithIntegerDefault(ContractMgt.Parameter('supplierReferenceEntryNo', 'integer', false, 'Entry No. of an existing Usage Data Supplier Reference, normally the one of the supplier subscription (type Subscription). 0 or left out means no link.'), 0));
         Parameters.Add(ContractMgt.Parameter('expectedCount', 'integer', false, GetConfirmationHelp('Subscription.Renewal.Extend')));
@@ -1495,6 +1495,7 @@ codeunit 10035075 "Sub Contract Parts ori"
                 begin
                     AddTypedError(Errors, "Bifrost Error Code ori"::MissingParameter, 'The request must supply at least one of ''customerContractNo'' or ''vendorContractNo''.', 'Neither contract number was given.', 'Name the customer contract, the vendor contract, or both.');
                     AddTypedError(Errors, "Bifrost Error Code ori"::ConflictingIdentifiers, 'Customer contract ''%1'' belongs to sell-to customer ''%2'', but Subscription ''%3'' belongs to customer ''%4''.', 'customerContractNo is a contract of another customer than the Subscription.', 'Use a customer contract of the Subscription''s customer.');
+                    AddTypedError(Errors, "Bifrost Error Code ori"::InvalidParameter, 'The Subscription Package ''%1'' is a standard package of item ''%2'' and is applied automatically.', 'An entry of subscriptionPackageCodes is a standard package that Extend applies by itself: the item''s standard packages of the Subscription''s Customer Price Group, if none those with a blank price group, if none all of them. Nothing is written, also for the other codes in the list.', 'Leave that code out of subscriptionPackageCodes and resend the request.');
                 end;
             'Subscription.Renewal.CreateQuote':
                 begin

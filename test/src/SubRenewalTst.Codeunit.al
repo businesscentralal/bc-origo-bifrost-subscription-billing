@@ -1,6 +1,10 @@
 namespace Origo.Bifrost.SubscriptionBilling.Test;
 
+using Microsoft.Inventory.Item;
+using Microsoft.Purchases.Vendor;
+using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
+using Microsoft.Sales.Pricing;
 using Microsoft.SubscriptionBilling;
 using Origo.Bifrost;
 using Origo.Bifrost.SubscriptionBilling;
@@ -23,6 +27,10 @@ codeunit 95776 "Sub Renewal Tst ori"
         LicenceRequiredIsLbl: Label 'Þessi aðgerð krefst gilds leyfis.', Locked = true;
         SupplierReferenceNotFoundEnLbl: Label 'The Usage Data Supplier Reference ''%1'' does not exist.', Locked = true;
         SupplierReferenceNotFoundIsLbl: Label 'Tilvísun birgis notkunargagna ''%1'' er ekki til.', Locked = true;
+        StandardPackageEnLbl: Label 'The Subscription Package ''%1'' is a standard package of item ''%2'' and is applied automatically.', Locked = true;
+        StandardPackageIsLbl: Label 'Áskriftarpakkinn ''%1'' er staðlaður pakki vörunnar ''%2'' og honum er beitt sjálfkrafa.', Locked = true;
+        StandardPackageNextStepEnLbl: Label 'Leave ''%1'' out of subscriptionPackageCodes and resend the request.', Locked = true;
+        StandardPackageNextStepIsLbl: Label 'Slepptu ''%1'' úr subscriptionPackageCodes og sendu beiðnina aftur.', Locked = true;
 
     [Test]
     procedure Scenario_63AC04_ClosedLines_ExcludedFromQuote_EN()
@@ -190,6 +198,263 @@ codeunit 95776 "Sub Renewal Tst ori"
         // [THEN] The call is refused and no line is added
         TestLibrary.AssertRefusal(ResponseJson, 'MissingParameter', 'customerContractNo');
         Assert.AreEqual(LineCountBefore, SubscriptionLine.Count(), 'A refused call must add no line.');
+    end;
+
+    [Test]
+    procedure Scenario_244AC02_Extend_StandardPackageNamed_IsRefused_EN()
+    begin
+        AssertStandardPackageRefused(1033, false, StandardPackageEnLbl, StandardPackageNextStepEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_244AC02_Extend_StandardPackageNamed_IsRefused_IS()
+    begin
+        AssertStandardPackageRefused(1039, false, StandardPackageIsLbl, StandardPackageNextStepIsLbl);
+    end;
+
+    [Test]
+    procedure Scenario_244AC02_Extend_StandardAndOtherPackage_NothingIsApplied()
+    begin
+        AssertStandardPackageRefused(1033, true, StandardPackageEnLbl, StandardPackageNextStepEnLbl);
+    end;
+
+    [Test]
+    procedure Scenario_244AC01_Extend_WithoutCodes_AppliesStandardPackageOnce()
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        StandardPackage: Record "Subscription Package";
+        ResponseJson: JsonObject;
+    begin
+        // Issue #244, AC1 | Time: none | Risk: None
+        // [GIVEN] A new Subscription whose item has one standard package with a customer and a vendor line
+        CreateExtendFixture(SubscriptionHeader, CustomerContract, VendorContract, StandardPackage);
+
+        // [WHEN] Renewal.Extend extends it onto both contracts without package codes
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", BothContractsRequest(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No."));
+
+        // [THEN] Each line of the package is created once and attached to its contract
+        Assert.AreEqual(2, TestLibrary.ReadInteger(ResponseJson, 'newSubscriptionLineCount'), TestLibrary.AsText(ResponseJson));
+        Assert.AreEqual(1, TestLibrary.ReadInteger(ResponseJson, 'custContractLinesCreated'), 'One customer contract line must be created.');
+        Assert.AreEqual(1, TestLibrary.ReadInteger(ResponseJson, 'vendContractLinesCreated'), 'One vendor contract line must be created.');
+        AssertPackageLineCount(SubscriptionHeader."No.", StandardPackage.Code, 2);
+    end;
+
+    [Test]
+    procedure Scenario_244AC01_Extend_StandardPackageOfOtherPriceGroup_IsAppliedOnce()
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        StandardPackage: Record "Subscription Package";
+        OtherPackage: Record "Subscription Package";
+    begin
+        // Issue #244, AC1 | Time: none | Risk: None
+        // [GIVEN] A blank-price-group Subscription and a second standard package of another price group
+        CreateExtendFixture(SubscriptionHeader, CustomerContract, VendorContract, StandardPackage);
+        TestLibrary.CreatePackage(OtherPackage, true, true, false);
+        TestLibrary.AssignStandardPackageToItemForPriceGroup(SubscriptionHeader."Source No.", OtherPackage.Code, CreatePriceGroup());
+
+        // [WHEN] [THEN] Naming that package applies it once beside the automatic one
+        AssertNamedPackageApplied(SubscriptionHeader, CustomerContract, VendorContract, StandardPackage.Code, OtherPackage.Code);
+    end;
+
+    [Test]
+    procedure Scenario_244AC01_Extend_OwnPriceGroup_DecidesWhatIsAutomatic()
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        BlankPackage: Record "Subscription Package";
+        GroupPackage: Record "Subscription Package";
+        PriceGroup: Code[10];
+        ResponseJson: JsonObject;
+        RequestJson: JsonObject;
+    begin
+        // Issue #244, AC1 | Time: none | Risk: None
+        // [GIVEN] A Subscription with a price group that has its own standard package beside a blank-group one
+        CreateExtendFixture(SubscriptionHeader, CustomerContract, VendorContract, BlankPackage);
+        PriceGroup := CreatePriceGroup();
+        TestLibrary.CreatePackage(GroupPackage, true, true, false);
+        TestLibrary.AssignStandardPackageToItemForPriceGroup(SubscriptionHeader."Source No.", GroupPackage.Code, PriceGroup);
+        SubscriptionHeader."Customer Price Group" := PriceGroup;
+        SubscriptionHeader.Modify(false);
+
+        // [WHEN] [THEN] The group's own package is refused
+        RequestJson := BothContractsRequest(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No.");
+        RequestJson.Add('subscriptionPackageCodes', PackageCodeArray(GroupPackage.Code, ''));
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+        TestLibrary.AssertRefusal(ResponseJson, 'InvalidParameter', GroupPackage.Code);
+        AssertNothingWritten(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No.");
+
+        // [THEN] The blank-group package is not automatic here, so naming it applies it once
+        AssertNamedPackageApplied(SubscriptionHeader, CustomerContract, VendorContract, GroupPackage.Code, BlankPackage.Code);
+    end;
+
+    [Test]
+    procedure Scenario_244AC01_Extend_NoMatchingPriceGroup_AllStandardPackagesAreAutomatic()
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        SubscriptionPackage: Record "Subscription Package";
+        Item: Record Item;
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+    begin
+        // Issue #244, AC1 | Time: none | Risk: None
+        // [GIVEN] A blank-price-group Subscription whose only standard package belongs to another group
+        TestLibrary.CreateCustomer(Customer);
+        TestLibrary.CreateVendor(Vendor);
+        TestLibrary.CreateSubscriptionItem(Item);
+        TestLibrary.CreatePackage(SubscriptionPackage, true, true, false);
+        TestLibrary.AssignStandardPackageToItemForPriceGroup(Item."No.", SubscriptionPackage.Code, CreatePriceGroup());
+        TestLibrary.CreateSubscription(SubscriptionHeader, Item."No.", Customer."No.");
+        TestLibrary.CreateCustomerContract(CustomerContract, Customer."No.");
+        TestLibrary.CreateVendorContract(VendorContract, Vendor."No.");
+
+        // [WHEN] Renewal.Extend names it
+        RequestJson := BothContractsRequest(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No.");
+        RequestJson.Add('subscriptionPackageCodes', PackageCodeArray(SubscriptionPackage.Code, ''));
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+
+        // [THEN] Microsoft would apply it by itself, so it is refused and nothing is written
+        TestLibrary.AssertRefusal(ResponseJson, 'InvalidParameter', SubscriptionPackage.Code);
+        AssertNothingWritten(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No.");
+    end;
+
+    [Test]
+    procedure Scenario_244AC02_ExtendHelp_ListsStandardPackageRefusal()
+    var
+        ExtendImpl: Codeunit "Sub Ren Extend Impl ori";
+        Errors: JsonArray;
+        Entry: JsonToken;
+        EntryText: Text;
+        ErrorCount: Integer;
+    begin
+        // Issue #244, AC2 | Time: none | Risk: None
+        ExtendImpl.GetErrors(Errors);
+        foreach Entry in Errors do begin
+            Entry.WriteTo(EntryText);
+            if EntryText.Contains('is a standard package of item') then begin
+                ErrorCount += 1;
+                Assert.IsTrue(EntryText.Contains('InvalidParameter'), 'The error entry must carry InvalidParameter: ' + EntryText);
+                Assert.IsTrue(EntryText.Contains('Leave that code out'), 'The error entry must give the next step: ' + EntryText);
+            end;
+        end;
+        Assert.AreEqual(1, ErrorCount, 'The help must list the standard package refusal once.');
+    end;
+
+    local procedure AssertStandardPackageRefused(LanguageId: Integer; Mixed: Boolean; ExpectedMessage: Text; ExpectedNextStep: Text)
+    var
+        CustomerContract: Record "Customer Subscription Contract";
+        VendorContract: Record "Vendor Subscription Contract";
+        SubscriptionHeader: Record "Subscription Header";
+        StandardPackage: Record "Subscription Package";
+        ExtraPackage: Record "Subscription Package";
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+        PreviousLanguage: Integer;
+    begin
+        // Issue #244, AC1 and AC2 | Time: none | Risk: None
+        // [GIVEN] A new Subscription whose item has a standard package, and for a mixed list an extra one
+        CreateExtendFixture(SubscriptionHeader, CustomerContract, VendorContract, StandardPackage);
+        RequestJson := BothContractsRequest(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No.");
+        if Mixed then begin
+            TestLibrary.CreatePackage(ExtraPackage, true, true, false);
+            TestLibrary.AssignPackageToItem(SubscriptionHeader."Source No.", ExtraPackage.Code, false);
+        end;
+        RequestJson.Add('subscriptionPackageCodes', PackageCodeArray(ExtraPackage.Code, StandardPackage.Code));
+
+        // [WHEN] Renewal.Extend names the standard package in the given language
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+        GlobalLanguage(PreviousLanguage);
+
+        // [THEN] The call is refused with a next step and nothing is written
+        TestLibrary.AssertRefusal(ResponseJson, 'InvalidParameter', StrSubstNo(ExpectedMessage, StandardPackage.Code, SubscriptionHeader."Source No."));
+        Assert.AreEqual('subscriptionPackageCodes', TestLibrary.ReadText(ResponseJson, 'parameter'), 'The refusal must name the parameter.');
+        Assert.AreEqual(Format(StandardPackage.Code), TestLibrary.ReadText(ResponseJson, 'received'), 'The refusal must repeat the package code.');
+        Assert.AreEqual(StrSubstNo(ExpectedNextStep, StandardPackage.Code), TestLibrary.ReadText(ResponseJson, 'nextStep'), 'The refusal must give the next step.');
+        AssertNothingWritten(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No.");
+    end;
+
+    local procedure AssertNamedPackageApplied(SubscriptionHeader: Record "Subscription Header"; CustomerContract: Record "Customer Subscription Contract"; VendorContract: Record "Vendor Subscription Contract"; AutomaticPackageCode: Code[20]; NamedPackageCode: Code[20])
+    var
+        RequestJson: JsonObject;
+        ResponseJson: JsonObject;
+    begin
+        RequestJson := BothContractsRequest(SubscriptionHeader."No.", CustomerContract."No.", VendorContract."No.");
+        RequestJson.Add('subscriptionPackageCodes', PackageCodeArray(NamedPackageCode, ''));
+        ResponseJson := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Renewal.Extend", RequestJson);
+
+        Assert.AreEqual(4, TestLibrary.ReadInteger(ResponseJson, 'newSubscriptionLineCount'), TestLibrary.AsText(ResponseJson));
+        AssertPackageLineCount(SubscriptionHeader."No.", AutomaticPackageCode, 2);
+        AssertPackageLineCount(SubscriptionHeader."No.", NamedPackageCode, 2);
+    end;
+
+    local procedure CreateExtendFixture(var SubscriptionHeader: Record "Subscription Header"; var CustomerContract: Record "Customer Subscription Contract"; var VendorContract: Record "Vendor Subscription Contract"; var StandardPackage: Record "Subscription Package")
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        Item: Record Item;
+    begin
+        TestLibrary.CreateCustomer(Customer);
+        TestLibrary.CreateVendor(Vendor);
+        TestLibrary.CreateSubscriptionItem(Item);
+        TestLibrary.CreatePackage(StandardPackage, true, true, false);
+        TestLibrary.AssignPackageToItem(Item."No.", StandardPackage.Code, true);
+        TestLibrary.SetContractAccounts(Customer."Gen. Bus. Posting Group", Item."Gen. Prod. Posting Group");
+        TestLibrary.SetContractAccounts(Vendor."Gen. Bus. Posting Group", Item."Gen. Prod. Posting Group");
+        TestLibrary.CreateSubscription(SubscriptionHeader, Item."No.", Customer."No.");
+        TestLibrary.CreateCustomerContract(CustomerContract, Customer."No.");
+        TestLibrary.CreateVendorContract(VendorContract, Vendor."No.");
+    end;
+
+    local procedure CreatePriceGroup(): Code[10]
+    var
+        CustomerPriceGroup: Record "Customer Price Group";
+    begin
+        CustomerPriceGroup.Init();
+        CustomerPriceGroup.Code := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(CustomerPriceGroup.Code));
+        CustomerPriceGroup.Insert(false);
+        exit(CustomerPriceGroup.Code);
+    end;
+
+    local procedure BothContractsRequest(SubscriptionHeaderNo: Code[20]; CustomerContractNo: Code[20]; VendorContractNo: Code[20]) RequestJson: JsonObject
+    begin
+        RequestJson := ExtendRequest(SubscriptionHeaderNo, CustomerContractNo);
+        RequestJson.Add('vendorContractNo', VendorContractNo);
+    end;
+
+    local procedure PackageCodeArray(FirstCode: Code[20]; SecondCode: Code[20]) PackageCodes: JsonArray
+    begin
+        if FirstCode <> '' then
+            PackageCodes.Add(FirstCode);
+        if SecondCode <> '' then
+            PackageCodes.Add(SecondCode);
+    end;
+
+    local procedure AssertPackageLineCount(SubscriptionHeaderNo: Code[20]; PackageCode: Code[20]; ExpectedCount: Integer)
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
+        SubscriptionLine.SetRange("Subscription Package Code", PackageCode);
+        Assert.RecordCount(SubscriptionLine, ExpectedCount);
+    end;
+
+    local procedure AssertNothingWritten(SubscriptionHeaderNo: Code[20]; CustomerContractNo: Code[20]; VendorContractNo: Code[20])
+    var
+        VendSubContractLine: Record "Vend. Sub. Contract Line";
+    begin
+        AssertNothingExtended(SubscriptionHeaderNo, CustomerContractNo, 0, 0);
+        VendSubContractLine.SetRange("Subscription Contract No.", VendorContractNo);
+        Assert.RecordIsEmpty(VendSubContractLine);
     end;
 
     [Test]
