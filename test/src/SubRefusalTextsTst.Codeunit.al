@@ -296,6 +296,44 @@ codeunit 95737 "Sub Refusal Texts Tst ori"
         UnreadableUsageFileCheck(1039);
     end;
 
+    [Test]
+    procedure UnknownUsageSupplierIsDeclared_EN()
+    begin
+        UnknownUsageSupplierCheck(1033);
+    end;
+
+    [Test]
+    procedure UnknownUsageSupplierIsDeclared_IS()
+    begin
+        UnknownUsageSupplierCheck(1039);
+    end;
+
+    /// <summary>#247: the refusal the dispatcher answers for an unknown supplier is in the declared error list.</summary>
+    local procedure UnknownUsageSupplierCheck(LanguageId: Integer)
+    var
+        Supplier: Record "Usage Data Supplier";
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Request: JsonObject;
+        Response: JsonObject;
+        Contract: JsonObject;
+        Errors: JsonToken;
+        ErrorsText: Text;
+    begin
+        Start(LanguageId);
+        if Supplier.Get('XNOSUPPLIER') then
+            Supplier.Delete(false);
+        Request.Add('supplierNo', 'XNOSUPPLIER');
+        Request.Add('content', 'synthetic');
+        Response := TestLibrary.Run(Enum::"Message Type ori"::"Subscription.Usage.ImportData", Request);
+        AssertRefusal(Response, 'RecordNotFound', 'supplierNo', Pick('does not exist', 'er ekki til'), '');
+        Assert.IsTrue(ContractMgt.GetContract(Enum::"Message Type ori"::"Subscription.Usage.ImportData", Contract), 'The contract must be built.');
+        Assert.IsTrue(Contract.Get('errors', Errors), TestLibrary.AsText(Contract));
+        Errors.WriteTo(ErrorsText);
+        Assert.IsTrue(ErrorsText.Contains(TestLibrary.ReadText(Response, 'code')), ErrorsText);
+        Assert.IsTrue(ErrorsText.Contains('The Usage Data Supplier ''%1'' does not exist.'), ErrorsText);
+        Stop();
+    end;
+
     local procedure UnreadableUsageFileCheck(LanguageId: Integer)
     var
         Supplier: Record "Usage Data Supplier";

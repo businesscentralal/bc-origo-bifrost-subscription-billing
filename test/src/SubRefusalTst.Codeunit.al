@@ -400,12 +400,31 @@ codeunit 95723 "Sub Refusal Tst ori"
         UnbindSubscription(FailureTest);
         Assert.AreEqual('Error', TestLibrary.ReadText(Response, 'status'), TestLibrary.AsText(Response));
         Assert.AreEqual('BusinessCentralError', TestLibrary.ReadText(Response, 'code'), TestLibrary.AsText(Response));
-        Assert.AreNotEqual('', FailureTest.GetDocumentNo(), 'The actual posting event must have been reached.');
+        Assert.AreNotEqual('', FailureTest.GetDocumentNo(), 'The actual posting event must have been reached. ' + TestLibrary.AsText(Response));
         Assert.AreEqual(FailureTest.GetDocumentNo(), TestLibrary.ReadText(Response, 'documentNo'), 'The failing posting document must be captured, never inferred from a list.');
         Assert.AreEqual('documentNo', TestLibrary.ReadText(Response, 'parameter'), TestLibrary.AsText(Response));
         Assert.AreEqual(FailureTest.GetDocumentNo(), TestLibrary.ReadText(Response, 'received'), TestLibrary.AsText(Response));
         Assert.IsTrue(TestLibrary.ReadText(Response, 'nextStep') <> '', 'Posting failure must explain recovery.');
+        // Issue #246: the root field the answer just carried is declared in the help.
+        AssertDeclaredResponseField(Enum::"Message Type ori"::"Subscription.Billing.CreateDocuments", 'documentNo');
         GlobalLanguage(PreviousLanguage);
+    end;
+
+    local procedure AssertDeclaredResponseField(MessageType: Enum "Message Type ori"; FieldName: Text)
+    var
+        ContractMgt: Codeunit "Msg Contract Mgt ori";
+        Contract: JsonObject;
+        Token: JsonToken;
+        NameToken: JsonToken;
+        Found: Boolean;
+    begin
+        Assert.IsTrue(ContractMgt.GetContract(MessageType, Contract), 'The contract must be built.');
+        Assert.IsTrue(Contract.SelectToken('response.fields', Token), TestLibrary.AsText(Contract));
+        foreach Token in Token.AsArray() do
+            if Token.AsObject().Get('name', NameToken) then
+                if NameToken.AsValue().AsText() = FieldName then
+                    Found := true;
+        Assert.IsTrue(Found, 'The help must declare the root response field ' + FieldName);
     end;
 
     [Test]

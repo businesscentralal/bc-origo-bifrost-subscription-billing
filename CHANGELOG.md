@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed (2027-01-02) - two gaps in the help of message types (#246, #247)
+
+- Help for `Subscription.Billing.CreateDocuments` now declares the root `documentNo` field that names the failing document after a partial run.
+- Help for `Subscription.Usage.ImportData` now lists `RecordNotFound` for an unknown Usage Data Supplier.
+- No change in behaviour and no new object IDs.
+
 ### Fixed (2027-01-02) - Subscription.Renewal.Extend no longer bills a standard package twice (#244)
 
 - Naming in `subscriptionPackageCodes` a standard package that Extend applies by itself now answers `InvalidParameter` with a next step and writes nothing, also when the list holds other codes. Before, every line of the package was created twice and attached to both contracts. No new object IDs.
