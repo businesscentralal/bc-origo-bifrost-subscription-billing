@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (2027-01-02) - Subscription.Renewal.Extend no longer bills a standard package twice (#244)
+
+- Naming in `subscriptionPackageCodes` a standard package that Extend applies by itself now answers `InvalidParameter` with a next step and writes nothing, also when the list holds other codes. Before, every line of the package was created twice and attached to both contracts. No new object IDs.
+
 ### Maintenance (2026-12-31) - CodeCop and UICop run in the build (#242)
 
 - The build runs CodeCop and UICop for the app and the test app; the hidden test app warnings are fixed (test texts moved to locked labels, six test files renamed to match their objects). No change in behaviour and no new object IDs.

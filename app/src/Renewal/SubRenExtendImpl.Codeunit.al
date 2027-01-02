@@ -25,6 +25,8 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         VendorContractNotFoundErr: Label 'The Vendor Subscription Contract ''%1'' does not exist.', Comment = '%1 = vendor contract no.||is-IS=Áskriftarsamningur lánardrottins ''%1'' er ekki til.';
         PackageNotFoundErr: Label 'The Subscription Package ''%1'' does not exist.', Comment = '%1 = subscription package code||is-IS=Áskriftarpakkinn ''%1'' er ekki til.';
         SupplierReferenceNotFoundErr: Label 'The Usage Data Supplier Reference ''%1'' does not exist.', Comment = '%1 = usage data supplier reference entry no.||is-IS=Tilvísun birgis notkunargagna ''%1'' er ekki til.';
+        StandardPackageErr: Label 'The Subscription Package ''%1'' is a standard package of item ''%2'' and is applied automatically.', Comment = '%1 = subscription package code, %2 = item number||is-IS=Áskriftarpakkinn ''%1'' er staðlaður pakki vörunnar ''%2'' og honum er beitt sjálfkrafa.';
+        StandardPackageNextStepTxt: Label 'Leave ''%1'' out of subscriptionPackageCodes and resend the request.', Comment = '%1 = subscription package code||is-IS=Slepptu ''%1'' úr subscriptionPackageCodes og sendu beiðnina aftur.';
         NeitherContractErr: Label 'The request must supply at least one of ''customerContractNo'' or ''vendorContractNo''.', Comment = 'is-IS=Beiðnin verður að innihalda a.m.k. annað af ''customerContractNo'' eða ''vendorContractNo''.';
         DescriptionLbl: Label 'Extends an existing Subscription onto a customer contract, a vendor contract or both, applying the item''s standard packages plus any extra packages supplied. Returns the contract line counts created.', MaxLength = 250, Comment = 'is-IS=Framlengir fyrirliggjandi áskrift á áskriftarsamning viðskiptamanns, samning lánardrottins eða báða og beitir stöðluðum pökkum vörunnar auk aukapakka sem tilgreindir eru. Skilar fjölda samningslína sem urðu til.';
 
@@ -131,7 +133,7 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
 
     procedure GetNotes(var Notes: Text): Boolean
     begin
-        Notes := ('Microsoft always applies the item''s standard packages; subscriptionPackageCodes adds packages beyond those. Microsoft''s completion dialog is ' +
+        Notes := ('Microsoft always applies the item''s standard packages; subscriptionPackageCodes adds packages beyond those, and naming a standard package that is applied automatically is refused. Microsoft''s completion dialog is ' +
             'suppressed, so the call never waits for input. ' +
             ContractParts.BooleanNote() +
             ContractParts.IsolationNote()).TrimEnd();
@@ -260,6 +262,11 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
                 PackageCode := CopyStr(PackageJToken.AsValue().AsText(), 1, MaxStrLen(PackageCode));
                 if not SubscriptionPackage.Get(PackageCode) then
                     Helper.RaiseRefusal("Bifrost Error Code ori"::RecordNotFound, StrSubstNo(PackageNotFoundErr, PackageCode), 'subscriptionPackageCode', Format(PackageCode, 0, 9));
+                // Microsoft would add the lines of an automatically applied package a second time.
+                if IsAppliedAutomatically(SubscriptionHeader, PackageCode) then
+                    Helper.RaiseRefusalWithNextStep("Bifrost Error Code ori"::InvalidParameter,
+                        StrSubstNo(StandardPackageErr, PackageCode, SubscriptionHeader."Source No."),
+                        'subscriptionPackageCodes', PackageCode, StrSubstNo(StandardPackageNextStepTxt, PackageCode));
                 TempSubscriptionPackage := SubscriptionPackage;
                 TempSubscriptionPackage.Selected := true;
                 TempSubscriptionPackage.Insert(false);
@@ -322,5 +329,21 @@ codeunit 10035051 "Sub Ren Extend Impl ori" implements "Msg Interface ori", "Msg
         ResponseJson.Add('newSubscriptionLineEntryNos', NewEntryNosArray);
         ResponseJson.Add('newSubscriptionLineCount', NewLineCount);
         Helper.RespondWithSuccess(Argument, ResponseJson);
+    end;
+
+    /// <summary>Whether Extend Sub. Contract Mgt. applies the package without being asked. Repeats the price group order of the internal FilterAllStandardPackageFilterForItem in Microsoft's table.</summary>
+    local procedure IsAppliedAutomatically(SubscriptionHeader: Record "Subscription Header"; PackageCode: Code[20]): Boolean
+    var
+        ItemSubscriptionPackage: Record "Item Subscription Package";
+    begin
+        ItemSubscriptionPackage.SetRange("Item No.", SubscriptionHeader."Source No.");
+        ItemSubscriptionPackage.SetRange(Standard, true);
+        ItemSubscriptionPackage.SetRange("Price Group", SubscriptionHeader."Customer Price Group");
+        if ItemSubscriptionPackage.IsEmpty() then
+            ItemSubscriptionPackage.SetFilter("Price Group", '%1', '');
+        if ItemSubscriptionPackage.IsEmpty() then
+            ItemSubscriptionPackage.SetRange("Price Group");
+        ItemSubscriptionPackage.SetRange(Code, PackageCode);
+        exit(not ItemSubscriptionPackage.IsEmpty());
     end;
 }

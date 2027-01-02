@@ -214,6 +214,22 @@ codeunit 95770 "Sub Test Library ori"
         ItemSubscriptionPackage.Insert(false);
     end;
 
+    /// <summary>Assigns the package to the item as a standard package of one Customer Price Group.</summary>
+    /// <param name="ItemNo">The item.</param>
+    /// <param name="PackageCode">The Subscription Package.</param>
+    /// <param name="PriceGroup">The Customer Price Group of the assignment.</param>
+    procedure AssignStandardPackageToItemForPriceGroup(ItemNo: Code[20]; PackageCode: Code[20]; PriceGroup: Code[10])
+    var
+        ItemSubscriptionPackage: Record "Item Subscription Package";
+    begin
+        ItemSubscriptionPackage.Init();
+        ItemSubscriptionPackage."Item No." := ItemNo;
+        ItemSubscriptionPackage.Validate(Code, PackageCode);
+        ItemSubscriptionPackage.Standard := true;
+        ItemSubscriptionPackage."Price Group" := PriceGroup;
+        ItemSubscriptionPackage.Insert(false);
+    end;
+
     /// <summary>Creates a Subscription Header for one unit of the item, used by the customer.</summary>
     /// <param name="SubscriptionHeader">Returns the created Subscription.</param>
     /// <param name="ItemNo">The source item.</param>
